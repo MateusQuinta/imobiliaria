@@ -2,7 +2,7 @@
 
 Site imobiliário profissional desenvolvido com React + Vite + Tailwind CSS.
 
-**Estado atual:** demonstração local; Supabase e dados empresariais reais ainda pendentes. Veja [PREPARACAO_PUBLICACAO.md](./PREPARACAO_PUBLICACAO.md) para o que foi validado e o que falta antes de atender clientes. O modo de demonstração fica restrito ao desenvolvimento.
+**Estado atual:** Supabase existente reconectado para o catálogo; atualização do esquema do CRM e dados empresariais reais ainda pendentes. Veja [PREPARACAO_PUBLICACAO.md](./PREPARACAO_PUBLICACAO.md) para o que foi validado e o que falta antes de atender clientes. O modo de demonstração fica restrito ao desenvolvimento sem backend configurado.
 
 ## 🚀 Tecnologias
 

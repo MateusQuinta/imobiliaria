@@ -1,6 +1,16 @@
 # Preparação para publicação
 
-Estado em 01/12/2026: o projeto funciona como demonstração local. O proprietário informou que ainda não existe um projeto Supabase e enviará os dados reais da imobiliária depois. O site ainda não foi publicado.
+Estado em 01/12/2026: o Supabase existente, projeto `kgmbdsamqczrkcphopbd` da organização Viva Belle, foi localizado na transferência e no painel autenticado. Ele estava pausado e foi restaurado. Auth e consulta de imóveis responderam HTTP 200; o catálogo local exibiu o único imóvel ativo existente. A conexão desta cópia usa `.env.local`, ignorado pelo Git, com a chave publicável existente. Os dados empresariais reais continuam pendentes. O site ainda não foi publicado.
+
+Durante a retomada, o provedor registrava o incidente [Auth Service Not Starting Correctly after Restore Operations](https://status.supabase.com/incidents/01M8SDGTEFNA0KGTD36RK1MDB7). Inicialmente os endpoints retornaram HTTP 521. Neste projeto, ambos passaram a responder sem necessidade de reinício adicional.
+
+Nesta sessão, `http://localhost:5173` usa a conexão Supabase. A prévia temporária de demonstração em 5174 foi encerrada após a recuperação do provedor.
+
+## Compatibilidade do banco existente
+
+A inspeção remota de leitura identificou `properties`, `admin_users`, `contact_forms`, `property_inquiries` e `profiles`. Há quatro contas Auth e três perfis administrativos ligados a contas Auth. O banco ainda não possui `leads`, `visits`, `commissions`, `audit_logs` e `agency_settings`, nem os campos adicionais do formulário atual de imóveis. A recuperação da conexão não resolve essas diferenças de esquema.
+
+Foi preparada `supabase/migrations/20261201_existing_project_crm.sql`, ainda **não aplicada**. Ela adiciona os campos faltantes, cria as cinco tabelas e substitui as políticas históricas amplas por acesso de administrador ativo e corretor aprovado aos próprios registros. Formulários públicos podem inserir leads novos sem ler registros privados. A proposta não altera contas, não eleva papéis, não publica documentos e não migra automaticamente contatos históricos. Exige confirmação antes da execução por modificar permissões no banco real. Após a aplicação, devem ser verificados o esquema, os limites por papel e os fluxos com login real; a validação de sintaxe não substitui essas verificações.
 
 ## Interface e operação local
 
@@ -36,7 +46,7 @@ A suíte cobre busca no celular, favoritos, contatos, cadastro e manutenção de
 ## Pendências para uso com clientes
 
 1. Receber nome, telefone/WhatsApp, e-mail, endereço, CRECI e demais dados empresariais. Revisar também textos, métricas, depoimentos, fotos e perfis demonstrativos em todo o site.
-2. Criar e conectar o Supabase. Consolidar os arquivos SQL existentes em uma configuração única antes de executá-los. Há scripts históricos com políticas amplas de acesso para qualquer usuário autenticado e inserção pública de perfis; não representam uma configuração final de produção.
+2. Validar o banco Supabase existente após a restauração. Conferir o esquema e as políticas atuais antes de aplicar alterações: os scripts históricos têm políticas amplas para qualquer usuário autenticado e inserção pública de perfis; não devem ser executados como uma configuração final de produção.
 3. Validar RLS de cada tabela e Storage com usuários anônimo, corretor aprovado, corretor pendente/suspenso e administrador. Proteger papel, status e atribuições no servidor; o controle de rotas do React não substitui as permissões do banco.
 4. Incluir os campos de `supabase/add-property-media-fields.sql` após preparar o esquema. Contatos e consultas agora são gravados em `leads`, a tabela consumida pelo CRM. Conferir também `history`, notas, responsáveis, visitas e comissões.
 5. Concluir o cadastro de corretores: confirmação de e-mail, criação do perfil, documentos privados e revisão administrativa. O fluxo histórico ainda usa `property-images` público para anexos CRECI e precisa ser substituído por armazenamento privado e acesso autorizado antes de receber documentos reais.

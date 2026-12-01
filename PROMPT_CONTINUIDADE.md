@@ -2,7 +2,9 @@
 
 ## Continuação mais recente — foco em operação e publicação
 
-O usuário priorizou a imobiliária para lançamento e deixou o investimento no modelo 3D para o futuro. Informou que **ainda não tem Supabase** e que enviará os dados empresariais depois. O roteiro histórico de integração do tour abaixo foi superado por essa decisão.
+O usuário priorizou a imobiliária para lançamento e deixou o investimento no modelo 3D para o futuro. Corrigiu a informação anterior: **já existe Supabase**, projeto `kgmbdsamqczrkcphopbd`, organização Viva Belle. O projeto estava pausado e foi restaurado pelo painel. Auth e catálogo responderam HTTP 200, e o site local exibiu o imóvel ativo existente. Nesta cópia, a configuração fica em `.env.local`, ignorado pelo Git. Os dados empresariais reais serão enviados depois. O roteiro histórico de integração do tour abaixo foi superado por essa decisão.
+
+O banco remoto ainda está no esquema antigo: faltam cinco tabelas do CRM e campos do cadastro. Foi preparada a migração `supabase/migrations/20261201_existing_project_crm.sql`, **não executada**, para revisão e confirmação por alterar permissões no banco real. Não confundir conexão recuperada com conclusão da integração do painel. Os contatos antigos permanecem nas tabelas históricas.
 
 - A maquete genérica não é exibida nos anúncios. Vídeo e link de tour são opcionais por imóvel; `PropertyTour3D.jsx` está preservado para evolução futura.
 - Página inicial, busca, botões e navegação móvel foram refinados seguindo `frontend-design` e `ui-design-references`, mantendo a identidade existente.
