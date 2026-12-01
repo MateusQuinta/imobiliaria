@@ -98,15 +98,23 @@ export default function PropertyDetailPage() {
           })
         }
       } catch (error) {
-        const localProperty = getStoredPropertyById(id)
-        setProperty(localProperty)
+        if (!local) {
+          const localProperty = getStoredPropertyById(id)
+          setProperty(localProperty)
+        }
       } finally {
+        clearTimeout(timeout)
         setLoading(false)
       }
     }
-    
-    fetchProperty()
-  }, [id, isLocalMode])
+
+    trySupabase()
+
+    return () => {
+      clearTimeout(timeout)
+      controller.abort()
+    }
+  }, [id])
 
   const [currentImg, setCurrentImg] = useState(0)
   const [interestForm, setInterestForm] = useState({
