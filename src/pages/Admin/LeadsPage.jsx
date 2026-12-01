@@ -1,24 +1,18 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../hooks/useAuth'
 import { logAuditEvent } from '../../lib/api'
-import { getMockLeads, getMockBrokers } from '../../lib/localAuth'
+import { getMockLeads, getMockBrokers, updateLocalLead } from '../../lib/localAuth'
 import { 
   Kanban as KanbanIcon, 
   List, 
   Phone, 
   Mail, 
   MessageCircle, 
-  Plus, 
   Clock, 
   Building2, 
   AlertTriangle, 
   X, 
-  UserCheck, 
-  Check, 
-  Calendar,
-  ChevronRight,
-  FileText
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 
@@ -42,15 +36,18 @@ export default function LeadsPage() {
   const [selectedLead, setSelectedLead] = useState(null)
   const [lossModalOpen, setLossModalOpen] = useState(false)
   const [lossReason, setLossReason] = useState('')
-  const [targetStatusChange, setTargetStatusChange] = useState(null)
   const [newNote, setNewNote] = useState('')
-  const [reassignBrokerId, setReassignBrokerId] = useState('')
 
-  useEffect(() => {
-    fetchLeadsAndBrokers()
-  }, [user, isAdmin])
+  async function saveLead(leadId, changes) {
+    if (isLocalMode) {
+      updateLocalLead(leadId, changes)
+      return
+    }
+    const { error } = await supabase.from('leads').update(changes).eq('id', leadId)
+    if (error) throw error
+  }
 
-  async function fetchLeadsAndBrokers() {
+  const fetchLeadsAndBrokers = useCallback(async () => {
     setLoading(true)
     try {
       if (isLocalMode) {
@@ -100,14 +97,17 @@ export default function LeadsPage() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [isLocalMode, isAdmin, profile?.id, user?.id])
+
+  useEffect(() => {
+    fetchLeadsAndBrokers()
+  }, [fetchLeadsAndBrokers])
 
   // Mover status do Lead
   async function handleStatusChange(lead, newStatus) {
     if (newStatus === 'perdido') {
       // Abre modal obrigatório de motivo de perda
       setSelectedLead(lead)
-      setTargetStatusChange('perdido')
       setLossModalOpen(true)
       return
     }
@@ -127,17 +127,12 @@ export default function LeadsPage() {
 
       const updatedHistory = [...(currentLead?.history || []), newHistoryEntry]
 
-      const { error } = await supabase
-        .from('leads')
-        .update({
+      await saveLead(leadId, {
           status: newStatus,
           loss_reason: reason,
           history: updatedHistory,
           updated_at: new Date().toISOString()
         })
-        .eq('id', leadId)
-
-      if (error) throw error
 
       toast.success(`Lead movido para "${KANBAN_COLUMNS.find(c => c.id === newStatus)?.title}"`)
       setLeads(prev => prev.map(l => l.id === leadId ? { ...l, status: newStatus, loss_reason: reason, history: updatedHistory } : l))
@@ -147,7 +142,7 @@ export default function LeadsPage() {
       }
 
       // Auditoria
-      await logAuditEvent({
+      if (!isLocalMode) await logAuditEvent({
         userId: user?.id,
         userName: profile?.name,
         userRole: profile?.role,
@@ -187,10 +182,7 @@ export default function LeadsPage() {
       }
       const updatedHistory = [...(currentLead?.history || []), newHistoryEntry]
 
-      await supabase
-        .from('leads')
-        .update({ history: updatedHistory })
-        .eq('id', leadId)
+      await saveLead(leadId, { history: updatedHistory })
 
       toast.success('Anotação registrada com sucesso!')
       setLeads(prev => prev.map(l => l.id === leadId ? { ...l, history: updatedHistory } : l))
@@ -205,10 +197,8 @@ export default function LeadsPage() {
   const handleReassign = async (leadId, brokerId) => {
     try {
       const targetBroker = brokers.find(b => b.id === brokerId)
-      await supabase
-        .from('leads')
-        .update({ broker_id: brokerId })
-        .eq('id', leadId)
+      await saveLead(leadId, { broker_id: brokerId || null })
+      setSelectedLead(prev => prev?.id === leadId ? { ...prev, broker_id: brokerId || null } : prev)
 
       toast.success(`Lead reatribuído para ${targetBroker?.name || 'novo corretor'}`)
       fetchLeadsAndBrokers()
@@ -219,11 +209,12 @@ export default function LeadsPage() {
 
   // Gerar link formatado do WhatsApp com mensagem inicial
   const getWhatsAppLink = (lead) => {
-    const cleanPhone = lead.phone.replace(/\D/g, '')
+    const cleanPhone = String(lead.phone || '').replace(/\D/g, '')
+    const phone = cleanPhone.startsWith('55') && cleanPhone.length > 11 ? cleanPhone : `55${cleanPhone}`
     const brokerName = profile?.name || 'Viva Belle Imobiliária'
     const propertyRef = lead.property_title ? ` a respeito do imóvel "${lead.property_title}"` : ''
     const msg = `Olá, ${lead.name}! Sou ${brokerName}, consultor da Viva Belle Imobiliária. Vi seu contato${propertyRef} e estou à disposição para lhe atender. Como posso te ajudar hoje?`
-    return `https://wa.me/55${cleanPhone}?text=${encodeURIComponent(msg)}`
+    return `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`
   }
 
   return (
@@ -264,7 +255,7 @@ export default function LeadsPage() {
           Carregando funil de oportunidades...
         </div>
       ) : viewMode === 'kanban' ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 items-start overflow-x-auto pb-4">
+        <div className="grid grid-flow-col auto-cols-[280px] gap-4 items-start overflow-x-auto pb-4">
           {KANBAN_COLUMNS.map(col => {
             const columnLeads = leads.filter(l => (l.status || 'novo') === col.id)
             return (

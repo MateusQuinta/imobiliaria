@@ -1,5 +1,19 @@
 # Prompt de Continuidade — Viva Belle Imobiliária
 
+## Atualização de 01/12/2026 (Codex)
+
+Trabalho realizado na pasta principal `D:\Imobiliaria`, branch `master`:
+
+- A integração lazy do Tour 3D já existia no repositório recebido. O modal foi completado com foco contido, Escape, restauração de foco e bloqueio de rolagem; tratamento de falha WebGL, descarte das geometrias e controles de caminhada por toque. O tour guiado agora termina na vista geral. A planta é genérica e está identificada como maquete ilustrativa, sem correspondência com a planta real do anúncio.
+- Polimento de cards e botões seguindo `ui-design-references`: borda dourada, resposta ao toque, foco e respeito a movimento reduzido, preservando Navy + Gold.
+- `/admin/properties`: corrigida tela em branco causada pela falta do import de `Trash2`. Em 1280 × 800, as cinco ações ficaram visíveis; a última termina em x=1218.
+- `LeadsPage.jsx`: status, motivo de perda, anotações e reatribuição persistem em localStorage no modo local. Erros de gravação remota são verificados. Kanban com colunas horizontais legíveis.
+- Navegador Chrome: `/`, busca para `/imoveis?tipo=venda` (3 resultados), `/imoveis` (6 imóveis), `/imoveis/1`, favoritos com persistência, login demo de admin, tabela administrativa e ações do CRM local verificados. Tour testado com três estilos, três iluminações, modos de câmera, conclusão guiada e fechamento por Escape. Em 390 × 844 não houve overflow horizontal do modal. Build de produção também aberto em preview para confirmar rotas e Tour após a divisão dos pacotes.
+- `npm run build` concluído sem avisos de bundle. `npm run lint` retorna código 0, ainda com avisos no projeto. `npm audit fix` atualizou versões compatíveis no lockfile; `npm audit` retornou zero vulnerabilidades.
+- Os 10 repositórios de ferramentas citados foram inspecionados em cópias temporárias; nenhum plugin foi instalado. Taste identificado como `senlindesign/taste-skill`, com instruções específicas de Claude/Gemini e sem suporte Codex documentado. Os cinco nomes ausentes do segundo reel não foram inferidos.
+
+Os dados empresariais e a autenticação de demonstração existentes continuam exigindo preparação específica antes de uso comercial em produção (ver `AGENTS.md`). O roteiro abaixo é o histórico da transferência original.
+
 Use o prompt abaixo para passar o trabalho para outro agente (Antigravity, Codex ou Claude Code) após clonar o repositório `https://github.com/MateusQuinta/imobiliaria.git` (`master`):
 
 ---

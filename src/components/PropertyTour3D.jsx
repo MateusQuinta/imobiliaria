@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import {
@@ -79,6 +79,10 @@ const LIGHTING = {
 
 export default function PropertyTour3D({ property, onClose }) {
   const mountRef = useRef(null)
+  const dialogRef = useRef(null)
+  const viewModeRef = useRef('dollhouse')
+  const keysRef = useRef({})
+  const [renderError, setRenderError] = useState(false)
   const [styleKey, setStyleKey] = useState('moderno')
   const [timeKey, setTimeKey] = useState('manha')
   const [viewMode, setViewMode] = useState('dollhouse') // 'dollhouse' | 'firstperson'
@@ -98,7 +102,34 @@ export default function PropertyTour3D({ property, onClose }) {
   const area = Number(property?.area) || 180
   const beds = Number(property?.beds) || 3
 
-  const tourStops = [
+  useEffect(() => {
+    const previousFocus = document.activeElement
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    dialogRef.current?.focus()
+    const onKey = (event) => {
+      if (event.key === 'Escape') onClose()
+      if (event.key !== 'Tab') return
+      const items = [...dialogRef.current.querySelectorAll('button:not(:disabled), a[href]')]
+      const first = items[0]
+      const last = items[items.length - 1]
+      if (event.shiftKey && (document.activeElement === first || document.activeElement === dialogRef.current)) {
+        event.preventDefault()
+        last?.focus()
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault()
+        first?.focus()
+      }
+    }
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.body.style.overflow = previousOverflow
+      document.removeEventListener('keydown', onKey)
+      previousFocus?.focus()
+    }
+  }, [onClose])
+
+  const tourStops = useMemo(() => [
     {
       room: 'Sala de Estar Integrada',
       detail: `${Math.round(area * 0.28)} m² · Pé-direito amplo e iluminação natural`,
@@ -129,7 +160,7 @@ export default function PropertyTour3D({ property, onClose }) {
       pos: [11, 10, 11],
       target: [0, 0, 0],
     },
-  ]
+  ], [area, beds, property?.neighborhood])
 
   useEffect(() => {
     const container = mountRef.current
@@ -146,7 +177,13 @@ export default function PropertyTour3D({ property, onClose }) {
     camera.position.set(11, 10, 11)
     cameraRef.current = camera
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true })
+    let renderer
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true })
+    } catch {
+      setRenderError(true)
+      return
+    }
     renderer.setSize(width, height)
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
     renderer.shadowMap.enabled = true
@@ -282,9 +319,17 @@ export default function PropertyTour3D({ property, onClose }) {
     scene.add(deck)
 
     // Controle por teclado em 1ª pessoa (WASD / Setas)
-    const keys = {}
-    const onKeyDown = (e) => { keys[e.key.toLowerCase()] = true }
+    const keys = keysRef.current
+    const onKeyDown = (e) => {
+      if (viewModeRef.current !== 'firstperson' || tourStateRef.current.active || e.target.closest('button, a, input, select, textarea')) return
+      if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(e.key.toLowerCase())) {
+        e.preventDefault()
+        keys[e.key.toLowerCase()] = true
+      }
+    }
     const onKeyUp = (e) => { keys[e.key.toLowerCase()] = false }
+    const clearKeys = () => { Object.keys(keys).forEach(key => { keys[key] = false }) }
+    window.addEventListener('blur', clearKeys)
     window.addEventListener('keydown', onKeyDown)
     window.addEventListener('keyup', onKeyUp)
 
@@ -292,18 +337,23 @@ export default function PropertyTour3D({ property, onClose }) {
       if (!container) return
       const w = container.clientWidth
       const h = container.clientHeight
+      if (!w || !h) return
       camera.aspect = w / h
       camera.updateProjectionMatrix()
       renderer.setSize(w, h)
     }
     window.addEventListener('resize', onResize)
+    const resizeObserver = new ResizeObserver(onResize)
+    resizeObserver.observe(container)
 
     let animId
     const clock = new THREE.Clock()
 
     const animate = () => {
       animId = requestAnimationFrame(animate)
-      const delta = clock.getDelta()
+      const elapsed = clock.getDelta()
+      const delta = Math.min(elapsed, 0.05)
+      if (viewModeRef.current !== 'firstperson' || tourStateRef.current.active) clearKeys()
 
       // Movimento WASD suave
       const moveSpeed = 3.2 * delta
@@ -332,10 +382,24 @@ export default function PropertyTour3D({ property, onClose }) {
 
       // Tour guiado automático
       if (tourStateRef.current.active) {
-        tourStateRef.current.progress += delta * 0.25
+        tourStateRef.current.progress += elapsed * 0.25
         if (tourStateRef.current.progress >= 1) {
           tourStateRef.current.progress = 0
-          tourStateRef.current.step = (tourStateRef.current.step + 1) % tourStops.length
+          tourStateRef.current.step += 1
+          if (tourStateRef.current.step >= tourStops.length) {
+            tourStateRef.current.active = false
+            setTourPlaying(false)
+            setViewMode('dollhouse')
+            viewModeRef.current = 'dollhouse'
+            controls.enabled = true
+            controls.minDistance = 2
+            camera.position.set(11, 10, 11)
+            controls.target.set(0, 0, 0)
+            setTourCaption({ room: 'Tour concluído', detail: 'Vista geral da maquete ilustrativa' })
+            controls.update()
+            renderer.render(scene, camera)
+            return
+          }
           const nextStop = tourStops[tourStateRef.current.step]
           setTourCaption({ room: nextStop.room, detail: nextStop.detail })
         }
@@ -354,11 +418,15 @@ export default function PropertyTour3D({ property, onClose }) {
       window.removeEventListener('keydown', onKeyDown)
       window.removeEventListener('keyup', onKeyUp)
       window.removeEventListener('resize', onResize)
+      window.removeEventListener('blur', clearKeys)
+      resizeObserver.disconnect()
       controls.dispose()
+      scene.traverse(object => object.geometry?.dispose())
       renderer.dispose()
       Object.values(mats).forEach((m) => m.dispose())
+      renderer.domElement.remove()
     }
-  }, [area, beds])
+  }, [tourStops])
 
   // Atualiza estilo de decoração sem recriar a cena
   useEffect(() => {
@@ -393,7 +461,10 @@ export default function PropertyTour3D({ property, onClose }) {
     setTourPlaying(false)
     tourStateRef.current.active = false
     setViewMode(mode)
+    viewModeRef.current = mode
     if (!cameraRef.current || !controlsRef.current) return
+    controlsRef.current.enabled = true
+    controlsRef.current.minDistance = mode === 'firstperson' ? 0.1 : 2
     if (mode === 'firstperson') {
       cameraRef.current.position.set(0, 1.65, 3.2)
       controlsRef.current.target.set(-1.5, 1.4, 0)
@@ -417,13 +488,18 @@ export default function PropertyTour3D({ property, onClose }) {
     tourStateRef.current.active = next
     tourStateRef.current.step = 0
     tourStateRef.current.progress = 0
+    if (controlsRef.current) {
+      controlsRef.current.enabled = !next
+      controlsRef.current.minDistance = next ? 0.1 : 2
+    }
+    if (!next) switchCameraMode('dollhouse')
     if (next) {
       setTourCaption({ room: tourStops[0].room, detail: tourStops[0].detail })
     }
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-navy-950/90 backdrop-blur-md flex flex-col">
+    <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="tour-title" tabIndex={-1} className="fixed inset-0 z-50 bg-navy-950/90 backdrop-blur-md flex flex-col overflow-y-auto">
       {/* Barra superior */}
       <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 bg-navy-900/95 border-b border-white/10 text-white">
         <div>
@@ -431,9 +507,10 @@ export default function PropertyTour3D({ property, onClose }) {
             <Sparkles size={13} />
             Maquete & Tour 3D Interativo
           </span>
-          <h3 className="font-serif text-lg font-bold leading-tight">
+          <h2 id="tour-title" className="font-serif text-lg font-bold leading-tight">
             {property?.title || 'Imóvel Viva Belle'}
-          </h3>
+          </h2>
+          <p className="text-xs text-white/75 mt-1">Maquete ilustrativa. Não representa a planta ou as medidas reais deste imóvel.</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -459,6 +536,7 @@ export default function PropertyTour3D({ property, onClose }) {
             type="button"
             onClick={() => switchCameraMode('dollhouse')}
             title="Resetar câmera"
+            aria-label="Resetar câmera"
             className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition"
           >
             <RotateCcw size={15} />
@@ -476,8 +554,16 @@ export default function PropertyTour3D({ property, onClose }) {
       </div>
 
       {/* Área 3D */}
-      <div className="relative flex-1 w-full overflow-hidden">
-        <div ref={mountRef} className="w-full h-full cursor-grab active:cursor-grabbing" />
+      <div className="relative flex-1 min-h-[430px] w-full overflow-hidden">
+        <div ref={mountRef} className="absolute inset-0 cursor-grab active:cursor-grabbing" />
+        {renderError && <p role="alert" className="absolute inset-0 flex items-center justify-center p-8 text-white bg-navy-950">Seu navegador não conseguiu iniciar o Tour 3D. Tente um navegador com WebGL habilitado.</p>}
+        {viewMode === 'firstperson' && !tourPlaying && (
+          <div className="absolute right-4 top-32 grid grid-cols-3 gap-1 text-white" aria-label="Controles para caminhar">
+            {[['a', '←', 'Caminhar para esquerda'], ['w', '↑', 'Caminhar para frente'], ['d', '→', 'Caminhar para direita'], ['s', '↓', 'Caminhar para trás']].map(([key, symbol, label]) => (
+              <button key={key} aria-label={label} className="h-11 w-11 rounded-lg bg-navy-950/80 touch-none" onPointerDown={event => { event.currentTarget.setPointerCapture(event.pointerId); keysRef.current[key] = true }} onPointerUp={() => { keysRef.current[key] = false }} onPointerCancel={() => { keysRef.current[key] = false }} onLostPointerCapture={() => { keysRef.current[key] = false }} onKeyDown={event => { if (['Enter', ' '].includes(event.key)) keysRef.current[key] = true }} onKeyUp={() => { keysRef.current[key] = false }}>{symbol}</button>
+            ))}
+          </div>
+        )}
 
         {/* Legenda flutuante do cômodo */}
         <div className="absolute top-4 left-4 max-w-sm bg-navy-950/80 backdrop-blur-md border border-white/15 rounded-2xl px-4 py-3 text-white shadow-xl pointer-events-none">
@@ -488,13 +574,14 @@ export default function PropertyTour3D({ property, onClose }) {
         {/* Painel inferior de Estilo e Iluminação */}
         <div className="absolute bottom-4 left-1/2 -translate-x-1/2 w-[94%] max-w-2xl bg-navy-950/85 backdrop-blur-md border border-white/15 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-3 text-white shadow-2xl">
           {/* Seletor de Estilo */}
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-[11px] text-white/60 mr-1">Estilo:</span>
             {Object.entries(STYLES).map(([k, v]) => (
               <button
                 key={k}
                 type="button"
                 onClick={() => setStyleKey(k)}
+                aria-pressed={styleKey === k}
                 className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition ${
                   styleKey === k
                     ? 'bg-gold-500 text-navy-950 font-semibold'
@@ -507,7 +594,7 @@ export default function PropertyTour3D({ property, onClose }) {
           </div>
 
           {/* Seletor de Horário */}
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-[11px] text-white/60 mr-1">Luz:</span>
             {Object.entries(LIGHTING).map(([k, v]) => {
               const Icon = k === 'manha' ? Sun : k === 'pordosol' ? Sunset : Moon
@@ -516,6 +603,7 @@ export default function PropertyTour3D({ property, onClose }) {
                   key={k}
                   type="button"
                   onClick={() => setTimeKey(k)}
+                  aria-pressed={timeKey === k}
                   className={`px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1 transition ${
                     timeKey === k
                       ? 'bg-white text-navy-950 font-semibold'

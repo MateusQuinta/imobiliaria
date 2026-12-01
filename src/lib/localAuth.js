@@ -157,7 +157,19 @@ export function getMockProperties(brokerId = null) {
   return base
 }
 
+const LOCAL_LEADS_KEY = 'vivabelle_local_leads'
+
+export function updateLocalLead(leadId, changes) {
+  const leads = getMockLeads()
+  const updated = leads.map(lead => lead.id === leadId ? { ...lead, ...changes, updated_at: new Date().toISOString() } : lead)
+  localStorage.setItem(LOCAL_LEADS_KEY, JSON.stringify(updated))
+}
+
 export function getMockLeads(brokerId = null) {
+  try {
+    const stored = JSON.parse(localStorage.getItem(LOCAL_LEADS_KEY))
+    if (Array.isArray(stored)) return brokerId ? stored.filter(lead => lead.broker_id === brokerId || !lead.broker_id) : stored
+  } catch { /* Use demonstration data when storage is invalid. */ }
   const base = [
     {
       id: 'lead-001',
@@ -199,7 +211,7 @@ export function getMockLeads(brokerId = null) {
       created_at: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()
     }
   ]
-  if (brokerId) return base.filter(l => l.broker_id === brokerId)
+  if (brokerId) return base.filter(l => l.broker_id === brokerId || !l.broker_id)
   return base
 }
 

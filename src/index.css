@@ -92,7 +92,8 @@
   /* Botões */
   .btn {
     @apply inline-flex items-center justify-center gap-2 font-sans font-medium text-sm leading-none
-           transition-all duration-200 cursor-pointer select-none;
+           duration-200 cursor-pointer select-none;
+    transition: transform var(--transition), background-color var(--transition), box-shadow var(--transition);
     border-radius: var(--radius-md);
   }
 
@@ -102,6 +103,8 @@
   }
   .btn-primary:hover { background-color: var(--color-gold-600); }
   .btn-primary:active { background-color: var(--color-gold-700); }
+  .btn:active { transform: scale(0.98); }
+  .btn:disabled { cursor: wait; opacity: 0.65; }
 
   .btn-secondary {
     @apply btn px-6 py-3 text-white;
@@ -160,7 +163,7 @@
     border: 1.5px solid var(--color-warm-200);
     color: var(--color-warm-600);
     background: var(--color-white);
-    transition: all var(--transition);
+    transition: border-color var(--transition), color var(--transition), background-color var(--transition);
   }
   .tag:hover, .tag.active {
     border-color: var(--color-navy-900);
@@ -174,11 +177,27 @@
     background: var(--color-white);
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-card);
-    transition: box-shadow var(--transition), transform var(--transition);
+    border: 1px solid var(--color-warm-100);
+    transition: box-shadow var(--transition), transform var(--transition), border-color var(--transition);
   }
   .property-card:hover {
+    border-color: var(--color-gold-300);
     box-shadow: var(--shadow-card-hover);
     transform: translateY(-2px);
+  }
+  .property-card:focus-within {
+    border-color: var(--color-gold-500);
+    box-shadow: var(--shadow-card-hover);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 

@@ -16,6 +16,7 @@ import {
   Search,
   PauseCircle,
   PlayCircle,
+  Trash2,
   Award
 } from 'lucide-react'
 import toast from 'react-hot-toast'
@@ -76,7 +77,7 @@ export default function PropertiesPage() {
           .eq('id', id)
       }
 
-      await logAuditEvent({
+      if (!isLocalMode) await logAuditEvent({
         userId: user?.id,
         userName: profile?.name,
         userRole: profile?.role,
