@@ -1,4 +1,5 @@
 import { Link, useLocation } from 'react-router-dom'
+import { useState } from 'react'
 import { useAuth } from '../../hooks/useAuth'
 import { 
   LayoutDashboard, 
@@ -19,6 +20,7 @@ import { LogoWordmark } from '../Logo'
 
 export default function Sidebar({ onLogout }) {
   const location = useLocation()
+  const [mobileOpen, setMobileOpen] = useState(false)
   const { profile, isAdmin } = useAuth()
 
   // Itens para o Corretor
@@ -45,10 +47,11 @@ export default function Sidebar({ onLogout }) {
   }
 
   return (
-    <aside className="w-64 bg-navy-950 text-white min-h-screen flex flex-col justify-between border-r border-navy-900 shadow-xl">
+    <aside className="w-full md:w-64 shrink-0 bg-navy-950 text-white md:min-h-screen flex flex-col justify-between border-r border-navy-900 shadow-xl">
       <div>
         {/* Brand header */}
         <div className="p-6 border-b border-white/10">
+          <button type="button" className="md:hidden float-right text-sm border border-white/30 px-3 py-2 rounded-lg" aria-expanded={mobileOpen} aria-controls="admin-navigation" onClick={() => setMobileOpen(!mobileOpen)}>{mobileOpen ? 'Fechar menu' : 'Menu do painel'}</button>
           <Link to="/" target="_blank" title="Ver site público" className="block">
             <LogoWordmark size="sm" dark />
           </Link>
@@ -70,7 +73,7 @@ export default function Sidebar({ onLogout }) {
         </div>
 
         {/* Profile snippet */}
-        <div className="p-4 mx-3 my-3 bg-white/5 rounded-xl border border-white/5 flex items-center gap-3">
+        <div className={`${mobileOpen ? 'flex' : 'hidden md:flex'} p-4 mx-3 my-3 bg-white/5 rounded-xl border border-white/5 items-center gap-3`}>
           <img
             src={profile?.avatar_url || 'https://images.unsplash.com/photo-1560250097-0b93528c311a?w=100&q=80'}
             alt={profile?.name || 'Usuário'}
@@ -85,7 +88,7 @@ export default function Sidebar({ onLogout }) {
         </div>
 
         {/* Navigation links */}
-        <nav className="px-3 py-2 space-y-1">
+        <nav id="admin-navigation" onClick={event => { if (event.target.closest('a')) setMobileOpen(false) }} className={`${mobileOpen ? 'block' : 'hidden md:block'} px-3 py-2 space-y-1`}>
           <p className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-white/40">
             Menu do Profissional
           </p>
@@ -139,7 +142,7 @@ export default function Sidebar({ onLogout }) {
       </div>
 
       {/* Logout footer */}
-      <div className="p-4 border-t border-white/10">
+      <div className={`${mobileOpen ? 'block' : 'hidden md:block'} p-4 border-t border-white/10`}>
         <button
           onClick={onLogout}
           className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-white/60 hover:text-red-300 hover:bg-red-500/10 transition-colors w-full"

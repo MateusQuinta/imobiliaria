@@ -1,7 +1,7 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useDropzone } from 'react-dropzone'
-import { supabase } from '../../lib/supabase'
-import { Upload, X, ArrowLeft, ArrowRight, Image as ImageIcon } from 'lucide-react'
+import { supabase, isDemoMode } from '../../lib/supabase'
+import { Upload, X, ArrowLeft, ArrowRight } from 'lucide-react'
 import toast from 'react-hot-toast'
 
 const BUCKET = 'property-images'
@@ -11,6 +11,7 @@ const MAX_IMAGES = 20
 export default function ImageUploader({ propertyId, onImagesChange, existingImages = [] }) {
   const [uploading, setUploading] = useState(false)
   const [images, setImages] = useState(existingImages)
+  useEffect(() => { setImages(existingImages) }, [existingImages])
 
   const onDrop = useCallback(
     async (acceptedFiles, fileRejections) => {
@@ -30,6 +31,14 @@ export default function ImageUploader({ propertyId, onImagesChange, existingImag
 
       const results = await Promise.allSettled(
         acceptedFiles.map(async (file) => {
+          if (isDemoMode) {
+            return new Promise((resolve, reject) => {
+              const reader = new FileReader()
+              reader.onload = () => resolve(reader.result)
+              reader.onerror = reject
+              reader.readAsDataURL(file)
+            })
+          }
           const fileExt = (file.name.split('.').pop() || 'jpg').toLowerCase()
           const filePath = `properties/${folder}/${crypto.randomUUID()}.${fileExt}`
 
@@ -42,12 +51,7 @@ export default function ImageUploader({ propertyId, onImagesChange, existingImag
             })
 
           if (uploadError) {
-            // Se der erro de RLS no Supabase, fallback para Data URL local no navegador
-            return new Promise((resolve) => {
-              const reader = new FileReader()
-              reader.onloadend = () => resolve(reader.result)
-              reader.readAsDataURL(file)
-            })
+            throw uploadError
           }
 
           const { data } = supabase.storage.from(BUCKET).getPublicUrl(filePath)
@@ -58,6 +62,7 @@ export default function ImageUploader({ propertyId, onImagesChange, existingImag
       const uploadedUrls = results
         .filter((r) => r.status === 'fulfilled')
         .map((r) => r.value)
+      if (results.some(result => result.status === 'rejected')) toast.error('Algumas fotos não foram enviadas. Tente novamente.')
 
       if (uploadedUrls.length > 0) {
         const newImages = [...images, ...uploadedUrls]

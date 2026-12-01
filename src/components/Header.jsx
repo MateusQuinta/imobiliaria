@@ -23,8 +23,15 @@ export default function Header() {
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 60)
+    handleScroll()
     window.addEventListener('scroll', handleScroll, { passive: true })
     return () => window.removeEventListener('scroll', handleScroll)
+  }, [])
+
+  useEffect(() => {
+    const close = event => { if (event.key === 'Escape') setMobileOpen(false) }
+    window.addEventListener('keydown', close)
+    return () => window.removeEventListener('keydown', close)
   }, [])
 
   const transparent = isHome && !scrolled
@@ -111,6 +118,8 @@ export default function Header() {
             }`}
             onClick={() => setMobileOpen(!mobileOpen)}
             aria-label="Menu"
+            aria-expanded={mobileOpen}
+            aria-controls="mobile-navigation"
           >
             {mobileOpen ? <X size={22} /> : <Menu size={22} />}
           </button>
@@ -120,7 +129,7 @@ export default function Header() {
       {/* Mobile menu overlay */}
       {mobileOpen && (
         <div className="lg:hidden bg-white border-t border-warm-100 shadow-lg">
-          <nav className="max-w-[1200px] mx-auto px-6 py-4 flex flex-col gap-1">
+          <nav id="mobile-navigation" className="max-w-[1200px] mx-auto px-6 py-4 flex flex-col gap-1 max-h-[calc(100dvh-72px)] overflow-y-auto">
             {NAV_LINKS.map(link => (
               <Link
                 key={link.to}

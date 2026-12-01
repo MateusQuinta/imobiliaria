@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { LogoWordmark } from '../../components/Logo'
 import { Mail, ArrowRight, ShieldCheck, Info, CheckCircle2 } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
-import { supabase } from '../../lib/supabase'
+import { supabase, isSupabaseConfigured } from '../../lib/supabase'
 import toast from 'react-hot-toast'
 
 export default function ForgotPasswordPage() {
@@ -17,11 +17,8 @@ export default function ForgotPasswordPage() {
     setLoading(true)
 
     try {
-      if (isLocalMode) {
-        // No modo local, apenas simular
-        await new Promise(r => setTimeout(r, 600))
-        setSent(true)
-        toast.success('Instruções enviadas (modo demonstração)')
+      if (!isSupabaseConfigured) {
+        throw new Error('Recuperação de senha indisponível enquanto o serviço de autenticação não estiver configurado. Nenhum e-mail foi enviado.')
       } else {
         const { error } = await supabase.auth.resetPasswordForEmail(email, {
           redirectTo: window.location.origin + '/admin/redefinir-senha'

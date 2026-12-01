@@ -6,15 +6,16 @@ import Footer from '../../components/Footer'
 import SEOHelmet from '../../components/SEOHelmet'
 import LazyImage from '../../components/LazyImage'
 import { useFavorites } from '../../hooks/useFavorites'
-import { getStoredProperties } from '../../lib/propertiesStorage'
+import { usePublicProperties } from '../../hooks/usePublicProperties'
 
 export default function FavoritosPage() {
   const { favorites, toggleFavorite, clearFavorites } = useFavorites()
+  const { properties, loading, error } = usePublicProperties()
 
   const favoriteProperties = useMemo(() => {
-    const all = getStoredProperties()
+    const all = properties
     return all.filter(p => favorites.has(p.id) || favorites.has(String(p.id)) || favorites.has(Number(p.id)))
-  }, [favorites])
+  }, [favorites, properties])
 
   const badgeClass = (type) => {
     if (type === 'VENDA') return 'badge badge-venda'
@@ -61,7 +62,7 @@ export default function FavoritosPage() {
 
       <main className="bg-warm-50 min-h-[60vh] py-14 px-6">
         <div className="max-w-[1200px] mx-auto">
-          {favoriteProperties.length === 0 ? (
+          {loading ? <p role="status">Carregando favoritos...</p> : error ? <p role="alert">{error}</p> : favoriteProperties.length === 0 ? (
             <div className="bg-white rounded-3xl p-12 text-center border border-warm-200 shadow-card max-w-lg mx-auto">
               <div className="w-16 h-16 rounded-full bg-gold-50 text-gold-500 flex items-center justify-center mx-auto mb-5">
                 <Heart size={30} />

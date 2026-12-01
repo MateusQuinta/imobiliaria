@@ -135,8 +135,6 @@ export default function Footer() {
           <div className="flex gap-4">
             <Link to="/seja-um-corretor" className="hover:text-gold-300 transition">Seja um Corretor</Link>
             <Link to="/admin/login" className="hover:text-gold-300 transition">Área do Corretor</Link>
-            <a href="#" className="hover:text-white/70 transition">Política de Privacidade (LGPD)</a>
-            <a href="#" className="hover:text-white/70 transition">Termos de Uso</a>
           </div>
         </div>
       </div>

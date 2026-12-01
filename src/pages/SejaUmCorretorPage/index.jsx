@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
-import { supabase } from '../../lib/supabase'
+import { supabase, isSupabaseConfigured } from '../../lib/supabase'
 import { logAuditEvent } from '../../lib/api'
 import Header from '../../components/Header'
 import Footer from '../../components/Footer'
@@ -50,6 +50,7 @@ export default function SejaUmCorretorPage() {
   // Upload helper para arquivos no Supabase Storage
   async function handleFileUpload(file, targetField, setProgress) {
     if (!file) return
+    if (!isSupabaseConfigured) { toast.error('O cadastro de corretores está em preparação. Nenhum documento foi enviado.'); return }
     setProgress(true)
     try {
       const ext = file.name.split('.').pop()
@@ -88,6 +89,7 @@ export default function SejaUmCorretorPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+    if (!isSupabaseConfigured) { toast.error('O cadastro de corretores está em preparação. Tente novamente mais tarde.'); return }
 
     if (!formData.terms_accepted || !formData.lgpd_consent) {
       toast.error('Você deve aceitar os Termos e a Política de Privacidade (LGPD)')

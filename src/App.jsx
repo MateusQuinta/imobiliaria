@@ -1,7 +1,6 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { HelmetProvider } from 'react-helmet-async'
 import { AuthProvider } from './hooks/useSupabaseAuth'
-import { Toaster } from 'react-hot-toast'
 
 // Páginas Públicas
 import HomePage from './pages/HomePage'
@@ -45,7 +44,6 @@ export default function App() {
   return (
     <HelmetProvider>
       <AuthProvider>
-        <Toaster position="top-right" toastOptions={{ duration: 4000 }} />
         <BrowserRouter>
           <Routes>
             {/* Rotas Públicas */}
@@ -58,7 +56,7 @@ export default function App() {
             <Route path="/seja-um-corretor" element={<SejaUmCorretorPage />} />
             <Route path="/corretor/:id" element={<BrokerPublicProfilePage />} />
             <Route path="/favoritos" element={<FavoritosPage />} />
-            <Route path="/style-guide" element={<StyleGuide />} />
+            {import.meta.env.DEV && <Route path="/style-guide" element={<StyleGuide />} />}
             
             {/* Rotas de Autenticação & Status */}
             <Route path="/admin/login" element={<LoginPage />} />

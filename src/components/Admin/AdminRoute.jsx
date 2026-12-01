@@ -4,14 +4,20 @@ import { useAuth } from '../../hooks/useAuth'
 import toast from 'react-hot-toast'
 
 export default function AdminRoute({ children, adminOnly = false }) {
-  const { user, profile, loading, isAdmin, isApproved, isPending, isSuspended } = useAuth()
+  const { user, profile, loading } = useAuth()
   const navigate = useNavigate()
 
   useEffect(() => {
     if (loading) return
 
     if (!user) {
-      toast.error('Faça login para acessar o painel')
+      toast.error('Faça login para acessar o painel', { id: 'admin-login-required' })
+      navigate('/admin/login')
+      return
+    }
+
+    if (!profile) {
+      toast.error('Seu perfil de acesso não está disponível. Entre novamente ou contate a administração.', { id: 'admin-profile-required' })
       navigate('/admin/login')
       return
     }
@@ -29,7 +35,7 @@ export default function AdminRoute({ children, adminOnly = false }) {
       }
 
       if (adminOnly && profile.role !== 'admin') {
-        toast.error('Acesso restrito apenas para a diretoria/administração')
+        toast.error('Acesso restrito apenas para a diretoria/administração', { id: 'admin-access-denied' })
         navigate('/admin/dashboard')
         return
       }
@@ -46,6 +52,7 @@ export default function AdminRoute({ children, adminOnly = false }) {
   }
 
   if (!user) return null
+  if (!profile || (adminOnly && profile.role !== 'admin')) return null
 
   // Enquanto o perfil estiver pendente ou suspenso, não renderiza as rotas privadas do painel
   if (profile && (profile.status === 'pending' || profile.status === 'rejected' || profile.status === 'suspended')) {

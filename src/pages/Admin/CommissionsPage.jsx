@@ -27,35 +27,7 @@ export default function CommissionsPage() {
     setLoading(true)
     try {
       if (isLocalMode) {
-        setCommissions([
-          {
-            id: 'c1',
-            property_title: 'Apartamento de Alto Padrão no Jardim das Nações',
-            deal_value: 1850000,
-            commission_rate: 3.0,
-            commission_amount: 55500,
-            status: 'pago',
-            closed_at: '2026-02-10'
-          },
-          {
-            id: 'c2',
-            property_title: 'Cobertura Vista Panorâmica no Areão',
-            deal_value: 8500,
-            commission_rate: 50.0,
-            commission_amount: 4250,
-            status: 'a_receber',
-            closed_at: '2026-02-18'
-          },
-          {
-            id: 'c3',
-            property_title: 'Casa em Condomínio Fechado em Quiririm',
-            deal_value: 2650000,
-            commission_rate: 3.5,
-            commission_amount: 92750,
-            status: 'processando',
-            closed_at: '2026-02-22'
-          }
-        ])
+        setCommissions(getMockCommissions(isAdmin ? null : profile?.id).map(row => ({ ...row, deal_value: row.sale_price, closed_at: row.created_at })))
         return
       }
 
@@ -65,39 +37,8 @@ export default function CommissionsPage() {
       }
 
       const { data, error } = await query
-      if (!error && data && data.length > 0) {
-        setCommissions(data)
-      } else {
-        setCommissions([
-          {
-            id: 'c1',
-            property_title: 'Apartamento de Alto Padrão no Jardim das Nações',
-            deal_value: 1850000,
-            commission_rate: 3.0,
-            commission_amount: 55500,
-            status: 'pago',
-            closed_at: '2026-02-10'
-          },
-          {
-            id: 'c2',
-            property_title: 'Cobertura Vista Panorâmica no Areão',
-            deal_value: 8500,
-            commission_rate: 50.0,
-            commission_amount: 4250,
-            status: 'a_receber',
-            closed_at: '2026-02-18'
-          },
-          {
-            id: 'c3',
-            property_title: 'Casa em Condomínio Fechado em Quiririm',
-            deal_value: 2650000,
-            commission_rate: 3.5,
-            commission_amount: 92750,
-            status: 'processando',
-            closed_at: '2026-02-22'
-          }
-        ])
-      }
+      if (error) throw error
+      setCommissions(data || [])
     } catch (err) {
       console.error(err)
     } finally {

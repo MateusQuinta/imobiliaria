@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../hooks/useAuth'
-import { logAuditEvent } from '../../lib/api'
+import { logAuditEvent, updateManagedRecord } from '../../lib/api'
 import { getMockBrokers } from '../../lib/localAuth'
 import { 
   Users, 
@@ -66,15 +66,12 @@ export default function BrokersManagementPage() {
     }
 
     try {
-      const { error } = await supabase
-        .from('admin_users')
-        .update({
+      const { error } = await updateManagedRecord('admin_users', selectedBroker.id, {
           status: 'suspended',
           rejection_reason: suspendReason.trim(),
           approved_at: new Date().toISOString(),
           approved_by: user.id
-        })
-        .eq('id', selectedBroker.id)
+        }, isLocalMode)
 
       if (error) throw error
 
@@ -103,15 +100,12 @@ export default function BrokersManagementPage() {
     if (!confirm(`Deseja reativar o acesso de ${broker.name}?`)) return
 
     try {
-      const { error } = await supabase
-        .from('admin_users')
-        .update({
+      const { error } = await updateManagedRecord('admin_users', broker.id, {
           status: 'active',
           rejection_reason: null,
           approved_at: new Date().toISOString(),
           approved_by: user.id
-        })
-        .eq('id', broker.id)
+        }, isLocalMode)
 
       if (error) throw error
 
@@ -142,10 +136,7 @@ export default function BrokersManagementPage() {
     if (!confirm(confirmMsg)) return
 
     try {
-      const { error } = await supabase
-        .from('admin_users')
-        .update({ role: newRole })
-        .eq('id', broker.id)
+      const { error } = await updateManagedRecord('admin_users', broker.id, { role: newRole }, isLocalMode)
 
       if (error) throw error
 

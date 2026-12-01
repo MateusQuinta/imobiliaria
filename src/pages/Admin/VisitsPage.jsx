@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../hooks/useAuth'
 import { getMockVisits } from '../../lib/localAuth'
+import { getStoredProperties } from '../../lib/propertiesStorage'
+import { updateLocalRecord } from '../../lib/localRecords'
+import { updateManagedRecord } from '../../lib/api'
 import { 
   Calendar, 
   Clock, 
@@ -42,10 +45,7 @@ export default function VisitsPage() {
     try {
       if (isLocalMode) {
         setVisits(getMockVisits(isAdmin ? null : profile?.id))
-        setProperties([
-          { id: 1, title: 'Casa em Condomínio Jardim das Nações' },
-          { id: 2, title: 'Apartamento Alto Padrão Areão' }
-        ])
+        setProperties(getStoredProperties().filter(p => p.status === 'ativo'))
         return
       }
 
@@ -63,31 +63,8 @@ export default function VisitsPage() {
       }
 
       const { data, error } = await query
-      if (!error && data) {
-        setVisits(data)
-      } else {
-        // Fallback inicial se ainda não houver registros
-        setVisits([
-          {
-            id: 'v1',
-            client_name: 'Dra. Mariana Albuquerque',
-            client_phone: '(12) 99123-4567',
-            property_title: 'Apartamento de Alto Padrão no Jardim das Nações',
-            scheduled_date: new Date(Date.now() + 86400000 * 2).toISOString(),
-            status: 'agendada',
-            notes: 'Cliente busca imóvel com varanda gourmet e 2 vagas livres.'
-          },
-          {
-            id: 'v2',
-            client_name: 'Eng. Roberto Fontes',
-            client_phone: '(12) 98877-6655',
-            property_title: 'Casa em Condomínio Fechado em Quiririm',
-            scheduled_date: new Date(Date.now() + 86400000 * 4).toISOString(),
-            status: 'agendada',
-            notes: 'Interesse em visita no fim de semana com a família.'
-          }
-        ])
-      }
+      if (error) throw error
+      setVisits(data || [])
     } catch (err) {
       console.error(err)
     } finally {
@@ -103,7 +80,7 @@ export default function VisitsPage() {
 
       const newVisit = {
         broker_id: user?.id || profile?.id,
-        property_id: formData.property_id ? Number(formData.property_id) : null,
+        property_id: formData.property_id || null,
         property_title: selectedProp?.title || 'Imóvel em Taubaté',
         client_name: formData.client_name,
         client_phone: formData.client_phone,
@@ -112,22 +89,30 @@ export default function VisitsPage() {
         notes: formData.notes
       }
 
-      if (!isLocalMode) {
-        await supabase.from('visits').insert(newVisit)
+      if (new Date(combinedDateTime) <= new Date()) throw new Error('Escolha uma data futura.')
+      let savedVisit
+      if (isLocalMode) {
+        savedVisit = { ...newVisit, id: crypto.randomUUID() }
+        updateLocalRecord('visits', savedVisit.id, savedVisit)
+      } else {
+        const { data, error } = await supabase.from('visits').insert(newVisit).select().single()
+        if (error) throw error
+        savedVisit = data
       }
 
       toast.success('Visita agendada com sucesso!')
-      setVisits(prev => [{ ...newVisit, id: `v_${Date.now()}` }, ...prev])
+      setVisits(prev => [savedVisit, ...prev])
       setModalOpen(false)
       setFormData({ property_id: '', client_name: '', client_phone: '', date: '', time: '10:00', notes: '' })
     } catch (err) {
-      toast.error('Erro ao agendar visita.')
+      toast.error(err.message || 'Erro ao agendar visita.')
     }
   }
 
   const handleUpdateStatus = async (visitId, newStatus) => {
     try {
-      await supabase.from('visits').update({ status: newStatus }).eq('id', visitId)
+      const { error } = await updateManagedRecord('visits', visitId, { status: newStatus }, isLocalMode)
+      if (error) throw error
       setVisits(prev => prev.map(v => v.id === visitId ? { ...v, status: newStatus } : v))
       toast.success(`Visita marcada como ${newStatus}`)
     } catch (err) {
@@ -136,7 +121,7 @@ export default function VisitsPage() {
   }
 
   const getConfirmationWhatsApp = (visit) => {
-    const cleanPhone = visit.client_phone.replace(/\D/g, '')
+    const cleanPhone = String(visit.client_phone || '').replace(/\D/g, '')
     const dateFormatted = new Date(visit.scheduled_date).toLocaleDateString('pt-BR')
     const timeFormatted = new Date(visit.scheduled_date).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
     const brokerName = profile?.name || 'Viva Belle Imobiliária'

@@ -15,9 +15,10 @@ import {
   FileCheck
 } from 'lucide-react'
 import toast from 'react-hot-toast'
+import { updateManagedRecord } from '../../lib/api'
 
 export default function ProfilePage() {
-  const { user, profile, refreshProfile } = useAuth()
+  const { user, profile, refreshProfile, isLocalMode } = useAuth()
   const [formData, setFormData] = useState({
     name: '',
     phone: '',
@@ -42,6 +43,13 @@ export default function ProfilePage() {
 
   const handleAvatarUpload = async (file) => {
     if (!file) return
+    if (!file.type.startsWith('image/') || file.size > 2 * 1024 * 1024) { toast.error('Selecione uma imagem de até 2 MB.'); return }
+    if (isLocalMode) {
+      const reader = new FileReader()
+      reader.onload = () => setFormData(prev => ({ ...prev, avatar_url: reader.result }))
+      reader.readAsDataURL(file)
+      return
+    }
     setUploading(true)
     try {
       const ext = file.name.split('.').pop()
@@ -52,15 +60,7 @@ export default function ProfilePage() {
         .from('property-images')
         .upload(filePath, file)
 
-      if (error) {
-        const reader = new FileReader()
-        reader.onloadend = () => {
-          setFormData(prev => ({ ...prev, avatar_url: reader.result }))
-          setUploading(false)
-        }
-        reader.readAsDataURL(file)
-        return
-      }
+      if (error) throw error
 
       const { data: { publicUrl } } = supabase.storage
         .from('property-images')
@@ -79,16 +79,13 @@ export default function ProfilePage() {
     e.preventDefault()
     setSaving(true)
     try {
-      const { error } = await supabase
-        .from('admin_users')
-        .update({
+      const { error } = await updateManagedRecord('admin_users', user.id, {
           name: formData.name,
           phone: formData.phone,
           bio: formData.bio,
           city: formData.city,
           avatar_url: formData.avatar_url
-        })
-        .eq('id', user.id)
+        }, isLocalMode)
 
       if (error) throw error
 
@@ -136,10 +133,11 @@ export default function ProfilePage() {
             />
             <label className="absolute inset-0 bg-black/40 rounded-2xl flex flex-col items-center justify-center text-white opacity-0 group-hover:opacity-100 transition cursor-pointer">
               <Camera size={22} />
-              <span className="text-[10px] font-semibold mt-1">Alterar Foto</span>
+              <span className="text-[10px] font-semibold mt-1">{uploading ? 'Enviando...' : 'Alterar Foto'}</span>
               <input
                 type="file"
                 accept="image/*"
+                disabled={uploading}
                 className="hidden"
                 onChange={e => handleAvatarUpload(e.target.files[0])}
               />

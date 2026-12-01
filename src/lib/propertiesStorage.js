@@ -1,9 +1,10 @@
 import { PROPERTIES } from '../data'
 
 const STORAGE_KEY = 'vivabelle_custom_properties'
+const DELETED_KEY = 'vivabelle_deleted_properties'
 
 // Normaliza um objeto de imóvel para garantir que todos os campos esperados existam
-function normalizeProperty(p) {
+export function normalizeProperty(p) {
   const priceVal = Number(p.price_num || p.priceNum || 0)
   const priceDisplay = p.price_display || p.priceDisplay || (
     p.type === 'ALUGUEL'
@@ -42,6 +43,7 @@ function normalizeProperty(p) {
     featured: Boolean(p.featured),
     description: p.description || '',
     video_url: p.video_url || p.videoUrl || '',
+    tour_url: p.tour_url || '',
     image: p.image || (gallery[0] || 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=800&q=80'),
     gallery: gallery,
     tags: Array.isArray(p.tags || p.amenities) ? (p.tags || p.amenities) : [],
@@ -73,10 +75,12 @@ export function getStoredProperties(filterBrokerId = null) {
 
   // Junta lista customizada primeiro, depois os padrões que não foram sobrescritos
   const customIds = new Set(customList.map(c => String(c.id)))
+  let deleted = []
+  try { deleted = JSON.parse(localStorage.getItem(DELETED_KEY) || '[]') } catch { /* Use an empty deletion list. */ }
   const merged = [
     ...customList,
     ...defaultList.filter(d => !customIds.has(String(d.id)))
-  ]
+  ].filter(property => !deleted.includes(String(property.id)))
 
   if (filterBrokerId) {
     return merged.filter(p => p.broker_id === filterBrokerId || p.created_by === filterBrokerId)
@@ -129,6 +133,8 @@ export function updateStoredPropertyStatus(id, newStatus) {
 // Deleta um imóvel
 export function deleteStoredProperty(id) {
   try {
+    const deleted = JSON.parse(localStorage.getItem(DELETED_KEY) || '[]')
+    localStorage.setItem(DELETED_KEY, JSON.stringify([...new Set([...deleted, String(id)])]))
     const raw = localStorage.getItem(STORAGE_KEY)
     if (raw) {
       const parsed = JSON.parse(raw)

@@ -1,16 +1,14 @@
-import { useState, useMemo } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BedDouble, Car, Maximize2, MapPin, Heart, ArrowRight } from 'lucide-react'
-import { getStoredProperties } from '../../lib/propertiesStorage'
 import { useFavorites } from '../../hooks/useFavorites'
+import { usePublicProperties } from '../../hooks/usePublicProperties'
 
 export default function FeaturedProperties() {
   const [activeTab, setActiveTab] = useState('todos')
   const { isFavorite, toggleFavorite } = useFavorites()
 
-  const allProperties = useMemo(() => {
-    return getStoredProperties().filter(p => p.status === 'ativo' || !p.status)
-  }, [])
+  const { properties: allProperties, loading, error } = usePublicProperties()
 
   const tabs = [
     { id: 'todos', label: 'Todos' },
@@ -63,6 +61,9 @@ export default function FeaturedProperties() {
         </div>
 
         {/* Grid */}
+        {loading && <p role="status" className="py-8 text-warm-600">Carregando imóveis...</p>}
+        {error && <p role="alert" className="py-8 text-warm-600">{error}</p>}
+        {!loading && !error && filtered.length === 0 && <p className="py-8 text-warm-600">Nenhum imóvel disponível nesta seleção no momento.</p>}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filtered.map(p => (
             <div key={p.id} className="property-card group">
@@ -82,7 +83,8 @@ export default function FeaturedProperties() {
                 <button
                   onClick={() => toggleFav(p.id)}
                   className="absolute top-4 right-4 w-9 h-9 bg-white/90 backdrop-blur-sm rounded-full flex items-center justify-center shadow-sm hover:scale-110 transition-transform"
-                  aria-label="Favoritar"
+                  aria-label={isFavorite(p.id) ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
+                  aria-pressed={isFavorite(p.id)}
                 >
                   <Heart size={16} fill={isFavorite(p.id) ? '#C9952A' : 'none'} stroke={isFavorite(p.id) ? '#C9952A' : 'currentColor'} className="text-warm-500" />
                 </button>

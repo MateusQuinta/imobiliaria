@@ -32,7 +32,8 @@ npm run lint
 - PostgreSQL + Auth + Storage + Edge Functions
 - Schema em `supabase/schema.sql`
 - Tabelas: contact_forms, property_inquiries, properties
-- Fallback local se Supabase não configurado
+- Demonstração local somente em desenvolvimento, se Supabase não configurado. Não simular sucesso de envios em produção.
+- Revisão atual e pendências em `PREPARACAO_PUBLICACAO.md`; os scripts SQL históricos precisam de consolidação e revisão de RLS antes do uso.
 
 ### Analytics: Google Analytics 4
 - Componente `Analytics.jsx` carrega script GA4
@@ -107,7 +108,7 @@ npm run lint
 - [ ] Painel admin para gerenciar imóveis
 - [ ] Upload de imagens via Supabase Storage
 - [ ] Email real via Resend (integrado no Supabase)
-- [ ] Testes E2E com Playwright
+- [x] Testes E2E com Playwright para os fluxos locais e produção sem backend (`npm run test:e2e`)
 - [ ] Testes unitários com Vitest
 - [ ] Type checking com TypeScript
 
@@ -133,13 +134,13 @@ Target: Vercel
 ### Contact Form
 1. User submits form in ContatoPage
 2. `submitContactForm()` calls Supabase
-3. If Supabase fails, fallback to success (simulated)
+3. Em desenvolvimento sem backend, salva um lead local com recibo explícito. Em produção, erro de envio é apresentado ao visitante.
 4. Toast notification shown
 
 ### Property Inquiry
 1. User submits form in PropertyDetailPage
 2. `submitPropertyInquiry()` calls Supabase
-3. If Supabase fails, fallback to success (simulated)
+3. Usa a mesma tabela `leads` do CRM. Não confirma sucesso após falha do backend.
 4. Toast notification shown
 
 ### Favorites

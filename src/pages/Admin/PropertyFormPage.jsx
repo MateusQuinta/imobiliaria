@@ -119,6 +119,7 @@ export default function PropertyFormPage() {
     area: '',
     description: '',
     videoUrl: '',
+    tourUrl: '',
     featured: false,
     status: 'ativo',
     amenities: ['home-office', 'pets']
@@ -127,6 +128,7 @@ export default function PropertyFormPage() {
   const [images, setImages] = useState([])
   const [loading, setLoading] = useState(false)
   const [moderationRequired, setModerationRequired] = useState(false)
+  const [initializing, setInitializing] = useState(isEdit)
 
   useEffect(() => {
     async function init() {
@@ -136,20 +138,21 @@ export default function PropertyFormPage() {
 
       // Se for edição, carregar dados do imóvel
       if (isEdit) {
-        let data = null
-        try {
+        let data = isLocalMode ? getStoredPropertyById(id) : null
+        if (!isLocalMode) {
           const res = await supabase
             .from('properties')
             .select('*')
             .eq('id', id)
             .single()
-          if (!res.error && res.data) data = res.data
-        } catch (err) {
-          console.warn('Supabase offline ao carregar edição, usando armazenamento local.')
+          if (res.error) throw res.error
+          data = res.data
         }
 
         if (!data) {
-          data = getStoredPropertyById(id)
+          toast.error('Imóvel não encontrado ou sem permissão de acesso.')
+          navigate('/admin/properties')
+          return
         }
 
         if (data) {
@@ -173,6 +176,7 @@ export default function PropertyFormPage() {
             area: data.area || '',
             description: data.description || '',
             videoUrl: data.video_url || '',
+            tourUrl: data.tour_url || '',
             featured: data.featured || false,
             status: data.status || 'ativo',
             amenities: data.amenities || data.tags || ['home-office', 'pets']
@@ -186,8 +190,8 @@ export default function PropertyFormPage() {
       }
     }
 
-    init()
-  }, [id, isEdit])
+    init().catch(() => { toast.error('Não foi possível carregar o anúncio.'); navigate('/admin/properties') }).finally(() => setInitializing(false))
+  }, [id, isEdit, isLocalMode, navigate])
 
   const toggleAmenity = (id) => {
     setFormData(prev => ({
@@ -200,11 +204,6 @@ export default function PropertyFormPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-
-    console.log('Iniciando salvamento do imóvel...')
-    console.log('FormData:', formData)
-    console.log('Images:', images)
-    console.log('User:', user)
 
     if (images.length === 0) {
       toast.error('Adicione ao menos 1 foto principal para o imóvel.')
@@ -233,6 +232,7 @@ export default function PropertyFormPage() {
       const propertyData = {
         title: formData.title,
         type: formData.type,
+        category: formData.category,
         price_num: priceVal,
         price_display: priceDisplay,
         city: formData.city,
@@ -253,6 +253,7 @@ export default function PropertyFormPage() {
         featured: formData.featured,
         description: formData.description,
         video_url: formData.videoUrl,
+        tour_url: formData.tourUrl,
         image: images[0],
         gallery: images,
         tags: formData.amenities,
@@ -269,26 +270,20 @@ export default function PropertyFormPage() {
         propertyData.created_at = new Date().toISOString()
       }
 
-      console.log('Dados que serão salvos:', propertyData)
-      console.log('isLocalMode:', isLocalMode)
-
       // Tenta salvar no Supabase primeiro (se não estiver em modo local)
       let error = null
       let savedProperty = null
 
       if (!isLocalMode) {
-        console.log('Tentando salvar no Supabase...')
         try {
           if (isEdit) {
             const res = await supabase.from('properties').update(propertyData).eq('id', id).select()
             error = res.error
             savedProperty = res.data?.[0]
-            console.log('Resultado edição Supabase:', res)
           } else {
             const res = await supabase.from('properties').insert(propertyData).select()
             error = res.error
             savedProperty = res.data?.[0]
-            console.log('Resultado inserção Supabase:', res)
           }
         } catch (dbErr) {
           console.error('Erro ao salvar no Supabase:', dbErr)
@@ -302,14 +297,9 @@ export default function PropertyFormPage() {
           return
         }
 
-        console.log('Imóvel salvo no Supabase com sucesso:', savedProperty)
-      } else {
-        console.log('Modo local - salvando apenas no localStorage')
       }
 
-      // Salva também no localStorage como backup
-      const savedLocal = saveStoredProperty(propertyData, isEdit ? id : savedProperty?.id)
-      console.log('Imóvel persistido no armazenamento local:', savedLocal)
+      const savedLocal = isLocalMode ? saveStoredProperty(propertyData, isEdit ? id : null) : savedProperty
 
       await logAuditEvent({
         userId: user?.id,
@@ -339,6 +329,8 @@ export default function PropertyFormPage() {
   const currentNeighborhoods = NEIGHBORHOODS_BY_CITY[formData.city] || [
     'Jardim das Nações', 'Areão', 'Quiririm', 'Parque da Independência', 'Centro'
   ]
+
+  if (initializing) return <p role="status" className="p-8 text-navy-900">Carregando anúncio...</p>
 
   return (
     <div className="max-w-4xl space-y-8">
@@ -393,6 +385,13 @@ export default function PropertyFormPage() {
                 <option value="VENDA">Venda</option>
                 <option value="ALUGUEL">Aluguel / Locação</option>
                 <option value="LANÇAMENTO">Lançamento na Planta</option>
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="property-category" className="block text-xs font-semibold text-navy-900 mb-1.5">Tipo de imóvel</label>
+              <select id="property-category" className="input-field" value={formData.category} onChange={e => setFormData({ ...formData, category: e.target.value })}>
+                {['Apartamento', 'Casa', 'Cobertura', 'Studio', 'Sala Comercial', 'Terreno'].map(category => <option key={category}>{category}</option>)}
               </select>
             </div>
 
@@ -671,7 +670,7 @@ export default function PropertyFormPage() {
 
           <div className="pt-4 border-t border-warm-100">
             <label className="block text-xs font-semibold text-navy-900 uppercase tracking-wider mb-1.5">
-              Link de Vídeo / Tour Virtual (YouTube ou Vimeo) - Opcional
+              Vídeo do imóvel (YouTube, Vimeo ou MP4) — opcional
             </label>
             <input
               type="url"
@@ -680,6 +679,11 @@ export default function PropertyFormPage() {
               placeholder="https://www.youtube.com/watch?v=..."
               className="input-field"
             />
+          </div>
+          <div className="pt-4 border-t border-warm-100">
+            <label htmlFor="property-tour-url" className="block text-xs font-semibold text-navy-900 mb-1.5">Tour virtual deste imóvel — opcional</label>
+            <input id="property-tour-url" type="url" value={formData.tourUrl} onChange={e => setFormData({ ...formData, tourUrl: e.target.value })} placeholder="https://..." className="input-field" />
+            <p className="text-xs text-warm-500 mt-2">Adicione somente um passeio que represente este imóvel. Sem link, o botão não aparece no anúncio.</p>
           </div>
         </div>
 

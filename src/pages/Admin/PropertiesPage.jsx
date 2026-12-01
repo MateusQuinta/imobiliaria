@@ -45,21 +45,12 @@ export default function PropertiesPage() {
         if (!isAdmin && user?.id) query = query.eq('created_by', user.id)
         if (filter !== 'all') query = query.eq('status', filter)
         const { data, error } = await query
-        if (error) {
-          console.warn('Supabase fallback to local storage:', error)
-          const brokerId = isAdmin ? null : profile?.id
-          let localData = getStoredProperties(brokerId)
-          if (filter !== 'all') localData = localData.filter(p => p.status === filter)
-          setProperties(localData)
-          return
-        }
+        if (error) throw error
         setProperties(data || [])
       }
-    } catch (error) {
-      const brokerId = isAdmin ? null : profile?.id
-      let localData = getStoredProperties(brokerId)
-      if (filter !== 'all') localData = localData.filter(p => p.status === filter)
-      setProperties(localData)
+    } catch {
+      setProperties([])
+      toast.error('Não foi possível carregar os imóveis. Tente novamente.')
     } finally {
       setLoading(false)
     }
@@ -69,13 +60,14 @@ export default function PropertiesPage() {
   async function handleMarkSold(id, title) {
     if (!confirm(`Deseja marcar o imóvel "${title}" como VENDIDO?`)) return
     try {
-      updateStoredPropertyStatus(id, 'vendido')
       if (!isLocalMode) {
-        await supabase
+        const { error } = await supabase
           .from('properties')
           .update({ status: 'vendido', updated_at: new Date().toISOString() })
           .eq('id', id)
+        if (error) throw error
       }
+      if (isLocalMode) updateStoredPropertyStatus(id, 'vendido')
 
       if (!isLocalMode) await logAuditEvent({
         userId: user?.id,
@@ -98,13 +90,14 @@ export default function PropertiesPage() {
   async function handleTogglePause(id, currentStatus, title) {
     const newStatus = currentStatus === 'ativo' ? 'inativo' : 'ativo'
     try {
-      updateStoredPropertyStatus(id, newStatus)
       if (!isLocalMode) {
-        await supabase
+        const { error } = await supabase
           .from('properties')
           .update({ status: newStatus, updated_at: new Date().toISOString() })
           .eq('id', id)
+        if (error) throw error
       }
+      if (isLocalMode) updateStoredPropertyStatus(id, newStatus)
 
       toast.success(newStatus === 'ativo' ? 'Imóvel reativado no site!' : 'Imóvel pausado temporariamente.')
       fetchProperties()
@@ -117,10 +110,11 @@ export default function PropertiesPage() {
   async function handleDelete(id, title) {
     if (!confirm(`Tem certeza que deseja excluir permanentemente o imóvel "${title}"?`)) return
     try {
-      deleteStoredProperty(id)
       if (!isLocalMode) {
-        await supabase.from('properties').delete().eq('id', id)
+        const { error } = await supabase.from('properties').delete().eq('id', id)
+        if (error) throw error
       }
+      if (isLocalMode) deleteStoredProperty(id)
       toast.success('Imóvel removido com sucesso!')
       fetchProperties()
     } catch (err) {

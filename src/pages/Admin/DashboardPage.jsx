@@ -64,17 +64,18 @@ export default function DashboardPage() {
             activeBrokers: isAdmin ? allBrokers.filter(b => b.status === 'active').length : 0
           })
           setRecentLeads(allLeads.slice(0, 5))
-          setUpcomingVisits(allVisits.slice(0, 4))
+          setUpcomingVisits(allVisits.filter(v => v.status === 'agendada' && new Date(v.scheduled_date) > new Date()).sort((a, b) => new Date(a.scheduled_date) - new Date(b.scheduled_date)).slice(0, 4))
         } else {
           // === Modo Supabase ===
           if (isAdmin) {
-            const [propsCount, soldCount, leadsCount, visitsCount, pendingCount, brokersCount] = await Promise.all([
+            const [propsCount, soldCount, leadsCount, visitsCount, pendingCount, brokersCount, commissionsData] = await Promise.all([
               supabase.from('properties').select('id', { count: 'exact', head: true }).eq('status', 'ativo'),
               supabase.from('properties').select('id', { count: 'exact', head: true }).eq('status', 'vendido'),
               supabase.from('leads').select('id', { count: 'exact', head: true }),
               supabase.from('visits').select('id', { count: 'exact', head: true }).eq('status', 'agendada'),
               supabase.from('admin_users').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
-              supabase.from('admin_users').select('id', { count: 'exact', head: true }).eq('status', 'active')
+              supabase.from('admin_users').select('id', { count: 'exact', head: true }).eq('status', 'active'),
+              supabase.from('commissions').select('commission_amount')
             ])
             const { data: leadsData } = await supabase.from('leads').select('*').order('created_at', { ascending: false }).limit(5)
 
@@ -85,7 +86,7 @@ export default function DashboardPage() {
               visits: visitsCount.count || 0,
               pendingApprovals: pendingCount.count || 0,
               activeBrokers: brokersCount.count || 0,
-              commissionsTotal: 84500
+              commissionsTotal: (commissionsData.data || []).reduce((sum, row) => sum + (Number(row.commission_amount) || 0), 0)
             })
             setRecentLeads(leadsData || [])
           } else {
@@ -288,10 +289,10 @@ export default function DashboardPage() {
               <div className="space-y-3">
                 {upcomingVisits.map(v => (
                   <div key={v.id} className="p-3.5 bg-warm-50 rounded-xl border border-warm-100">
-                    <p className="text-xs font-bold text-navy-900">{v.lead_name}</p>
+                    <p className="text-xs font-bold text-navy-900">{v.client_name || v.lead_name}</p>
                     <p className="text-xs text-warm-500 mt-0.5 truncate">{v.property_title}</p>
                     <p className="text-xs text-purple-600 font-semibold mt-1">
-                      {v.scheduled_date} às {v.scheduled_time}
+                      {new Date(v.scheduled_date).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}
                     </p>
                   </div>
                 ))}

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { LogoWordmark } from '../../components/Logo'
 import { Lock, ArrowRight, ShieldCheck, Eye, EyeOff, CheckCircle2 } from 'lucide-react'
-import { supabase } from '../../lib/supabase'
+import { supabase, isSupabaseConfigured } from '../../lib/supabase'
 import toast from 'react-hot-toast'
 
 export default function ResetPasswordPage() {
@@ -22,6 +22,7 @@ export default function ResetPasswordPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+    if (!isSupabaseConfigured) { toast.error('Redefinição indisponível enquanto o serviço de autenticação não estiver configurado.'); return }
 
     const validationError = validatePassword(password)
     if (validationError) {

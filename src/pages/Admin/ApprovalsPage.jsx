@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../hooks/useAuth'
-import { logAuditEvent } from '../../lib/api'
+import { logAuditEvent, updateManagedRecord } from '../../lib/api'
 import { getMockBrokers } from '../../lib/localAuth'
 import { 
   UserCheck, 
@@ -66,14 +66,11 @@ export default function ApprovalsPage() {
     if (!confirm(`Deseja confirmar a aprovação do corretor ${broker.name}? O acesso ao painel será liberado imediatamente.`)) return
 
     try {
-      const { error } = await supabase
-        .from('admin_users')
-        .update({
+      const { error } = await updateManagedRecord('admin_users', broker.id, {
           status: 'active',
           approved_at: new Date().toISOString(),
           approved_by: user.id
-        })
-        .eq('id', broker.id)
+        }, isLocalMode)
 
       if (error) throw error
 
@@ -104,15 +101,12 @@ export default function ApprovalsPage() {
     }
 
     try {
-      const { error } = await supabase
-        .from('admin_users')
-        .update({
+      const { error } = await updateManagedRecord('admin_users', selectedBroker.id, {
           status: 'rejected',
           rejection_reason: actionReason.trim(),
           approved_at: new Date().toISOString(),
           approved_by: user.id
-        })
-        .eq('id', selectedBroker.id)
+        }, isLocalMode)
 
       if (error) throw error
 
@@ -145,14 +139,11 @@ export default function ApprovalsPage() {
     }
 
     try {
-      const { error } = await supabase
-        .from('admin_users')
-        .update({
+      const { error } = await updateManagedRecord('admin_users', selectedBroker.id, {
           correction_request: actionReason.trim(),
           approved_at: new Date().toISOString(),
           approved_by: user.id
-        })
-        .eq('id', selectedBroker.id)
+        }, isLocalMode)
 
       if (error) throw error
 

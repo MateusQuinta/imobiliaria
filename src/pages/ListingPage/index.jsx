@@ -6,11 +6,9 @@ import Footer from '../../components/Footer'
 import SEOHelmet from '../../components/SEOHelmet'
 import LazyImage from '../../components/LazyImage'
 import { NEIGHBORHOODS } from '../../data'
-import { getStoredProperties } from '../../lib/propertiesStorage'
 import { useFavorites } from '../../hooks/useFavorites'
-import { useAuth } from '../../hooks/useAuth'
-import { supabase } from '../../lib/supabase'
 import SkeletonCard from '../../components/SkeletonCard'
+import { usePublicProperties } from '../../hooks/usePublicProperties'
 
 export default function ListingPage() {
   const [searchParams] = useSearchParams()
@@ -19,10 +17,8 @@ export default function ListingPage() {
   const paramBusca = searchParams.get('busca') || ''
   const paramQuartos = searchParams.get('quartos') || '0'
   const paramBairro = searchParams.get('bairro') || ''
-  const { toggleFavorite, isFavorite, favoriteCount } = useFavorites()
-  const { isLocalMode } = useAuth()
-  const [properties, setProperties] = useState([])
-  const [loading, setLoading] = useState(true)
+  const { toggleFavorite, isFavorite } = useFavorites()
+  const { properties, loading, error: catalogError } = usePublicProperties()
 
   const [filters, setFilters] = useState({
     tipo: paramTipo,
@@ -56,62 +52,13 @@ export default function ListingPage() {
       tipo: urlTipo,
       busca: urlBusca,
       quartos: urlQuartos,
-      precoMin: pMin || f.precoMin,
-      precoMax: pMax || f.precoMax,
-      bairros: urlBairro ? [urlBairro.replace(/\s*\(.*?\)\s*/g, '').trim()] : f.bairros,
-      categoria: urlCat ? [urlCat.charAt(0).toUpperCase() + urlCat.slice(1)] : f.categoria,
+      precoMin: pMin,
+      precoMax: pMax,
+      bairros: urlBairro ? [urlBairro.replace(/\s*\(.*?\)\s*/g, '').trim()] : [],
+      categoria: urlCat ? [urlCat.charAt(0).toUpperCase() + urlCat.slice(1)] : [],
     }))
   }, [searchParams])
 
-  // Buscar imóveis do Supabase + armazenamento local
-  useEffect(() => {
-    async function fetchProperties() {
-      if (isLocalMode) {
-        setProperties(getStoredProperties().filter(p => p.status === 'ativo'))
-        setLoading(false)
-        return
-      }
-      try {
-        const { data, error } = await supabase
-          .from('properties')
-          .select('*')
-          .eq('status', 'ativo')
-          .order('created_at', { ascending: false })
-        
-        if (error || !data) {
-          setProperties(getStoredProperties().filter(p => p.status === 'ativo'))
-        } else {
-          const mapped = data.map(p => ({
-            id: p.id,
-            title: p.title,
-            type: p.type,
-            category: p.category || 'Casa',
-            priceNum: Number(p.price_num),
-            priceDisplay: p.price_display,
-            neighborhood: p.neighborhood,
-            city: p.city || 'Taubaté',
-            address: p.address,
-            beds: p.beds || 0,
-            baths: p.baths || 0,
-            parking: p.parking || 0,
-            area: p.area,
-            image: p.image,
-            highlight: p.featured ? 'Destaque' : null,
-            tags: p.tags || []
-          }))
-          const localOnly = getStoredProperties().filter(p => p.status === 'ativo')
-          const supaIds = new Set(mapped.map(m => String(m.id)))
-          setProperties([...mapped, ...localOnly.filter(l => !supaIds.has(String(l.id)))])
-        }
-      } catch (error) {
-        setProperties(getStoredProperties().filter(p => p.status === 'ativo'))
-      } finally {
-        setLoading(false)
-      }
-    }
-    
-    fetchProperties()
-  }, [isLocalMode])
 
   const [sort, setSort] = useState('relevancia')
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
@@ -408,7 +355,7 @@ export default function ListingPage() {
               </div>
 
               {/* Grid */}
-              {filtered.length === 0 ? (
+              {loading ? <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">{[1, 2, 3].map(id => <SkeletonCard key={id} />)}</div> : catalogError ? <p role="alert" className="bg-white p-8 rounded-xl text-navy-900">{catalogError}</p> : filtered.length === 0 ? (
                 <div className="text-center py-20 bg-white rounded-2xl border border-warm-100 shadow-sm px-6">
                   <p className="font-serif text-2xl text-navy-900 font-semibold">Nenhum imóvel encontrado</p>
                   <p className="text-warm-500 mt-2 text-sm max-w-md mx-auto">

@@ -1,66 +1,53 @@
-import { supabase } from './supabase'
+import { supabase, isDemoMode, isSupabaseConfigured } from './supabase'
+import { createLocalLead } from './localAuth'
+import { updateLocalRecord } from './localRecords'
+
+export async function updateManagedRecord(table, id, changes, local) {
+  if (local && import.meta.env.DEV) { updateLocalRecord(table, id, changes); return { error: null } }
+  return supabase.from(table).update(changes).eq('id', id)
+}
+
+async function submitLead(data) {
+  if (!data.name?.trim() || !data.phone?.trim()) throw new Error('Informe nome e telefone.')
+  const lead = { ...data, name: data.name.trim(), status: 'novo', history: [{ date: new Date().toISOString(), status: 'novo', note: data.subject }] }
+  if (isDemoMode) {
+    createLocalLead(lead)
+    return { success: true, local: true }
+  }
+  if (!isSupabaseConfigured) throw new Error('O envio está temporariamente indisponível. Tente novamente mais tarde.')
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), 10000)
+  try {
+    const { error } = await supabase.from('leads').insert(lead).abortSignal(controller.signal)
+    if (error) throw new Error('Não foi possível enviar sua solicitação. Tente novamente.')
+    return { success: true, local: false }
+  } finally { clearTimeout(timeout) }
+}
 
 export async function submitContactForm(formData) {
-  try {
-    // Gravar em contact_forms
-    await supabase.from('contact_forms').insert({
+  return submitLead({
       name: formData.nome,
       email: formData.email,
       phone: formData.telefone,
       subject: formData.assunto || 'Contato pelo Site',
       message: formData.mensagem,
-      consent: formData.aceite ?? true,
-    })
-
-    // Gravar também na tabela unificada de leads
-    await supabase.from('leads').insert({
-      name: formData.nome,
-      email: formData.email,
-      phone: formData.telefone,
-      subject: formData.assunto || 'Contato pelo Site',
-      message: formData.mensagem,
-      status: 'novo',
-      history: [{ date: new Date().toISOString(), status: 'novo', note: 'Lead criado via formulário de contato' }]
-    })
-
-    return { success: true }
-  } catch (error) {
-    console.error('Error submitting contact form:', error)
-    return { success: true, fallback: true }
-  }
+  })
 }
 
 export async function submitPropertyInquiry(propertyId, formData, propertyTitle = '') {
-  try {
-    await supabase.from('property_inquiries').insert({
+  return submitLead({
       property_id: propertyId,
       name: formData.nome,
       email: formData.email,
       phone: formData.telefone,
       message: formData.mensagem,
-    })
-
-    // Gravar na tabela de leads com o imóvel associado
-    await supabase.from('leads').insert({
-      name: formData.nome,
-      email: formData.email,
-      phone: formData.telefone,
       subject: `Interesse no imóvel #${propertyId}`,
-      message: formData.mensagem,
-      property_id: propertyId,
       property_title: propertyTitle,
-      status: 'novo',
-      history: [{ date: new Date().toISOString(), status: 'novo', note: `Interesse no imóvel #${propertyId}` }]
-    })
-
-    return { success: true }
-  } catch (error) {
-    console.error('Error submitting property inquiry:', error)
-    return { success: true, fallback: true }
-  }
+  })
 }
 
 export async function logAuditEvent({ userId, userName, userRole, action, targetType, targetId, details }) {
+  if (!isSupabaseConfigured) return
   try {
     await supabase.from('audit_logs').insert({
       user_id: userId,
@@ -77,6 +64,9 @@ export async function logAuditEvent({ userId, userName, userRole, action, target
 }
 
 export async function getAgencySettings() {
+  if (!isSupabaseConfigured) {
+    try { return JSON.parse(localStorage.getItem('vivabelle_agency_settings') || '{}') } catch { return {} }
+  }
   try {
     const { data, error } = await supabase.from('agency_settings').select('*').limit(1).single()
     if (error || !data) {

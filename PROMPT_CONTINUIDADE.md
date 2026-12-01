@@ -1,5 +1,16 @@
 # Prompt de Continuidade — Viva Belle Imobiliária
 
+## Continuação mais recente — foco em operação e publicação
+
+O usuário priorizou a imobiliária para lançamento e deixou o investimento no modelo 3D para o futuro. Informou que **ainda não tem Supabase** e que enviará os dados empresariais depois. O roteiro histórico de integração do tour abaixo foi superado por essa decisão.
+
+- A maquete genérica não é exibida nos anúncios. Vídeo e link de tour são opcionais por imóvel; `PropertyTour3D.jsx` está preservado para evolução futura.
+- Página inicial, busca, botões e navegação móvel foram refinados seguindo `frontend-design` e `ui-design-references`, mantendo a identidade existente.
+- Catálogo público usa uma única origem de imóveis ativos. Favoritos e contador sincronizam. Cadastro, edição, exclusão dos exemplos, leads e visitas persistem corretamente no modo local.
+- Contatos públicos geram leads locais somente em desenvolvimento, com recibo explícito de demonstração. Produção sem backend não concede login demo nem confirma envio inexistente.
+- Foi criada uma suíte Playwright com desenvolvimento e preview de produção separados; execute `npm run test:e2e`. Os processos de teste recebem credenciais vazias.
+- Veja `PREPARACAO_PUBLICACAO.md` para verificações, limites e pendências concretas de Supabase, RLS, documentos privados, identidade e publicação. Não executar cegamente os vários scripts SQL históricos como se fossem uma migração consolidada.
+
 ## Atualização de 01/12/2026 (Codex)
 
 Trabalho realizado na pasta principal `D:\Imobiliaria`, branch `master`:

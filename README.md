@@ -2,12 +2,14 @@
 
 Site imobiliário profissional desenvolvido com React + Vite + Tailwind CSS.
 
+**Estado atual:** demonstração local; Supabase e dados empresariais reais ainda pendentes. Veja [PREPARACAO_PUBLICACAO.md](./PREPARACAO_PUBLICACAO.md) para o que foi validado e o que falta antes de atender clientes. O modo de demonstração fica restrito ao desenvolvimento.
+
 ## 🚀 Tecnologias
 
 - **Frontend**: React 19, Vite 8
 - **Estilização**: Tailwind CSS
 - **Backend**: Supabase (PostgreSQL + Auth + Storage)
-- **Email**: Resend (via Supabase)
+- **Email**: depende de serviço configurado e validação de entrega
 - **Analytics**: Google Analytics 4
 - **Deploy**: Vercel
 - **SEO**: React Helmet Async + sitemap.xml + robots.txt
@@ -15,7 +17,7 @@ Site imobiliário profissional desenvolvido com React + Vite + Tailwind CSS.
 ## ✨ Funcionalidades
 
 - ✅ Sistema de favoritos com localStorage
-- ✅ Formulários de contato funcionais (integrados com Supabase)
+- ✅ Formulários ligados ao CRM local; envio real depende de Supabase
 - ✅ Lazy loading de imagens
 - ✅ SEO otimizado com meta tags dinâmicas
 - ✅ Loading states e error handling
@@ -37,6 +39,8 @@ cp .env.example .env.local
 # Rodar em desenvolvimento
 npm run dev
 ```
+
+Sem credenciais configuradas, `npm run dev` usa dados de exemplo e armazenamento do próprio navegador. `npm run test:e2e` executa os fluxos principais em Chrome/Playwright e cria o build usado no preview de teste. `npm run build` gera a versão de produção.
 
 ## ⚙️ Configuração
 

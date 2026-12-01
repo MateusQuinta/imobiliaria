@@ -1,52 +1,34 @@
-import { useState, useEffect } from 'react'
+import { useSyncExternalStore } from 'react'
 import toast from 'react-hot-toast'
 
-const FAVORITES_KEY = 'vivabelle_favorites'
+const KEY = 'vivabelle_favorites'
+const EVENT = 'vivabelle:favorites'
+const read = () => { try { return localStorage.getItem(KEY) || '[]' } catch { return '[]' } }
+const subscribe = (notify) => {
+  window.addEventListener(EVENT, notify)
+  window.addEventListener('storage', notify)
+  return () => { window.removeEventListener(EVENT, notify); window.removeEventListener('storage', notify) }
+}
 
 export function useFavorites() {
-  const [favorites, setFavorites] = useState(new Set())
-  const [loaded, setLoaded] = useState(false)
-
-  useEffect(() => {
+  const snapshot = useSyncExternalStore(subscribe, read, () => '[]')
+  let ids = []
+  try { const data = JSON.parse(snapshot); if (Array.isArray(data)) ids = data.map(String) } catch { /* Ignore invalid saved data. */ }
+  const favorites = new Set(ids)
+  const save = (values, message) => {
     try {
-      const saved = localStorage.getItem(FAVORITES_KEY)
-      if (saved) {
-        setFavorites(new Set(JSON.parse(saved)))
-      }
-    } catch (error) {
-      console.error('Error loading favorites:', error)
-    } finally {
-      setLoaded(true)
-    }
-  }, [])
-
-  useEffect(() => {
-    if (loaded) {
-      try {
-        localStorage.setItem(FAVORITES_KEY, JSON.stringify([...favorites]))
-      } catch (error) {
-        console.error('Error saving favorites:', error)
-      }
-    }
-  }, [favorites, loaded])
-
-  const toggleFavorite = (id) => {
-    setFavorites(prev => {
-      const newSet = new Set(prev)
-      if (newSet.has(id)) {
-        newSet.delete(id)
-        toast.success('Removido dos favoritos')
-      } else {
-        newSet.add(id)
-        toast.success('Adicionado aos favoritos')
-      }
-      return newSet
-    })
+      localStorage.setItem(KEY, JSON.stringify([...values]))
+      window.dispatchEvent(new Event(EVENT))
+      toast.success(message)
+    } catch { toast.error('Não foi possível salvar os favoritos neste navegador.') }
   }
-
-  const isFavorite = (id) => favorites.has(id)
-
-  const favoriteCount = favorites.size
-
-  return { favorites, toggleFavorite, isFavorite, favoriteCount, loaded }
+  const toggleFavorite = (id) => {
+    const next = new Set(favorites)
+    const key = String(id)
+    const removing = next.has(key)
+    if (removing) next.delete(key)
+    else next.add(key)
+    save(next, removing ? 'Removido dos favoritos' : 'Adicionado aos favoritos')
+  }
+  return { favorites, toggleFavorite, clearFavorites: () => save(new Set(), 'Lista de favoritos limpa'), isFavorite: id => favorites.has(String(id)), favoriteCount: favorites.size, loaded: true }
 }

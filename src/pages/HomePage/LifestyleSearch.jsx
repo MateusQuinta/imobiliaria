@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { PROPERTIES, LIFESTYLE_TAGS } from '../../data'
+import { LIFESTYLE_TAGS } from '../../data'
+import { usePublicProperties } from '../../hooks/usePublicProperties'
 
 export default function LifestyleSearch() {
   const [active, setActive] = useState(new Set())
+  const { properties } = usePublicProperties()
 
   function toggle(id) {
     setActive(prev => {
@@ -15,7 +17,7 @@ export default function LifestyleSearch() {
 
   const filtered = active.size === 0
     ? []
-    : PROPERTIES.filter(p => p.tags.some(t => active.has(t)))
+    : properties.filter(p => p.tags.some(t => active.has(t)))
 
   return (
     <section className="bg-warm-50 py-20 px-6">
@@ -32,6 +34,7 @@ export default function LifestyleSearch() {
             <button
               key={tag.id}
               onClick={() => toggle(tag.id)}
+              aria-pressed={active.has(tag.id)}
               className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-full border text-sm font-medium cursor-pointer transition-all duration-200 ${
                 active.has(tag.id)
                   ? 'bg-navy-900 text-white border-navy-900 shadow-sm'

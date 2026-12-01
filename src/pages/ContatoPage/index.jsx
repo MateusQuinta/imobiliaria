@@ -24,6 +24,7 @@ export default function ContatoPage() {
     aceite: true,
   })
   const [submitted, setSubmitted] = useState(false)
+  const [localReceipt, setLocalReceipt] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const handleSubmit = async (e) => {
@@ -34,13 +35,14 @@ export default function ContatoPage() {
       const result = await submitContactForm(formData)
 
       setSubmitted(true)
-      toast.success(`Obrigado pelo contato, ${formData.nome}! Sua mensagem foi enviada com sucesso.`)
+      setLocalReceipt(result.local)
+      toast.success(result.local ? 'Demonstração: contato salvo neste navegador.' : 'Mensagem enviada com sucesso.')
 
       if (result.fallback) {
         console.log('Form submitted in fallback mode (Supabase not configured)')
       }
     } catch (error) {
-      toast.error('Erro ao enviar mensagem. Tente novamente.')
+      toast.error(error.message || 'Erro ao enviar mensagem. Tente novamente.')
       console.error('Form submission error:', error)
     } finally {
       setIsSubmitting(false)
@@ -198,9 +200,9 @@ export default function ContatoPage() {
                   <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-4">
                     <CheckCircle2 size={36} />
                   </div>
-                  <h4 className="font-serif text-2xl font-bold text-navy-900 mb-2">Mensagem enviada com sucesso!</h4>
+                  <h4 className="font-serif text-2xl font-bold text-navy-900 mb-2">{localReceipt ? 'Contato salvo na demonstração' : 'Mensagem enviada com sucesso!'}</h4>
                   <p className="text-warm-600 text-sm max-w-sm mx-auto mb-6">
-                    Agradecemos pelo contato. Nossa equipe já recebeu sua solicitação e responderá o mais breve possível.
+                    {localReceipt ? 'Este contato está apenas neste navegador e pode ser visto no painel local de leads. Nenhuma mensagem foi enviada à equipe.' : 'Agradecemos pelo contato. Sua solicitação foi registrada para atendimento.'}
                   </p>
                   <button
                     type="button"

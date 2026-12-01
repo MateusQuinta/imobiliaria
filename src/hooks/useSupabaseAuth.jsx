@@ -1,16 +1,15 @@
 /**
  * useSupabaseAuth — Autenticação Híbrida
  * 
- * Tenta usar Supabase primeiro. Se o Supabase não estiver acessível
- * (projeto pausado, sem internet, etc.), usa autenticação local para
- * que o painel funcione normalmente em desenvolvimento.
+ * Usa Supabase quando configurado. A demonstração local fica disponível
+ * somente em desenvolvimento e sem credenciais de backend.
  *
  * Credenciais de acesso em modo local:
  *   Admin:    admin@vivabelle.com.br   / Admin123!
  *   Corretor: corretor@vivabelle.com.br / Corretor123!
  */
-import { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react'
-import { supabase } from '../lib/supabase'
+import { createContext, useContext, useEffect, useState, useCallback } from 'react'
+import { supabase, isSupabaseConfigured } from '../lib/supabase'
 import { 
   localAuthLogin, 
   localAuthGetSession, 
@@ -19,30 +18,11 @@ import {
 
 const AuthContext = createContext(null)
 
-// Testa se o Supabase está acessível
-async function checkSupabaseAvailable() {
-  try {
-    const controller = new AbortController()
-    const timeout = setTimeout(() => controller.abort(), 4000)
-    const url = import.meta.env.VITE_SUPABASE_URL
-    if (!url || url.includes('mock')) return false
-    await fetch(`${url}/rest/v1/`, {
-      signal: controller.signal,
-      headers: { apikey: import.meta.env.VITE_SUPABASE_ANON_KEY || '' }
-    })
-    clearTimeout(timeout)
-    return true
-  } catch {
-    return false
-  }
-}
-
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [profile, setProfile] = useState(null)
   const [loading, setLoading] = useState(true)
   const [useLocalMode, setUseLocalMode] = useState(false)
-  const checkedRef = useRef(false)
 
   // Busca perfil do Supabase
   const fetchProfile = useCallback(async (currentUser) => {
@@ -72,50 +52,42 @@ export function AuthProvider({ children }) {
 
   // Inicialização: verifica Supabase ou usa sessão local
   useEffect(() => {
-    if (checkedRef.current) return
-    checkedRef.current = true
-
-    async function init() {
-      const supabaseOk = await checkSupabaseAvailable()
-
-      if (supabaseOk) {
-        // Modo Supabase
-        setUseLocalMode(false)
-        const { data: { session } } = await supabase.auth.getSession()
-        const currentUser = session?.user ?? null
-        setUser(currentUser)
-        if (currentUser) {
-          await fetchProfile(currentUser)
-        }
-        setLoading(false)
-
-        const { data: { subscription } } = supabase.auth.onAuthStateChange(
-          async (event, session) => {
-            const u = session?.user ?? null
-            setUser(u)
-            if (u) await fetchProfile(u)
-            else setProfile(null)
-            setLoading(false)
-          }
-        )
-        return () => subscription.unsubscribe()
-      } else {
-        // Modo Local
-        console.info('[Auth] Supabase indisponível — usando modo local de desenvolvimento.')
-        setUseLocalMode(true)
-        const localSession = localAuthGetSession()
-        if (localSession) {
-          setUser({ id: localSession.id, email: localSession.email })
-          setProfile(localSession)
-        }
-        setLoading(false)
+    if (!isSupabaseConfigured) {
+      setUseLocalMode(import.meta.env.DEV)
+      const localSession = import.meta.env.DEV ? localAuthGetSession() : null
+      if (localSession) {
+        setUser({ id: localSession.id, email: localSession.email })
+        setProfile(localSession)
       }
+      setLoading(false)
+      return
     }
 
-    init()
+    let active = true
+    let profileTimer
+    async function applySession(session) {
+      if (!active) return
+      const currentUser = session?.user ?? null
+      setUser(currentUser)
+      if (currentUser) await fetchProfile(currentUser)
+      else setProfile(null)
+      if (active) setLoading(false)
+    }
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (error) throw error
+      return applySession(data.session)
+    }).catch(() => { if (active) setLoading(false) })
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'INITIAL_SESSION' || !active) return
+      // Consulta o perfil fora do callback para liberar o lock do Auth.
+      clearTimeout(profileTimer)
+      profileTimer = setTimeout(() => { void applySession(session) }, 0)
+    })
+    return () => { active = false; clearTimeout(profileTimer); subscription.unsubscribe() }
   }, [fetchProfile])
 
   const login = async (email, password) => {
+    if (!isSupabaseConfigured && !import.meta.env.DEV) throw new Error('Acesso temporariamente indisponível. Tente novamente mais tarde.')
     if (useLocalMode) {
       const profile = localAuthLogin(email, password) // lança erro se inválido
       setUser({ id: profile.id, email: profile.email })
@@ -129,7 +101,7 @@ export function AuthProvider({ children }) {
   }
 
   const signup = async (email, password, metadata) => {
-    if (useLocalMode) {
+    if (!isSupabaseConfigured || useLocalMode) {
       throw new Error('Cadastro desabilitado em modo local. Configure o Supabase para cadastrar novos usuários.')
     }
     const { data, error } = await supabase.auth.signUp({

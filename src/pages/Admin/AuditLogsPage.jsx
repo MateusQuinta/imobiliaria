@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../hooks/useAuth'
-import { getMockAuditLogs } from '../../lib/localAuth'
+import { getMockAuditLogs, getMockLeads, getMockBrokers } from '../../lib/localAuth'
+import { getStoredProperties } from '../../lib/propertiesStorage'
 import { 
   FileText, 
   Download, 
@@ -38,43 +39,11 @@ export default function AuditLogsPage() {
         .order('created_at', { ascending: false })
         .limit(100)
 
-      if (!error && data && data.length > 0) {
-        setLogs(data)
-      } else {
-        // Fallback de logs iniciais
-        setLogs([
-          {
-            id: 'l1',
-            user_name: 'Diretoria / Admin',
-            user_role: 'admin',
-            action: 'aprovacao_corretor',
-            target_type: 'admin_users',
-            target_id: 'usr_patricia',
-            details: { brokerName: 'Patrícia Oliveira', creci: '123.456-F' },
-            created_at: new Date(Date.now() - 3600000 * 5).toISOString()
-          },
-          {
-            id: 'l2',
-            user_name: 'Diretoria / Admin',
-            user_role: 'admin',
-            action: 'atualizacao_configuracoes_imobiliaria',
-            target_type: 'agency_settings',
-            details: { rule: 'round_robin', commission: 6.0 },
-            created_at: new Date(Date.now() - 3600000 * 18).toISOString()
-          },
-          {
-            id: 'l3',
-            user_name: 'Patrícia Oliveira',
-            user_role: 'corretor',
-            action: 'alteracao_status_lead',
-            target_type: 'leads',
-            details: { newStatus: 'proposta', leadName: 'Rafael Mendes' },
-            created_at: new Date(Date.now() - 3600000 * 26).toISOString()
-          }
-        ])
-      }
+      if (error) throw error
+      setLogs(data || [])
     } catch (err) {
       console.error(err)
+      toast.error('Não foi possível carregar o histórico de auditoria.')
     } finally {
       setLoading(false)
     }
@@ -95,6 +64,7 @@ export default function AuditLogsPage() {
         keys.map(k => {
           let cell = row[k] === null || row[k] === undefined ? '' : row[k]
           if (typeof cell === 'object') cell = JSON.stringify(cell)
+          if (/^[\s]*[=+@-]/.test(String(cell))) cell = `'${cell}`
           cell = String(cell).replace(/"/g, '""')
           if (cell.search(/("|,|\n|;)/g) >= 0) cell = `"${cell}"`
           return cell
@@ -111,11 +81,13 @@ export default function AuditLogsPage() {
     document.body.appendChild(link)
     link.click()
     document.body.removeChild(link)
+    URL.revokeObjectURL(url)
     toast.success(`Relatório "${filename}" baixado com sucesso!`)
   }
 
   // Exportar Imóveis
   async function handleExportProperties() {
+    if (isLocalMode) { downloadCSV('imoveis-demo.csv', getStoredProperties()); return }
     try {
       const { data } = await supabase.from('properties').select('*')
       if (data && data.length > 0) {
@@ -130,6 +102,7 @@ export default function AuditLogsPage() {
 
   // Exportar Leads
   async function handleExportLeads() {
+    if (isLocalMode) { downloadCSV('leads-demo.csv', getMockLeads()); return }
     try {
       const { data } = await supabase.from('leads').select('*')
       if (data && data.length > 0) {
@@ -144,6 +117,7 @@ export default function AuditLogsPage() {
 
   // Exportar Corretores
   async function handleExportBrokers() {
+    if (isLocalMode) { downloadCSV('corretores-demo.csv', getMockBrokers()); return }
     try {
       const { data } = await supabase.from('admin_users').select('name, email, phone, creci, creci_uf, city, role, status, created_at, approved_at')
       if (data && data.length > 0) {

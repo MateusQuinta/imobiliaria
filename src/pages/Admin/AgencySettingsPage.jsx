@@ -79,8 +79,7 @@ export default function AgencySettingsPage() {
         })
 
       if (error) {
-        // Fallback em caso de falta de permissão ou id
-        console.warn('Config saved locally in state')
+        throw error
       }
 
       await logAuditEvent({

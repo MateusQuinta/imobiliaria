@@ -1,4 +1,4 @@
-import { useState, useEffect, lazy, Suspense } from 'react'
+import { useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import {
   BedDouble,
@@ -18,107 +18,25 @@ import {
   ChevronRight,
   X,
   Images,
-  Box,
 } from 'lucide-react'
 import Header from '../../components/Header'
 import Footer from '../../components/Footer'
 import SEOHelmet from '../../components/SEOHelmet'
 import LazyImage from '../../components/LazyImage'
-import { getStoredProperties, getStoredPropertyById } from '../../lib/propertiesStorage'
 import { useFavorites } from '../../hooks/useFavorites'
 import toast from 'react-hot-toast'
 import { submitPropertyInquiry } from '../../lib/api'
+import { usePublicProperties } from '../../hooks/usePublicProperties'
 
-const PropertyTour3D = lazy(() => import('../../components/PropertyTour3D'))
+
 
 export default function PropertyDetailPage() {
   const { id } = useParams()
-  const [property, setProperty] = useState(null)
-  const [loading, setLoading] = useState(true)
+  const { properties, loading, error: catalogError } = usePublicProperties()
+  const property = properties.find(p => String(p.id) === String(id))
   const [lightboxOpen, setLightboxOpen] = useState(false)
-  const [tour3DOpen, setTour3DOpen] = useState(false)
+  const [localReceipt, setLocalReceipt] = useState(false)
   const { toggleFavorite, isFavorite } = useFavorites()
-
-  // Carrega imediatamente do localStorage (sem depender de auth/Supabase)
-  // Tenta Supabase em background se disponível
-  useEffect(() => {
-    // 1) Carrega do localStorage imediatamente para não travar
-    const local = getStoredPropertyById(id)
-    if (local) {
-      setProperty(local)
-      setLoading(false)
-    }
-
-    // 2) Tenta Supabase em background com timeout curto
-    const controller = new AbortController()
-    const timeout = setTimeout(() => controller.abort(), 3000)
-
-    async function trySupabase() {
-      try {
-        const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
-        if (!supabaseUrl || supabaseUrl.includes('mock') || supabaseUrl.includes('your-project')) {
-          if (!local) setLoading(false)
-          return
-        }
-        // Dynamic import to avoid blocking render
-        const { supabase } = await import('../../lib/supabase')
-        const { data, error } = await supabase
-          .from('properties')
-          .select('*')
-          .eq('id', id)
-          .abortSignal(controller.signal)
-          .single()
-
-        clearTimeout(timeout)
-
-        if (!error && data) {
-          const gallery = Array.isArray(data.gallery) && data.gallery.length > 0
-            ? data.gallery
-            : (data.image ? [data.image] : [])
-          setProperty({
-            id: data.id,
-            title: data.title,
-            type: data.type,
-            priceNum: Number(data.price_num),
-            priceDisplay: data.price_display,
-            neighborhood: data.neighborhood,
-            city: data.city || 'Taubaté',
-            address: data.address,
-            beds: data.beds || 0,
-            suites: data.suites || 0,
-            baths: data.baths || 0,
-            parking: data.parking || 0,
-            area: data.area,
-            condo_fee: Number(data.condo_fee || 0),
-            iptu: Number(data.iptu || 0),
-            image: data.image || gallery[0],
-            gallery,
-            highlight: data.featured ? 'Destaque' : null,
-            tags: data.tags || data.amenities || [],
-            description: data.description,
-            broker_id: data.broker_id,
-            broker_name: data.broker_name,
-            broker_creci: data.broker_creci,
-          })
-        }
-      } catch (error) {
-        if (!local) {
-          const localProperty = getStoredPropertyById(id)
-          setProperty(localProperty)
-        }
-      } finally {
-        clearTimeout(timeout)
-        setLoading(false)
-      }
-    }
-
-    trySupabase()
-
-    return () => {
-      clearTimeout(timeout)
-      controller.abort()
-    }
-  }, [id])
 
   const [currentImg, setCurrentImg] = useState(0)
   const [interestForm, setInterestForm] = useState({
@@ -154,9 +72,9 @@ export default function PropertyDetailPage() {
             <div className="w-16 h-16 rounded-full bg-warm-100 flex items-center justify-center mx-auto mb-4 text-warm-400">
               <Home size={32} />
             </div>
-            <h1 className="font-serif text-3xl font-bold text-navy-900 mb-2">Imóvel não encontrado</h1>
+            <h1 className="font-serif text-3xl font-bold text-navy-900 mb-2">{catalogError ? 'Catálogo indisponível' : 'Imóvel não encontrado'}</h1>
             <p className="text-warm-500 text-sm mb-6">
-              O imóvel solicitado não está disponível ou foi retirado do catálogo da Viva Belle Imobiliária.
+              {catalogError || 'O imóvel solicitado não está disponível ou foi retirado do catálogo da Viva Belle Imobiliária.'}
             </p>
             <Link to="/imoveis" className="btn btn-primary w-full justify-center">
               Ver todos os imóveis
@@ -175,16 +93,17 @@ export default function PropertyDetailPage() {
     setIsSubmitting(true)
 
     try {
-      const result = await submitPropertyInquiry(property.id, interestForm)
+      const result = await submitPropertyInquiry(property.id, interestForm, property.title)
 
+      setLocalReceipt(result.local)
       setFormSent(true)
-      toast.success(`Obrigado pelo contato, ${interestForm.nome || 'cliente'}! Nossa equipe entrará em contato em breve.`)
+      toast.success(result.local ? 'Demonstração: interesse salvo neste navegador.' : 'Interesse enviado com sucesso.')
 
       if (result.fallback) {
         console.log('Inquiry submitted in fallback mode (Supabase not configured)')
       }
     } catch (error) {
-      toast.error('Erro ao enviar mensagem. Tente novamente.')
+      toast.error(error.message || 'Erro ao enviar mensagem. Tente novamente.')
       console.error('Form submission error:', error)
     } finally {
       setIsSubmitting(false)
@@ -198,7 +117,7 @@ export default function PropertyDetailPage() {
   }
 
   // Similar properties (exclude current)
-  const similarProperties = getStoredProperties()
+  const similarProperties = properties
     .filter(p => String(p.id) !== String(property.id) && (p.status === 'ativo' || !p.status))
     .slice(0, 3)
 
@@ -368,14 +287,7 @@ export default function PropertyDetailPage() {
 
             {/* Botões Inferiores: Tour 3D Interativo + Galeria em Tela Cheia */}
             <div className="absolute bottom-4 right-4 z-20 flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setTour3DOpen(true)}
-                className="bg-navy-900/90 hover:bg-navy-900 backdrop-blur-md border border-gold-400/40 rounded-xl px-4 py-2 text-xs font-semibold text-white shadow-lg transition-all duration-200 hover:-translate-y-0.5 active:scale-95 flex items-center gap-2"
-              >
-                <Box size={15} className="text-gold-400" />
-                Tour 3D Interativo
-              </button>
+
               <button
                 type="button"
                 onClick={() => setLightboxOpen(true)}
@@ -386,19 +298,6 @@ export default function PropertyDetailPage() {
               </button>
             </div>
           </div>
-
-          {/* Modal Tour 3D Interativo (Three.js carregado sob demanda) */}
-          {tour3DOpen && (
-            <Suspense
-              fallback={
-                <div className="fixed inset-0 z-50 bg-navy-950/90 backdrop-blur-md flex items-center justify-center text-white text-sm">
-                  Carregando maquete 3D...
-                </div>
-              }
-            >
-              <PropertyTour3D property={property} onClose={() => setTour3DOpen(false)} />
-            </Suspense>
-          )}
 
           {/* Modal Lightbox de Fotos em Tela Cheia */}
           {lightboxOpen && (
@@ -541,6 +440,18 @@ export default function PropertyDetailPage() {
                 </div>
               </div>
 
+              {property.video_url && /^https:\/\//i.test(property.video_url) && (
+                <section className="bg-white rounded-2xl p-6 border border-warm-200">
+                  <h2 className="font-serif text-2xl text-navy-900 mb-3">Conheça o imóvel em vídeo</h2>
+                  <a href={property.video_url} target="_blank" rel="noopener noreferrer" className="btn btn-secondary">Assistir ao vídeo deste imóvel</a>
+                </section>
+              )}
+              {property.tour_url && /^https:\/\//i.test(property.tour_url) && (
+                <section className="bg-white rounded-2xl p-6 border border-warm-200">
+                  <h2 className="font-serif text-2xl text-navy-900 mb-3">Tour virtual</h2>
+                  <a href={property.tour_url} target="_blank" rel="noopener noreferrer" className="btn btn-secondary">Explorar este imóvel</a>
+                </section>
+              )}
               {/* Seção Sobre este imóvel */}
               <div className="bg-white rounded-2xl p-8 border border-warm-100 shadow-card">
                 <h3 className="font-serif text-2xl font-bold text-navy-900 mb-5">Sobre este imóvel</h3>
@@ -726,8 +637,8 @@ export default function PropertyDetailPage() {
                 {formSent ? (
                   <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-xl text-center">
                     <CheckCircle2 size={28} className="text-emerald-600 mx-auto mb-2" />
-                    <p className="text-sm font-semibold text-emerald-900">Mensagem enviada com sucesso!</p>
-                    <p className="text-xs text-emerald-700 mt-1">Em breve um corretor entrará em contato.</p>
+                    <p className="text-sm font-semibold text-emerald-900">{localReceipt ? 'Interesse salvo na demonstração' : 'Mensagem enviada com sucesso!'}</p>
+                    <p className="text-xs text-emerald-700 mt-1">{localReceipt ? 'Registro apenas neste navegador, disponível no painel local de leads.' : 'Sua solicitação foi registrada para atendimento.'}</p>
                   </div>
                 ) : (
                   <form onSubmit={handleInterestSubmit} className="space-y-3">

@@ -5,12 +5,7 @@
  * ⚠️ AVISO: Este modo é apenas para desenvolvimento local.
  * Não deve ser usado em produção.
  */
-
-// Verificar se está em produção
-if (import.meta.env.PROD) {
-  console.error('Modo local não permitido em produção!')
-  // Em produção, não permitir modo local
-}
+import { applyLocalChanges, getLocalVisits } from './localRecords'
 
 // Usuários pré-definidos para desenvolvimento/demonstração
 // ⚠️ APENAS PARA DESENVOLVIMENTO - NÃO USAR EM PRODUÇÃO
@@ -71,7 +66,7 @@ export function localAuthLogin(email, password) {
   if (!user) {
     throw new Error('E-mail ou senha inválidos')
   }
-  const { password: _p, ...safeUser } = user
+  const { password: _p, ...safeUser } = applyLocalChanges('admin_users', [user])[0]
   localStorage.setItem(LOCAL_AUTH_KEY, JSON.stringify(safeUser))
   return safeUser
 }
@@ -165,6 +160,12 @@ export function updateLocalLead(leadId, changes) {
   localStorage.setItem(LOCAL_LEADS_KEY, JSON.stringify(updated))
 }
 
+export function createLocalLead(data) {
+  const lead = { ...data, id: crypto.randomUUID(), created_at: new Date().toISOString() }
+  localStorage.setItem(LOCAL_LEADS_KEY, JSON.stringify([lead, ...getMockLeads()]))
+  return lead
+}
+
 export function getMockLeads(brokerId = null) {
   try {
     const stored = JSON.parse(localStorage.getItem(LOCAL_LEADS_KEY))
@@ -216,7 +217,7 @@ export function getMockLeads(brokerId = null) {
 }
 
 export function getMockBrokers() {
-  return [
+  return applyLocalChanges('admin_users', [
     {
       id: 'corretor-001',
       name: 'Carlos Oliveira',
@@ -243,7 +244,7 @@ export function getMockBrokers() {
       role: 'corretor',
       created_at: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString()
     }
-  ]
+  ])
 }
 
 export function getMockVisits(brokerId = null) {
@@ -271,8 +272,9 @@ export function getMockVisits(brokerId = null) {
       notes: 'Cliente já aprovou financiamento prévio.'
     }
   ]
-  if (brokerId) return base.filter(v => v.broker_id === brokerId)
-  return base
+  const visits = getLocalVisits(base.map(visit => ({ ...visit, client_name: visit.lead_name, client_phone: visit.lead_phone, scheduled_date: `${visit.scheduled_date}T${visit.scheduled_time}:00` })))
+  if (brokerId) return visits.filter(v => v.broker_id === brokerId)
+  return visits
 }
 
 export function getMockCommissions(brokerId = null) {
