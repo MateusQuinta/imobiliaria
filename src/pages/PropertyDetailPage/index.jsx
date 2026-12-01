@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, lazy, Suspense } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import {
   BedDouble,
@@ -18,6 +18,7 @@ import {
   ChevronRight,
   X,
   Images,
+  Box,
 } from 'lucide-react'
 import Header from '../../components/Header'
 import Footer from '../../components/Footer'
@@ -28,11 +29,14 @@ import { useFavorites } from '../../hooks/useFavorites'
 import toast from 'react-hot-toast'
 import { submitPropertyInquiry } from '../../lib/api'
 
+const PropertyTour3D = lazy(() => import('../../components/PropertyTour3D'))
+
 export default function PropertyDetailPage() {
   const { id } = useParams()
   const [property, setProperty] = useState(null)
   const [loading, setLoading] = useState(true)
   const [lightboxOpen, setLightboxOpen] = useState(false)
+  const [tour3DOpen, setTour3DOpen] = useState(false)
   const { toggleFavorite, isFavorite } = useFavorites()
 
   // Carrega imediatamente do localStorage (sem depender de auth/Supabase)
@@ -362,16 +366,39 @@ export default function PropertyDetailPage() {
               </button>
             </div>
 
-            {/* Botão Abrir Galeria em Tela Cheia */}
-            <button
-              type="button"
-              onClick={() => setLightboxOpen(true)}
-              className="absolute bottom-4 right-4 z-20 bg-white/95 backdrop-blur-md rounded-xl px-4 py-2 text-xs font-semibold text-navy-900 shadow-lg hover:bg-white transition flex items-center gap-2"
-            >
-              <Images size={15} className="text-gold-600" />
-              Ver {galleryImages.length > 1 ? `todas as ${galleryImages.length} fotos` : 'foto ampliada'}
-            </button>
+            {/* Botões Inferiores: Tour 3D Interativo + Galeria em Tela Cheia */}
+            <div className="absolute bottom-4 right-4 z-20 flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setTour3DOpen(true)}
+                className="bg-navy-900/90 hover:bg-navy-900 backdrop-blur-md border border-gold-400/40 rounded-xl px-4 py-2 text-xs font-semibold text-white shadow-lg transition-all duration-200 hover:-translate-y-0.5 active:scale-95 flex items-center gap-2"
+              >
+                <Box size={15} className="text-gold-400" />
+                Tour 3D Interativo
+              </button>
+              <button
+                type="button"
+                onClick={() => setLightboxOpen(true)}
+                className="bg-white/95 hover:bg-white backdrop-blur-md rounded-xl px-4 py-2 text-xs font-semibold text-navy-900 shadow-lg transition-all duration-200 hover:-translate-y-0.5 active:scale-95 flex items-center gap-2"
+              >
+                <Images size={15} className="text-gold-600" />
+                Ver {galleryImages.length > 1 ? `todas as ${galleryImages.length} fotos` : 'foto ampliada'}
+              </button>
+            </div>
           </div>
+
+          {/* Modal Tour 3D Interativo (Three.js carregado sob demanda) */}
+          {tour3DOpen && (
+            <Suspense
+              fallback={
+                <div className="fixed inset-0 z-50 bg-navy-950/90 backdrop-blur-md flex items-center justify-center text-white text-sm">
+                  Carregando maquete 3D...
+                </div>
+              }
+            >
+              <PropertyTour3D property={property} onClose={() => setTour3DOpen(false)} />
+            </Suspense>
+          )}
 
           {/* Modal Lightbox de Fotos em Tela Cheia */}
           {lightboxOpen && (
