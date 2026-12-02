@@ -82,7 +82,7 @@ Com autorização específica do usuário, o Site URL passou de `http://localhos
 
 O painel mostra Email habilitado, novos cadastros permitidos, confirmação de e-mail desativada e SMTP próprio desativado. A interface suporta tanto cadastro com confirmação quanto sessão imediata; isso não significa que a confirmação esteja configurada no provedor. Para publicação, configurar SMTP real, testar entrega e então exigir confirmação. O [SMTP padrão do Supabase](https://supabase.com/docs/guides/auth/auth-smtp) restringe os destinatários aos membros autorizados da equipe e não é indicado para produção.
 
-O Git local não tem credencial disponível. O conector GitHub identifica `MateusQuinta` com permissão no repositório, mas a criação de árvore pela integração retornou HTTP 403 (“Resource not accessible by integration”). Nenhuma ref remota foi alterada; os commits continuam na pasta principal. É necessário autenticar o Git deste computador ou corrigir as permissões da integração.
+O envio a `origin/master` foi concluído com a credencial existente de `MateusQuinta` no Git Credential Manager. Foi configurada a seleção dessa conta somente neste repositório. Não foi necessário criar token ou refazer o histórico. O conector GitHub recusou escrita com HTTP 403, mas isso não impede os envios pelo Git local autenticado.
 
 ## Etapas externas pendentes
 
@@ -92,7 +92,7 @@ O Git local não tem credencial disponível. O conector GitHub identifica `Mateu
 4. Receber e salvar nome, telefone/WhatsApp, e-mail, endereço, CRECI, CNPJ e critérios de conservação de dados reais. Revisar páginas legais, conteúdo do anúncio e fotos autorizadas.
 5. Definir domínio HTTPS, `VITE_SITE_URL`, variáveis da Vercel e recuperação de rotas SPA. Fazer build final, rodar `check:publish` e validar no domínio definitivo.
 6. Confirmar backup/restauração disponíveis no plano e fluxo de atendimento de um contato real.
-7. Enviar os commits a `origin/master` quando houver autenticação Git disponível neste computador. A sessão web do GitHub não configura automaticamente o Git local.
+7. Manter os commits verificados em `origin/master`. A autenticação Git desta cópia foi resolvida selecionando a credencial existente da conta correta; não há envio pendente desta revisão.
 
 ## Ferramentas citadas nos reels
 
