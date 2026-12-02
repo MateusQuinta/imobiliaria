@@ -56,7 +56,7 @@ Playwright muda status, registra nota, atribui responsável, recarrega e confere
 
 ## Testes e limites
 
-Resultado de 02/12/2026: 7 testes unitários, 19 testes de segurança e 47 testes de navegador passaram. `npm run build` passou. `npm run lint` retorna código 0, ainda com avisos de manutenção. `npm audit` retornou zero vulnerabilidades. A checagem de publicação confirmou Auth, esquema e projeções públicas, mas apontou 11 pendências de confirmação de e-mail, domínio/SEO e dados empresariais. Nenhum deploy foi realizado.
+Resultado consolidado de 02/12/2026, sobre o código do commit `32039e43bcec2836ea43d1396748d361230857af`: **7 testes unitários, 19 testes de segurança e os 54 testes de navegador passaram**. A execução completa do Playwright terminou em 2,2 minutos, com status `passed` e nenhuma falha em `test-results/.last-run.json`. `npm run build` passou. `npm run lint` retorna código 0, com 81 avisos de manutenção. `npm audit --audit-level=high` retornou zero vulnerabilidades. O site local respondeu HTTP 200. A checagem de publicação confirmou Auth, esquema e projeções públicas, mas manteve 11 pendências de confirmação de e-mail, domínio/SEO e dados empresariais. Nenhum deploy foi realizado.
 
 No banco real: um imóvel, quatro contas Auth, três administradores ativos e um perfil pendente criado para a conta Auth anteriormente sem perfil. Não havia contatos antigos a copiar. As sete tabelas têm RLS ativo; CPF/hashes sem leitura pelo frontend; bucket de documentos privado. Duas políticas históricas restantes são somente INSERT nos formulários antigos, sem leitura de registros privados.
 
@@ -100,7 +100,7 @@ O botão “Seja um Corretor Parceiro” teve o contraste corrigido; texto branc
 
 O formulário não permite salvar enquanto há envio de fotos ou outra gravação em andamento. Remoção, reordenação e novos envios também ficam bloqueados durante a operação, para evitar sobrescrever a galeria com uma lista desatualizada. Após falha de envio, as fotos anteriores permanecem e o formulário volta a permitir gravação. Os controles da galeria ficam visíveis ao receber foco e permanecem visíveis no celular; o marcador de capa teve o contraste ajustado.
 
-Cinco testes direcionados passaram nesta revisão: teclado/celular com foto, ciclo local de cadastro/edição/pausa/exclusão, acessibilidade do formulário e dois casos de envio remoto simulado, com resposta atrasada de sucesso ou falha. O teste confere que Enter não grava durante o envio e que o anúncio salvo inclui a galeria correspondente ao resultado. Build aprovado. Não houve novos uploads ou registros no Supabase real nesta etapa. Esses três casos novos ampliam a suíte; a execução completa anterior e as execuções direcionadas estão distinguidas neste documento.
+Cinco testes direcionados passaram nesta revisão: teclado/celular com foto, ciclo local de cadastro/edição/pausa/exclusão, acessibilidade do formulário e dois casos de envio remoto simulado, com resposta atrasada de sucesso ou falha. O teste confere que Enter não grava durante o envio e que o anúncio salvo inclui a galeria correspondente ao resultado. Build aprovado. Não houve novos uploads ou registros no Supabase real nesta etapa. A execução consolidada posterior também passou nos 54 testes, já incluindo esses três casos novos.
 
 ## Etapas externas pendentes
 
