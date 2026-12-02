@@ -16,7 +16,7 @@ Atualização de 02/12/2026:
 - Scripts: `test:unit`, `test:security`, `test:e2e`, `check:publish`. Navegador testa demo, produção sem backend e contrato HTTP com Supabase simulado. Não confundir simulação com validação no serviço real.
 - Veja `PREPARACAO_PUBLICACAO.md` para o estado detalhado, limites e requisitos externos. Domínio, dados empresariais e e-mail real continuam pendentes. O site não está publicado.
 - A maquete 3D genérica não aparece nos anúncios. Vídeo/tour são opcionais por imóvel; investimento em modelos específicos ficou para o futuro.
-- Os dez itens das ferramentas já foram auditados; nenhum plugin instalado e nenhum nome ausente foi adivinhado.
+- Os dez itens têm triagem de origem, arquivos e compatibilidade em `REVISAO_FERRAMENTAS.md`, com commits fixados e limites explícitos. Não é certificação nem teste de instalação. Nenhum plugin foi instalado e nenhum nome ausente foi adivinhado.
 
 ## Validação administrativa real mais recente
 

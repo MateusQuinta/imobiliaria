@@ -108,4 +108,4 @@ O botão “Seja um Corretor Parceiro” teve o contraste corrigido; texto branc
 
 ## Ferramentas citadas nos reels
 
-Os dez itens nomeados foram revisados quanto à origem, arquivos e compatibilidade em etapa anterior. Nenhum plugin foi instalado. Não tratar plugins exclusivos do Claude Code como plugins do Codex. Não inferir os cinco nomes ausentes do segundo reel.
+As fontes, commits, arquivos de entrada e limites de compatibilidade dos dez itens estão registrados em [REVISAO_FERRAMENTAS.md](REVISAO_FERRAMENTAS.md). É uma triagem documental/estática, sem teste de instalação ou aprovação irrestrita de scripts, binários e dependências. Nenhum plugin foi instalado. Não tratar plugins exclusivos do Claude Code como plugins do Codex. Não inferir os cinco nomes ausentes do segundo reel.
