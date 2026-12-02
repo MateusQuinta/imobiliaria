@@ -102,10 +102,20 @@ O formulário não permite salvar enquanto há envio de fotos ou outra gravaçã
 
 Cinco testes direcionados passaram nesta revisão: teclado/celular com foto, ciclo local de cadastro/edição/pausa/exclusão, acessibilidade do formulário e dois casos de envio remoto simulado, com resposta atrasada de sucesso ou falha. O teste confere que Enter não grava durante o envio e que o anúncio salvo inclui a galeria correspondente ao resultado. Build aprovado. Não houve novos uploads ou registros no Supabase real nesta etapa. A execução consolidada posterior também passou nos 54 testes, já incluindo esses três casos novos.
 
+## CRM, visita e comissão: sessão real em 02/12/2026
+
+Após autorização explícita para criar e remover registros fictícios, o formulário de contato gravou “TESTE CRM — não atender”. No painel real, mudança para Em Contato, atribuição à conta administrativa e anotação persistiram após recarregar. A visita “TESTE VISITA — não realizar”, marcada para 03/12/2026 às 10h, foi criada e cancelada; o cancelamento persistiu após recarregar. A comissão “TESTE COMISSÃO — não pagar — QA-CRM-20261202”, sem vínculo com o catálogo, preservou o negócio de R$ 1.000,50 e calculou R$ 62,53 a 6,25%; edição para Processando e recuperação após recarregar passaram. Não houve pagamento ou mensagem a terceiros.
+
+Também foi conferido o envio de contato sem login por `localhost:5173`: o acesso ao painel primeiro redirecionou para login; depois, o formulário público registrou “TESTE CRM ANÔNIMO — não atender”, visível no CRM administrativo de `127.0.0.1:5173`.
+
+Os dois contatos, a visita e a comissão foram excluídos individualmente pelo Table Editor do Supabase, com seleção dos identificadores exatos e confirmação visual de zero registros nas três tabelas. O dashboard voltou a mostrar zero leads, visitas e comissões, preservando o único imóvel ativo original. Contas, papéis, configurações e anúncios não foram alterados. Por fim, sair da conta redirecionou para login e tentar reabrir o CRM permaneceu bloqueado.
+
+Essa validação não cobre o novo fluxo estruturado de proprietários solicitado depois, documentos privados com sessão de corretor ou entrega real de e-mail. Não é homologação de uma migração nova.
+
 ## Etapas externas pendentes
 
 1. Concluir a validação autenticada pelo navegador, principalmente corretor aprovado/suspenso e operações reais de arquivos. A migração e as verificações SQL reais já foram concluídas.
-2. Login administrativo, leitura do painel, upload de foto, criação/edição/exclusão de rascunho e auditoria de criação/edição foram verificados com sessão real. Ainda verificar gravações de CRM, visitas, comissões, documentos privados, sessões de corretor e saída no serviço real. Login no painel Supabase via GitHub não equivale ao login do site. Não criar senhas nem enviar documentos pessoais por suposição.
+2. Login administrativo, saída e bloqueio posterior, leitura do painel, upload de foto, criação/edição/exclusão de rascunho, CRM, visita e comissão foram verificados com sessão real. Ainda verificar documentos privados e sessões de corretor no serviço real. Login no painel Supabase via GitHub não equivale ao login do site. Não criar senhas nem enviar documentos pessoais por suposição.
 3. Configurar SMTP e confirmação de e-mail e validar recuperação de senha/entrega operacional. Os retornos locais já foram autorizados e salvos; o domínio final ainda precisará ser adicionado. Testar envio e recebimento de e-mail reais, não apenas aceitação do pedido pela API.
 4. Receber e salvar nome, telefone/WhatsApp, e-mail, endereço, CRECI, CNPJ e critérios de conservação de dados reais. Revisar páginas legais, conteúdo do anúncio e fotos autorizadas.
 5. Definir domínio HTTPS, `VITE_SITE_URL`, variáveis da Vercel e recuperação de rotas SPA. Fazer build final, rodar `check:publish` e validar no domínio definitivo.

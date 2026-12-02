@@ -34,7 +34,7 @@ npm run lint
 - Tabelas operacionais: properties, admin_users, leads, visits, commissions, audit_logs, agency_settings. Tabelas antigas de contato foram preservadas.
 - `schema.sql` e os demais scripts históricos não devem ser executados como configuração final.
 - Demonstração local somente em desenvolvimento, se Supabase não configurado. Não simular sucesso de envios em produção.
-- Revisão e limites reais em `PREPARACAO_PUBLICACAO.md`. Migração/SQL e sessão administrativa real passaram, incluindo upload de foto e criação/edição/exclusão de rascunho de teste, já removido. Gravações de CRM/visitas/comissões, documentos privados, sessões de corretor e entrega de e-mail ainda exigem validação. Exclusão de anúncio não limpa automaticamente arquivos do Storage.
+- Revisão e limites reais em `PREPARACAO_PUBLICACAO.md`. Migração/SQL e sessão administrativa real passaram, incluindo foto, rascunho, CRM, visita, comissão e saída. Os registros fictícios autorizados foram removidos. Documentos privados, sessões de corretor, entrega de e-mail e o novo fluxo estruturado de proprietários ainda exigem validação. Não aplicar novas migrações em produção nem fazer deploy sem aprovação específica. Exclusão de anúncio não limpa automaticamente arquivos do Storage.
 
 ### Analytics: Google Analytics 4
 - Componente `Analytics.jsx` carrega script GA4
