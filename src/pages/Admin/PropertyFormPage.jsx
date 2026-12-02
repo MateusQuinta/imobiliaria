@@ -736,7 +736,7 @@ export default function PropertyFormPage() {
             className="btn btn-primary gap-2 text-xs py-3.5 px-8 font-semibold shadow-lg"
           >
             <Save size={16} />
-            {loading ? 'Salvando Anúncio...' : (isEdit ? 'Atualizar Imóvel' : 'Publicar Imóvel')}
+            {loading ? 'Salvando Anúncio...' : (isEdit ? 'Atualizar Imóvel' : formData.status === 'rascunho' ? 'Salvar rascunho' : formData.status === 'ativo' ? 'Publicar Imóvel' : 'Salvar imóvel')}
           </button>
         </div>
       </form>

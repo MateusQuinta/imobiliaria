@@ -100,6 +100,16 @@ export default function PropertiesPage() {
       }
       if (isLocalMode) updateStoredPropertyStatus(id, newStatus)
 
+      await logAuditEvent({
+        userId: user?.id,
+        userName: profile?.name,
+        userRole: profile?.role,
+        action: newStatus === 'ativo' ? 'reativacao_imovel' : 'pausa_imovel',
+        targetType: 'properties',
+        targetId: id,
+        details: { title, previous_status: currentStatus, status: newStatus }
+      })
+
       toast.success(newStatus === 'ativo' ? 'Imóvel reativado no site!' : 'Imóvel pausado temporariamente.')
       fetchProperties()
     } catch (err) {
@@ -112,10 +122,19 @@ export default function PropertiesPage() {
     if (!confirm(`Tem certeza que deseja excluir permanentemente o imóvel "${title}"?`)) return
     try {
       if (!isLocalMode) {
-        const { error } = await supabase.from('properties').delete().eq('id', id).select('id').single().select('id').single()
+        const { error } = await supabase.from('properties').delete().eq('id', id).select('id').single()
         if (error) throw error
       }
       if (isLocalMode) deleteStoredProperty(id)
+      await logAuditEvent({
+        userId: user?.id,
+        userName: profile?.name,
+        userRole: profile?.role,
+        action: 'exclusao_imovel',
+        targetType: 'properties',
+        targetId: id,
+        details: { title }
+      })
       toast.success('Imóvel removido com sucesso!')
       fetchProperties()
     } catch (err) {

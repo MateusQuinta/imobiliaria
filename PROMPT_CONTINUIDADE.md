@@ -4,7 +4,7 @@
 
 O usuário priorizou a imobiliária para lançamento e deixou o investimento no modelo 3D para o futuro. Corrigiu a informação anterior: **já existe Supabase**, projeto `kgmbdsamqczrkcphopbd`, organização Viva Belle. O projeto estava pausado e foi restaurado pelo painel. Auth e catálogo responderam HTTP 200, e o site local exibiu o imóvel ativo existente. Nesta cópia, a configuração fica em `.env.local`, ignorado pelo Git. Os dados empresariais reais serão enviados depois. O roteiro histórico de integração do tour abaixo foi superado por essa decisão.
 
-O banco remoto já recebeu as tabelas e campos do CRM. A migração `supabase/migrations/20261201_existing_project_crm.sql` foi **aplicada em 02/12/2026 com confirmação explícita do usuário**. As verificações de estrutura e acessos SQL passaram no Supabase real, com registros temporários revertidos. Ainda faltam sessões reais pelo navegador e envio/recebimento de e-mail. Há três perfis administrativos ativos e um perfil pendente para a conta Auth anteriormente sem perfil; não criar nem promover outros por suposição.
+O banco remoto já recebeu as tabelas e campos do CRM. A migração `supabase/migrations/20261201_existing_project_crm.sql` foi **aplicada em 02/12/2026 com confirmação explícita do usuário**. As verificações de estrutura e acessos SQL passaram no Supabase real, com registros temporários revertidos. A sessão administrativa e o cadastro de rascunho com foto já foram verificados; ainda faltam sessões de corretor, outras gravações operacionais e envio/recebimento de e-mail. Há três perfis administrativos ativos e um perfil pendente para a conta Auth anteriormente sem perfil; não criar nem promover outros por suposição.
 
 Atualização de 02/12/2026:
 - Dados empresariais centralizados no painel; contatos fictícios não aparecem na conexão real. Perfil público depende de opção do titular. Documentos CRECI agora usam bucket privado e links temporários.
@@ -17,6 +17,16 @@ Atualização de 02/12/2026:
 - Veja `PREPARACAO_PUBLICACAO.md` para o estado detalhado, limites e requisitos externos. Domínio, dados empresariais e e-mail real continuam pendentes. O site não está publicado.
 - A maquete 3D genérica não aparece nos anúncios. Vídeo/tour são opcionais por imóvel; investimento em modelos específicos ficou para o futuro.
 - Os dez itens das ferramentas já foram auditados; nenhum plugin instalado e nenhum nome ausente foi adivinhado.
+
+## Validação administrativa real mais recente
+
+O usuário conseguiu entrar com conta administrativa existente. Na sessão real, dashboard, imóveis, CRM, agenda, comissões e configurações carregaram; login persistiu em outra aba. A tabela foi conferida em 1280px.
+
+Com autorização de upload e limpeza, o rascunho #2 “TESTE TÉCNICO — não publicar” foi criado com PNG de teste, recuperado para edição, alterado com centavos e excluído. A imagem também foi removida pelo painel Storage; o anúncio original permanece ativo. Criação e edição constam na auditoria real. Exclusão não limpa fotos automaticamente: planejar limpeza segura de objetos sem referência, sem apagar arquivos legados/compartilhados.
+
+Correções posteriores: botão de parceiro legível, botão específico para salvar rascunho, auditoria de pausa/reativação/exclusão após gravação confirmada e remoção de chamada duplicada na exclusão. Login passou na verificação de acessibilidade; seis testes direcionados passaram para cadastro, acessibilidade e auditoria com sucesso/recusa. Build passou; lint retorna 0 com avisos. A suíte completa anterior tinha 47 testes; foram adicionados quatro casos de contrato, sem repetir toda a suíte nesta revisão.
+
+Ainda pendentes: gravações reais de CRM/visita/comissão, documentos privados, sessões de corretor, recuperação/entrega de e-mail, dados empresariais e domínio. Não tratar consultas administrativas nem testes simulados como cobertura dessas etapas.
 
 ## Histórico anterior
 

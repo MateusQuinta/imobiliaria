@@ -2,6 +2,35 @@ import AxeBuilder from '@axe-core/playwright'
 import { test, expect } from './fixtures'
 import { mockSupabase, essentials, userId,demoProperty } from './mockSupabase'
 
+for (const operation of ['pausa', 'exclusao']) {
+  for (const denied of [false, true]) {
+    test(`auditoria de ${operation} registra somente gravação confirmada: recusada=${denied}`, async ({ page }) => {
+      const backend = await mockSupabase(page, { profile: { role: 'admin', status: 'active' } })
+      let records = [{ ...demoProperty }]
+      await page.route('https://e2e.supabase.co/rest/v1/properties**', async route => {
+        const method = route.request().method()
+        if (method === 'GET') return route.fulfill({ json: records })
+        if (denied) return route.fulfill({ status: 403, json: { message: 'Gravação recusada no teste' } })
+        if (method === 'PATCH') records[0].status = 'inativo'
+        if (method === 'DELETE') records = []
+        await route.fulfill({ json: { id: demoProperty.id } })
+      })
+      await page.goto('/admin/properties')
+      await essentials(page)
+      const row = page.getByRole('row').filter({ hasText: demoProperty.title })
+      if (operation === 'exclusao') page.once('dialog', dialog => dialog.accept())
+      await row.getByTitle(operation === 'pausa' ? 'Pausar anúncio' : 'Excluir imóvel').click()
+      await expect(page.getByText(denied
+        ? operation === 'pausa' ? 'Erro ao alterar status do imóvel.' : 'Erro ao excluir imóvel.'
+        : operation === 'pausa' ? 'Imóvel pausado temporariamente.' : 'Imóvel removido com sucesso!', { exact: true })).toBeVisible()
+      const events = backend.requests.filter(request => request.path === '/rest/v1/audit_logs' && request.method === 'POST')
+      expect(events).toHaveLength(denied ? 0 : 1)
+      if (!denied) expect(events[0].body).toMatchObject({ action: operation + '_imovel', target_type: 'properties', target_id: String(demoProperty.id), details: { title: demoProperty.title } })
+      else await expect(row).toBeVisible()
+    })
+  }
+}
+
 for (const [role,status,target] of [['admin','active','/admin/dashboard'],['corretor','pending','/cadastro-em-analise'],['corretor','suspended','/conta-suspensa']]) {
   test('login consulta perfil vinculado ao Auth e encaminha ' + status,async ({ page }) => {
     const backend = await mockSupabase(page,{ profile:{ role,status },seedSession:false })

@@ -84,10 +84,22 @@ O painel mostra Email habilitado, novos cadastros permitidos, confirmação de e
 
 O envio a `origin/master` foi concluído com a credencial existente de `MateusQuinta` no Git Credential Manager. Foi configurada a seleção dessa conta somente neste repositório. Não foi necessário criar token ou refazer o histórico. O conector GitHub recusou escrita com HTTP 403, mas isso não impede os envios pelo Git local autenticado.
 
+## Validação com sessão administrativa real em 02/12/2026
+
+O usuário entrou com uma conta existente no site local. A sessão administrativa persistiu em outra aba, e dashboard, imóveis, CRM, agenda, comissões e configurações carregaram do Supabase real. Em 1280px, a última ação da tabela ficou dentro da área visível.
+
+Com autorização específica para enviar a imagem e limpar o teste, foi criado o imóvel #2, “TESTE TÉCNICO — não publicar”, como rascunho. O envio de PNG para `property-photos`, criação, recuperação na edição, alteração de R$ 1.234,56 para R$ 2.345,67 e exclusão funcionaram. Ao final, permaneceu somente o anúncio original ativo. A imagem de teste também foi excluída, pelo painel Storage, com confirmação visual. Os eventos de criação e edição permaneceram no histórico de auditoria.
+
+A exclusão do anúncio atualmente não remove automaticamente os objetos do Storage; a limpeza dessa imagem foi manual e autorizada. Planejar limpeza de arquivos sem referência e de uploads abandonados, preservando imagens legadas ou compartilhadas. Fotos usam bucket público; documentos profissionais continuam em bucket privado.
+
+O teste revelou ausência de eventos de pausa/exclusão no histórico: a interface agora registra pausa, reativação e exclusão somente após gravação confirmada. A chamada duplicada de seleção na exclusão foi removida. O botão de cadastro agora distingue “Salvar rascunho” de “Publicar Imóvel”. Essas alterações passaram em seis testes direcionados de navegador, incluindo gravações recusadas e auditoria local, além do build e lint (com avisos). A sessão real acima antecedeu esse ajuste de auditoria; os quatro casos de contrato novos usam Supabase simulado, sem repetir exclusões no serviço real.
+
+O botão “Seja um Corretor Parceiro” teve o contraste corrigido; texto branco foi conferido nos estados normal, hover e foco. A verificação de acessibilidade da página de login e o build passaram.
+
 ## Etapas externas pendentes
 
 1. Concluir a validação autenticada pelo navegador, principalmente corretor aprovado/suspenso e operações reais de arquivos. A migração e as verificações SQL reais já foram concluídas.
-2. Usar uma conta Auth real do site para verificar login, criação/edição de anúncio de teste, fotos, CRM, visita, comissão, auditoria e saída. Login no painel Supabase via GitHub não equivale ao login do site. Não criar senhas nem enviar documentos pessoais por suposição.
+2. Login administrativo, leitura do painel, upload de foto, criação/edição/exclusão de rascunho e auditoria de criação/edição foram verificados com sessão real. Ainda verificar gravações de CRM, visitas, comissões, documentos privados, sessões de corretor e saída no serviço real. Login no painel Supabase via GitHub não equivale ao login do site. Não criar senhas nem enviar documentos pessoais por suposição.
 3. Configurar SMTP e confirmação de e-mail e validar recuperação de senha/entrega operacional. Os retornos locais já foram autorizados e salvos; o domínio final ainda precisará ser adicionado. Testar envio e recebimento de e-mail reais, não apenas aceitação do pedido pela API.
 4. Receber e salvar nome, telefone/WhatsApp, e-mail, endereço, CRECI, CNPJ e critérios de conservação de dados reais. Revisar páginas legais, conteúdo do anúncio e fotos autorizadas.
 5. Definir domínio HTTPS, `VITE_SITE_URL`, variáveis da Vercel e recuperação de rotas SPA. Fazer build final, rodar `check:publish` e validar no domínio definitivo.

@@ -135,6 +135,9 @@ test('cadastro, mídia por imóvel, edição, pausa e exclusão persistem', asyn
   await page.locator('tr').filter({ hasText: 'Casa teste editada' }).getByTitle('Excluir imóvel').click()
   await page.reload()
   await expect(page.getByText('Casa teste editada', { exact: true })).toHaveCount(0)
+  await page.goto('/admin/audit')
+  await expect(page.getByRole('row').filter({ hasText: 'pausa_imovel' })).toContainText('Casa teste editada')
+  await expect(page.getByRole('row').filter({ hasText: 'exclusao_imovel' })).toContainText('Casa teste editada')
 })
 
 test('exclusão de anúncio de demonstração não reaparece', async ({ page }) => {
