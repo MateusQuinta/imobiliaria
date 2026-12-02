@@ -1,275 +1,76 @@
 import { useEffect, useState } from 'react'
+import { Save, RefreshCw } from 'lucide-react'
+import toast from 'react-hot-toast'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../hooks/useAuth'
 import { getAgencySettings, logAuditEvent } from '../../lib/api'
-import { 
-  Sliders, 
-  Building2, 
-  Percent, 
-  ShieldCheck, 
-  Save, 
-  RotateCcw, 
-  CheckCircle2,
-  FileCheck
-} from 'lucide-react'
-import toast from 'react-hot-toast'
+import { DEMO_AGENCY, EMPTY_AGENCY, normalizeAgency, safeHttpsUrl } from '../../lib/agency'
 
+const CONTACT_FIELDS = [
+  ['company_name','Nome / razão social','text'], ['company_creci','CRECI jurídico','text'],
+  ['company_cnpj','CNPJ','text'], ['company_phone','Telefone principal','tel'],
+  ['company_whatsapp','WhatsApp oficial','tel'], ['company_email','E-mail institucional','email'],
+  ['company_address','Endereço da sede','text'], ['office_hours','Horário de atendimento','text'],
+]
+const SOCIAL_FIELDS = [['instagram_url','Instagram'],['facebook_url','Facebook'],['linkedin_url','LinkedIn'],['youtube_url','YouTube']]
 export default function AgencySettingsPage() {
   const { user, profile, isLocalMode } = useAuth()
-  const [settings, setSettings] = useState({
-    require_property_moderation: false,
-    default_commission_rate: 6.0,
-    lead_distribution_rule: 'round_robin',
-    company_name: 'Viva Belle Imobiliária Ltda.',
-    company_creci: '12345-J',
-    company_cnpj: '12.345.678/0001-90',
-    company_phone: '(12) 3632-4000',
-    company_whatsapp: '5512997778899',
-    company_email: 'contato@vivabelle.com.br',
-    company_address: 'Rua Marechal Deodoro, 630 - Centro, Taubaté - SP, CEP 12020-060'
-  })
+  const [settings, setSettings] = useState({ ...EMPTY_AGENCY, require_property_moderation:true, default_commission_rate:6, lead_distribution_rule:'manual' })
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
-
+  const [error, setError] = useState('')
+  const [reload, setReload] = useState(0)
   useEffect(() => {
-    async function loadSettings() {
-      setLoading(true)
-      try {
-        if (isLocalMode) {
-          const saved = localStorage.getItem('vivabelle_agency_settings')
-          if (saved) {
-            setSettings(JSON.parse(saved))
-            return
-          }
-        }
-        const data = await getAgencySettings()
-        setSettings(prev => ({ ...prev, ...data }))
-      } catch (err) {
-        console.error(err)
-      } finally {
-        setLoading(false)
-      }
+    let active = true
+    setLoading(true)
+    getAgencySettings().then(data => {
+      if (active) { setSettings(previous => ({ ...previous, ...(isLocalMode ? DEMO_AGENCY : {}), ...data })); setError('') }
+    }).catch(error => { if (active) setError(error.message) }).finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
+  }, [isLocalMode,reload])
+  const change = key => event => setSettings(previous => ({ ...previous, [key]:event.target.value }))
+  async function save(event) {
+    event.preventDefault()
+    if (saving) return
+    for (const [key,label] of SOCIAL_FIELDS) {
+      if (settings[key] && !safeHttpsUrl(settings[key])) { toast.error('Use um endereço HTTPS válido para ' + label + '.'); return }
     }
-    loadSettings()
-  }, [isLocalMode])
-
-  const handleSubmit = async (e) => {
-    e.preventDefault()
+    const rate = Number(settings.default_commission_rate)
+    if (!Number.isFinite(rate) || rate < 0 || rate > 100) { toast.error('Informe uma taxa entre 0 e 100.'); return }
+    const business = normalizeAgency(settings)
+    const payload = { ...business, id:settings.id || '00000000-0000-0000-0000-000000000001', require_property_moderation:settings.require_property_moderation, default_commission_rate:rate, lead_distribution_rule:settings.lead_distribution_rule, updated_at:new Date().toISOString() }
     setSaving(true)
     try {
-      if (isLocalMode) {
-        localStorage.setItem('vivabelle_agency_settings', JSON.stringify(settings))
-        toast.success('Configurações salvas localmente (Modo Demo)!')
-        return
+      if (isLocalMode) localStorage.setItem('vivabelle_agency_settings',JSON.stringify(payload))
+      else {
+        const { data, error } = await supabase.from('agency_settings').upsert(payload).select('id').single()
+        if (error || !data) throw new Error('Não foi possível salvar as configurações. Verifique seu acesso.')
       }
-
-      const { error } = await supabase
-        .from('agency_settings')
-        .upsert({
-          id: settings.id || '00000000-0000-0000-0000-000000000001',
-          require_property_moderation: settings.require_property_moderation,
-          default_commission_rate: Number(settings.default_commission_rate),
-          lead_distribution_rule: settings.lead_distribution_rule,
-          company_name: settings.company_name,
-          company_creci: settings.company_creci,
-          company_phone: settings.company_phone,
-          company_whatsapp: settings.company_whatsapp,
-          company_email: settings.company_email,
-          updated_at: new Date().toISOString()
-        })
-
-      if (error) {
-        throw error
-      }
-
-      await logAuditEvent({
-        userId: user?.id,
-        userName: profile?.name,
-        userRole: 'admin',
-        action: 'atualizacao_configuracoes_imobiliaria',
-        targetType: 'agency_settings',
-        details: settings
-      })
-
-      toast.success('Configurações da imobiliária salvas com sucesso!')
-    } catch (err) {
-      toast.error('Erro ao salvar configurações.')
-    } finally {
-      setSaving(false)
-    }
+      setSettings(payload)
+      window.dispatchEvent(new CustomEvent('vivabelle:agency-saved',{ detail:business }))
+      await logAuditEvent({ userId:user.id,userName:profile.name,userRole:profile.role,action:'atualizacao_configuracoes_imobiliaria',targetType:'agency_settings',targetId:payload.id,details:{ fields:Object.keys(business) } })
+      toast.success(isLocalMode ? 'Configurações salvas neste navegador.' : 'Configurações da imobiliária salvas.')
+    } catch (error) { toast.error(error.message || 'Não foi possível salvar as configurações.') }
+    finally { setSaving(false) }
   }
-
-  return (
-    <div className="max-w-4xl space-y-8">
-      <div>
-        <h1 className="font-serif text-3xl font-bold text-navy-900">Configurações da Imobiliária</h1>
-        <p className="text-warm-500 text-sm mt-0.5">
-          Parâmetros operacionais, moderação de anúncios, taxas de comissão e dados jurídicos.
-        </p>
-      </div>
-
-      <form onSubmit={handleSubmit} className="space-y-6">
-        {/* Bloco 1: Regras de Moderação e Anúncios */}
-        <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-warm-200 space-y-6">
-          <h2 className="font-serif text-xl font-bold text-navy-900 flex items-center gap-2 pb-3 border-b border-warm-100">
-            <Sliders size={20} className="text-gold-500" /> Moderação e Anúncios dos Corretores
-          </h2>
-
-          <div className="space-y-4">
-            <div className="flex items-start justify-between p-4 bg-warm-50 rounded-2xl border border-warm-200">
-              <div className="pr-4">
-                <p className="text-sm font-semibold text-navy-900">
-                  Exigir Aprovação Prévia de Novos Imóveis
-                </p>
-                <p className="text-xs text-warm-500 mt-1 leading-relaxed">
-                  Quando ativado, os imóveis cadastrados pelos corretores ficam com o status "Em Revisão" e só vão ao ar no site após aprovação expressa de um administrador. Se desativado, o corretor pode publicar direto.
-                </p>
-              </div>
-              <label className="relative inline-flex items-center cursor-pointer shrink-0 mt-1">
-                <input
-                  type="checkbox"
-                  checked={settings.require_property_moderation}
-                  onChange={e => setSettings({ ...settings, require_property_moderation: e.target.checked })}
-                  className="sr-only peer"
-                />
-                <div className="w-11 h-6 bg-warm-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-warm-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-gold-500"></div>
-              </label>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-              <div>
-                <label className="block text-xs font-semibold text-navy-900 uppercase tracking-wider mb-1.5">
-                  Comissão Padrão de Venda (%)
-                </label>
-                <div className="relative">
-                  <input
-                    type="number"
-                    step="0.1"
-                    min="1"
-                    max="15"
-                    value={settings.default_commission_rate}
-                    onChange={e => setSettings({ ...settings, default_commission_rate: e.target.value })}
-                    className="input-field pr-8"
-                  />
-                  <Percent size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-warm-400" />
-                </div>
-                <p className="text-[11px] text-warm-400 mt-1">
-                  Taxa padrão sugerida pelo CRECI-SP para imóveis urbanos (6,0%).
-                </p>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-navy-900 uppercase tracking-wider mb-1.5">
-                  Distribuição de Novos Leads
-                </label>
-                <select
-                  value={settings.lead_distribution_rule}
-                  onChange={e => setSettings({ ...settings, lead_distribution_rule: e.target.value })}
-                  className="input-field"
-                >
-                  <option value="round_robin">Rodízio Automático (Round-Robin)</option>
-                  <option value="manual">Distribuição Manual pelo Administrador</option>
-                </select>
-                <p className="text-[11px] text-warm-400 mt-1">
-                  No rodízio, leads gerais do site são distribuídos igualmente entre os corretores ativos.
-                </p>
-              </div>
-            </div>
-          </div>
+  if (loading) return <p role="status" className="p-8">Carregando configurações...</p>
+  if (error) return <div role="alert" className="p-6 bg-white rounded-xl border border-warm-200"><p className="text-navy-900">{error}</p><button type="button" className="btn btn-secondary mt-4" onClick={() => setReload(value => value + 1)}><RefreshCw size={16} />Tentar novamente</button></div>
+  return <div className="max-w-4xl space-y-8">
+    <header><h1 className="font-serif text-3xl text-navy-900">Configurações da imobiliária</h1><p className="text-warm-600 text-sm mt-2">Dados de atendimento publicados no site e regras de trabalho do painel.</p></header>
+    <form onSubmit={save} className="space-y-7">
+      <section className="bg-white border border-warm-200 rounded-2xl p-6 sm:p-8 space-y-6"><h2 className="font-serif text-xl text-navy-900">Operação</h2>
+        <label className="flex gap-3 items-start text-sm text-navy-900"><input type="checkbox" className="mt-1 accent-navy-900" checked={settings.require_property_moderation} onChange={event => setSettings(previous => ({ ...previous, require_property_moderation:event.target.checked }))} /><span>Exigir revisão administrativa dos anúncios dos corretores<p className="text-warm-600 mt-1">Com a revisão ativa, anúncios criados ou editados por corretores aguardam publicação pela administração.</p></span></label>
+        <div className="grid sm:grid-cols-2 gap-5">
+          <div><label htmlFor="commission-rate" className="block text-sm font-medium mb-2">Taxa padrão de comissão (%)</label><input id="commission-rate" type="number" min="0" max="100" step="0.01" required className="input-field" value={settings.default_commission_rate} onChange={change('default_commission_rate')} /></div>
+          <div><label htmlFor="lead-rule" className="block text-sm font-medium mb-2">Distribuição de novos contatos</label><select id="lead-rule" className="input-field" value={settings.lead_distribution_rule} onChange={change('lead_distribution_rule')}><option value="manual">Atribuição manual pela administração</option><option value="round_robin">Rodízio entre corretores aprovados</option></select></div>
         </div>
-
-        {/* Bloco 2: Dados Jurídicos e Contato da Imobiliária */}
-        <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-warm-200 space-y-6">
-          <h2 className="font-serif text-xl font-bold text-navy-900 flex items-center gap-2 pb-3 border-b border-warm-100">
-            <Building2 size={20} className="text-gold-500" /> Dados Institucionais & Jurídicos
-          </h2>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-navy-900 uppercase tracking-wider mb-1.5">
-                Razão Social
-              </label>
-              <input
-                type="text"
-                value={settings.company_name}
-                onChange={e => setSettings({ ...settings, company_name: e.target.value })}
-                className="input-field"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-navy-900 uppercase tracking-wider mb-1.5">
-                CRECI Jurídico (CRECI-J)
-              </label>
-              <input
-                type="text"
-                value={settings.company_creci}
-                onChange={e => setSettings({ ...settings, company_creci: e.target.value })}
-                className="input-field"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-navy-900 uppercase tracking-wider mb-1.5">
-                Telefone Principal
-              </label>
-              <input
-                type="text"
-                value={settings.company_phone}
-                onChange={e => setSettings({ ...settings, company_phone: e.target.value })}
-                className="input-field"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-navy-900 uppercase tracking-wider mb-1.5">
-                WhatsApp Oficial
-              </label>
-              <input
-                type="text"
-                value={settings.company_whatsapp}
-                onChange={e => setSettings({ ...settings, company_whatsapp: e.target.value })}
-                className="input-field"
-              />
-            </div>
-
-            <div className="sm:col-span-2">
-              <label className="block text-xs font-semibold text-navy-900 uppercase tracking-wider mb-1.5">
-                E-mail Institucional
-              </label>
-              <input
-                type="email"
-                value={settings.company_email}
-                onChange={e => setSettings({ ...settings, company_email: e.target.value })}
-                className="input-field"
-              />
-            </div>
-
-            <div className="sm:col-span-2">
-              <label className="block text-xs font-semibold text-navy-900 uppercase tracking-wider mb-1.5">
-                Endereço da Sede (Vale do Paraíba)
-              </label>
-              <input
-                type="text"
-                value={settings.company_address}
-                onChange={e => setSettings({ ...settings, company_address: e.target.value })}
-                className="input-field"
-              />
-            </div>
-          </div>
-        </div>
-
-        <div className="flex justify-end gap-3 pt-2">
-          <button
-            type="submit"
-            disabled={saving}
-            className="btn btn-primary gap-2 py-3 px-8 text-sm font-semibold shadow-md"
-          >
-            <Save size={16} />
-            {saving ? 'Gravando...' : 'Salvar Parâmetros'}
-          </button>
-        </div>
-      </form>
-    </div>
-  )
+      </section>
+      <section className="bg-white border border-warm-200 rounded-2xl p-6 sm:p-8"><h2 className="font-serif text-xl text-navy-900 mb-6">Dados públicos de atendimento</h2><div className="grid sm:grid-cols-2 gap-5">{CONTACT_FIELDS.map(([key,label,type]) => <div key={key}><label htmlFor={'agency-' + key} className="block text-sm font-medium text-navy-900 mb-2">{label}</label><input id={'agency-' + key} type={type} maxLength={500} className="input-field" value={settings[key]} onChange={change(key)} /></div>)}</div>
+        <div className="mt-5"><label htmlFor="company-about" className="block text-sm font-medium text-navy-900 mb-2">Apresentação da imobiliária</label><textarea id="company-about" maxLength={4000} className="input-field min-h-32" value={settings.company_about} onChange={change('company_about')} /></div>
+        <div className="mt-5"><label htmlFor="privacy-retention" className="block text-sm font-medium text-navy-900 mb-2">Conservação de dados no aviso de privacidade</label><textarea id="privacy-retention" maxLength={4000} className="input-field min-h-24" value={settings.privacy_retention} onChange={change('privacy_retention')} /><p className="text-xs text-warm-600 mt-2">Descreva os períodos e critérios efetivamente utilizados pela operação.</p></div>
+      </section>
+      <section className="bg-white border border-warm-200 rounded-2xl p-6 sm:p-8"><h2 className="font-serif text-xl text-navy-900 mb-6">Redes sociais</h2><p className="text-sm text-warm-600 mb-5">Deixe em branco os canais que ainda não utiliza.</p><div className="grid sm:grid-cols-2 gap-5">{SOCIAL_FIELDS.map(([key,label]) => <div key={key}><label htmlFor={'agency-' + key} className="block text-sm font-medium text-navy-900 mb-2">{label}</label><input id={'agency-' + key} type="url" placeholder="https://" maxLength={2000} className="input-field" value={settings[key]} onChange={change(key)} /></div>)}</div></section>
+      <button type="submit" disabled={saving} className="btn btn-primary py-3"><Save size={17} />{saving ? 'Salvando...' : 'Salvar configurações'}</button>
+    </form>
+  </div>
 }

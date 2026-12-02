@@ -3,6 +3,8 @@ import { Link, useLocation } from 'react-router-dom'
 import { LogoWordmark } from './Logo'
 import { Menu, X, Heart, MessageCircle, User } from 'lucide-react'
 import { useFavorites } from '../hooks/useFavorites'
+import { useAgency } from '../hooks/useAgency'
+import { whatsappLink } from '../lib/agency'
 
 const NAV_LINKS = [
   { label: 'Comprar', to: '/imoveis?tipo=venda' },
@@ -20,6 +22,8 @@ export default function Header() {
   const location = useLocation()
   const isHome = location.pathname === '/'
   const { favoriteCount } = useFavorites()
+  const { agency } = useAgency()
+  const whatsapp = whatsappLink(agency.company_whatsapp, 'Olá! Gostaria de informações sobre os imóveis.')
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 60)
@@ -101,15 +105,15 @@ export default function Header() {
           </Link>
 
           {/* WhatsApp */}
-          <a
-            href="https://wa.me/5512997778899?text=Ol%C3%A1!%20Gostaria%20de%20informa%C3%A7%C3%B5es%20sobre%20os%20im%C3%B3veis%20em%20Taubat%C3%A9%20e%20Vale%20do%20Para%C3%ADba"
+          {whatsapp && <a
+            href={whatsapp}
             target="_blank"
             rel="noopener noreferrer"
-            className="hidden sm:inline-flex items-center gap-2 bg-gold-500 hover:bg-gold-600 text-white text-sm font-semibold px-4 py-2 rounded-xl transition-all duration-200 shadow-sm"
+            className="hidden sm:inline-flex items-center gap-2 bg-gold-500 hover:bg-gold-600 text-navy-950 text-sm font-semibold px-4 py-2 rounded-xl transition-all duration-200 shadow-sm"
           >
             <MessageCircle size={16} />
             WhatsApp
-          </a>
+          </a>}
 
           {/* Mobile menu */}
           <button
@@ -147,14 +151,14 @@ export default function Header() {
             >
               <User size={16} /> Área do Corretor / Admin
             </Link>
-            <a
-              href="https://wa.me/5512997778899?text=Ol%C3%A1!%20Gostaria%20de%20informa%C3%A7%C3%B5es%20sobre%20os%20im%C3%B3veis%20em%20Taubat%C3%A9%20e%20Vale%20do%20Para%C3%ADba"
+            {whatsapp && <a
+              href={whatsapp}
               target="_blank"
               rel="noopener noreferrer"
               className="mt-2 btn btn-primary justify-center"
             >
               <MessageCircle size={16} /> Falar no WhatsApp
-            </a>
+            </a>}
           </nav>
         </div>
       )}

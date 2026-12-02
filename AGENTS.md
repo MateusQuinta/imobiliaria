@@ -30,10 +30,11 @@ npm run lint
 
 ### Backend: Supabase
 - PostgreSQL + Auth + Storage + Edge Functions
-- Schema em `supabase/schema.sql`
-- Tabelas: contact_forms, property_inquiries, properties
+- Migração aplicada ao projeto existente em 02/12/2026: `supabase/migrations/20261201_existing_project_crm.sql`.
+- Tabelas operacionais: properties, admin_users, leads, visits, commissions, audit_logs, agency_settings. Tabelas antigas de contato foram preservadas.
+- `schema.sql` e os demais scripts históricos não devem ser executados como configuração final.
 - Demonstração local somente em desenvolvimento, se Supabase não configurado. Não simular sucesso de envios em produção.
-- Revisão atual e pendências em `PREPARACAO_PUBLICACAO.md`; os scripts SQL históricos precisam de consolidação e revisão de RLS antes do uso.
+- Revisão e limites reais em `PREPARACAO_PUBLICACAO.md`. Migração e testes SQL reais passaram; sessões no navegador, entrega de e-mail e operação de arquivos ainda exigem validação.
 
 ### Analytics: Google Analytics 4
 - Componente `Analytics.jsx` carrega script GA4
@@ -43,12 +44,12 @@ npm run lint
 ### State Management
 - Favoritos: localStorage via custom hook `useFavorites.js`
 - React state para formulários e filtros
-- Sem Redux/Context (simples o suficiente sem)
+- Contexto restrito a autenticação e dados públicos da imobiliária; sem Redux.
 
 ### SEO
 - React Helmet Async para meta tags dinâmicas
 - Componente `SEOHelmet.jsx` reutilizável
-- sitemap.xml e robots.txt em public/
+- sitemap.xml e robots.txt gerados pelo build a partir de VITE_SITE_URL; preview de testes usa dist-e2e/.
 - Open Graph e Twitter cards configurados
 
 ### Images
@@ -91,15 +92,15 @@ npm run lint
   - CRECI real
   - CNPJ real
 - [ ] Substituir imagens do Unsplash por fotos reais
-- [ ] Configurar Supabase com credenciais reais
-- [ ] Executar schema.sql no Supabase
+- [x] Reconectar Supabase existente e aplicar migração CRM revisada, com confirmação.
+- [ ] Validar login, e-mail, arquivos e sessões reais do site após a migração.
 - [ ] Atualizar VITE_SITE_URL com domínio real
 
 ### Important
-- [ ] Remover StyleGuide do App.jsx em produção
+- [x] Restringir StyleGuide ao desenvolvimento
 - [ ] Configurar Google Analytics se quiser tracking
-- [ ] Adicionar página de SobrePage/index.jsx (existe mas verificar se está completa)
-- [ ] Adicionar página de Blog (link existe no Footer mas página não)
+- [x] Revisar Sobre, equipe e perfis públicos sem métricas ou pessoas fictícias em produção
+- [x] Remover links sem destino do rodapé
 - [ ] Verificar acessibilidade WCAG
 
 ### Nice to Have
@@ -109,7 +110,7 @@ npm run lint
 - [ ] Upload de imagens via Supabase Storage
 - [ ] Email real via Resend (integrado no Supabase)
 - [x] Testes E2E com Playwright para os fluxos locais e produção sem backend (`npm run test:e2e`)
-- [ ] Testes unitários com Vitest
+- [x] Testes unitários com Node e de permissões com PostgreSQL isolado (`test:unit`, `test:security`)
 - [ ] Type checking com TypeScript
 
 ## Environment Variables

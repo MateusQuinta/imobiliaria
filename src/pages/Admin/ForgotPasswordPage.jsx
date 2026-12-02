@@ -25,7 +25,7 @@ export default function ForgotPasswordPage() {
         })
         if (error) throw error
         setSent(true)
-        toast.success('E-mail de recuperação enviado!')
+        toast.success('Solicitação de recuperação recebida.')
       }
     } catch (error) {
       console.error(error)
@@ -44,7 +44,7 @@ export default function ForgotPasswordPage() {
       </div>
 
       <div className="bg-white rounded-3xl p-8 sm:p-10 w-full max-w-md shadow-2xl border border-warm-200">
-        <div className="flex items-center gap-2 mb-2 text-gold-600">
+        <div className="flex items-center gap-2 mb-2 text-gold-700">
           <ShieldCheck size={20} />
           <span className="text-xs font-bold uppercase tracking-wider">Recuperação de Acesso</span>
         </div>
@@ -57,7 +57,7 @@ export default function ForgotPasswordPage() {
         {isLocalMode && !sent && (
           <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 mb-5">
             <div className="flex items-start gap-2.5">
-              <Info size={16} className="text-amber-600 shrink-0 mt-0.5" />
+              <Info size={16} className="text-amber-700 shrink-0 mt-0.5" />
               <div>
                 <p className="text-xs font-bold text-amber-900 mb-1">Modo Demonstração</p>
                 <p className="text-xs text-amber-700 leading-relaxed">
@@ -70,16 +70,16 @@ export default function ForgotPasswordPage() {
 
         {sent ? (
           <div className="text-center py-6 space-y-4">
-            <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
+            <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto">
               <CheckCircle2 size={32} />
             </div>
             <h2 className="font-serif text-xl font-bold text-navy-900">
-              {isLocalMode ? 'Simulação concluída' : 'E-mail enviado!'}
+              Solicitação recebida
             </h2>
             <p className="text-sm text-warm-500 leading-relaxed">
               {isLocalMode
                 ? 'Em modo demonstração, nenhum e-mail real foi enviado. Configure o Supabase para ativar este recurso.'
-                : `Enviamos as instruções para ${email}. Verifique sua caixa de entrada e o spam.`
+                : `Se houver uma conta para ${email}, você receberá as instruções. Verifique sua caixa de entrada e o spam.`
               }
             </p>
             <Link
@@ -132,8 +132,8 @@ export default function ForgotPasswordPage() {
         )}
       </div>
 
-      <p className="mt-8 text-xs text-white/40 text-center">
-        Viva Belle Imobiliária &middot; CRECI-SP 12345-J &middot; Vale do Paraíba
+      <p className="mt-8 text-xs text-white/65 text-center">
+        Viva Belle Imobiliária · Acesso profissional
       </p>
     </div>
   )

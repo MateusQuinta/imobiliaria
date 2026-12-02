@@ -33,7 +33,7 @@ export default function ListingCTA() {
       <div className="max-w-[1200px] mx-auto grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
         {/* Left */}
         <div>
-          <p className="text-xs font-semibold tracking-[0.18em] uppercase text-gold-500 mb-4">Para proprietários</p>
+          <p className="text-xs font-semibold tracking-[0.18em] uppercase text-gold-700 mb-4">Para proprietários</p>
           <h2 className="font-serif text-4xl md:text-5xl font-bold text-navy-900 leading-tight">Tem um imóvel para vender ou alugar?</h2>
           <p className="text-warm-600 mt-5 leading-relaxed text-base">
             Conte um pouco sobre seu imóvel. Nossa equipe poderá orientar os próximos passos para anunciar e acompanhar a venda ou locação.

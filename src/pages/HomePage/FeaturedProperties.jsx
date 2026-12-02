@@ -38,7 +38,7 @@ export default function FeaturedProperties() {
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-10">
           <div>
-            <p className="text-xs font-semibold tracking-[0.18em] uppercase text-gold-500 mb-3">Curadoria Viva Belle</p>
+            <p className="text-xs font-semibold tracking-[0.18em] uppercase text-gold-700 mb-3">Curadoria Viva Belle</p>
             <h2 className="font-serif text-4xl md:text-5xl font-bold text-navy-900 leading-tight">Imóveis em destaque</h2>
             <p className="text-warm-500 mt-3 max-w-md leading-relaxed">Selecionados pela nossa equipe com base em localização, qualidade construtiva e custo-benefício.</p>
           </div>
@@ -90,7 +90,7 @@ export default function FeaturedProperties() {
                 </button>
                 {/* New badge */}
                 {p.isNew && (
-                  <span className="absolute bottom-4 left-4 text-xs font-semibold bg-gold-500 text-white px-3 py-1 rounded-md">Novo</span>
+                  <span className="absolute bottom-4 left-4 text-xs font-semibold bg-gold-500 text-navy-950 px-3 py-1 rounded-md">Novo</span>
                 )}
               </div>
 

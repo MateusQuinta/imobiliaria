@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures'
+import { readFile } from 'node:fs/promises'
 
 test('produção sem backend não expõe demo nem confirma envio inexistente', async ({ page }) => {
   await page.goto('/admin/login')
@@ -14,6 +15,7 @@ test('produção sem backend não expõe demo nem confirma envio inexistente', a
   await page.getByLabel('E-mail', { exact: false }).first().fill('teste@example.com')
   await page.getByLabel('Telefone / WhatsApp').fill('12999990000')
   await page.getByLabel('Mensagem', { exact: false }).fill('Teste.')
+  await page.getByRole('checkbox', { name: /Li o aviso de privacidade/ }).check()
   await page.getByRole('button', { name: 'Enviar mensagem', exact: true }).click()
   await expect(page.getByText('O envio está temporariamente indisponível. Tente novamente mais tarde.')).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Mensagem enviada com sucesso!' })).toHaveCount(0)
@@ -22,4 +24,23 @@ test('produção sem backend não expõe demo nem confirma envio inexistente', a
   await page.getByRole('button', { name: 'Enviar instruções' }).click()
   await expect(page.getByText(/Nenhum e-mail foi enviado\./)).toBeVisible()
   await expect(page.getByRole('heading', { name: 'E-mail enviado!' })).toHaveCount(0)
+})
+
+test('cabeçalhos de publicação permitem abrir o app e as fontes sem código inline', async ({ page }) => {
+  const config = JSON.parse(await readFile('vercel.json','utf8'))
+  const securityHeaders = Object.fromEntries(config.headers[0].headers.map(header => [header.key,header.value]))
+  const violations = []
+  await page.addInitScript(() => {
+    window.cspViolations = []
+    document.addEventListener('securitypolicyviolation',event => window.cspViolations.push(event.violatedDirective + ': ' + event.blockedURI))
+  })
+  await page.route('http://127.0.0.1:5191/**',async route => {
+    const response = await route.fetch()
+    await route.fulfill({ response,headers:{ ...response.headers(),...securityHeaders } })
+  })
+  await page.goto('/')
+  await expect(page.getByRole('heading',{ level:1 })).toBeVisible()
+  violations.push(...await page.evaluate(() => window.cspViolations))
+  expect(violations).toEqual([])
+  expect(securityHeaders['Content-Security-Policy']).not.toContain("'unsafe-eval'")
 })

@@ -15,7 +15,10 @@ export function updateLocalRecord(table, id, changes) {
   }
 }
 export function getLocalVisits(seed) {
-  const changes = read().visits || {}
+  return getLocalRows('visits',seed)
+}
+export function getLocalRows(table,seed) {
+  const changes = read()[table] || {}
   const ids = new Set(seed.map(row => String(row.id)))
-  return [...applyLocalChanges('visits', seed), ...Object.entries(changes).filter(([id]) => !ids.has(id)).map(([id, data]) => ({ id, ...data }))]
+  return [...applyLocalChanges(table, seed), ...Object.entries(changes).filter(([id]) => !ids.has(id)).map(([id, data]) => ({ id, ...data }))]
 }

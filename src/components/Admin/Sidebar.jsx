@@ -75,7 +75,7 @@ export default function Sidebar({ onLogout }) {
         {/* Profile snippet */}
         <div className={`${mobileOpen ? 'flex' : 'hidden md:flex'} p-4 mx-3 my-3 bg-white/5 rounded-xl border border-white/5 items-center gap-3`}>
           <img
-            src={profile?.avatar_url || 'https://images.unsplash.com/photo-1560250097-0b93528c311a?w=100&q=80'}
+            src={profile?.avatar_url || '/avatar-placeholder.svg'}
             alt={profile?.name || 'Usuário'}
             className="w-10 h-10 rounded-full object-cover border border-gold-500/40 shrink-0"
           />
@@ -89,7 +89,7 @@ export default function Sidebar({ onLogout }) {
 
         {/* Navigation links */}
         <nav id="admin-navigation" onClick={event => { if (event.target.closest('a')) setMobileOpen(false) }} className={`${mobileOpen ? 'block' : 'hidden md:block'} px-3 py-2 space-y-1`}>
-          <p className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-white/40">
+          <p className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-white/65">
             Menu do Profissional
           </p>
           {brokerNav.map(item => {
@@ -100,11 +100,11 @@ export default function Sidebar({ onLogout }) {
                 to={item.to}
                 className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all ${
                   active
-                    ? 'bg-gold-500 text-white shadow-md'
+                    ? 'bg-gold-500 text-navy-950 shadow-md'
                     : 'text-white/70 hover:bg-white/8 hover:text-white'
                 }`}
               >
-                <item.icon size={18} className={active ? 'text-white' : 'text-gold-400'} />
+                <item.icon size={18} className={active ? 'text-navy-950' : 'text-gold-400'} />
                 {item.label}
               </Link>
             )
@@ -125,12 +125,12 @@ export default function Sidebar({ onLogout }) {
                     to={item.to}
                     className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all ${
                       active
-                        ? 'bg-gold-500 text-white shadow-md'
+                        ? 'bg-gold-500 text-navy-950 shadow-md'
                         : 'text-white/70 hover:bg-white/8 hover:text-white'
                     }`}
                   >
                     <div className="flex items-center gap-3">
-                      <item.icon size={18} className={active ? 'text-white' : 'text-gold-400'} />
+                      <item.icon size={18} className={active ? 'text-navy-950' : 'text-gold-400'} />
                       <span>{item.label}</span>
                     </div>
                   </Link>

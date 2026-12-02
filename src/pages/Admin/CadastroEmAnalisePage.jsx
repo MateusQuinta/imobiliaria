@@ -1,129 +1,73 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { useAuth } from '../../hooks/useAuth'
-import { Clock, ShieldCheck, CheckCircle2, RefreshCw, LogOut, MessageCircle } from 'lucide-react'
-import { LogoWordmark } from '../../components/Logo'
+import { Clock, CheckCircle2, RefreshCw, LogOut, Upload } from 'lucide-react'
 import toast from 'react-hot-toast'
+import { useAuth } from '../../hooks/useAuth'
+import { supabase } from '../../lib/supabase'
+import { uploadBrokerDocument } from '../../lib/brokerDocuments'
+import PrivateDocumentButton from '../../components/Admin/PrivateDocumentButton'
+import BrokerPendingDetails from '../../components/Admin/BrokerPendingDetails'
+import { LogoWordmark } from '../../components/Logo'
 
 export default function CadastroEmAnalisePage() {
-  const { user, profile, isApproved, isSuspended, logout, refreshProfile } = useAuth()
-  const [checking, setChecking] = useState(false)
+  const { user, profile, loading, isApproved, isSuspended, isLocalMode, logout, refreshProfile } = useAuth()
   const navigate = useNavigate()
-
+  const [checking, setChecking] = useState(false)
+  const [uploading, setUploading] = useState('')
   useEffect(() => {
-    if (isApproved) {
-      toast.success('Parabéns! Seu cadastro foi aprovado.')
-      navigate('/admin/dashboard')
-    } else if (isSuspended) {
-      navigate('/conta-suspensa')
-    }
+    if (isApproved) navigate('/admin/dashboard')
+    else if (isSuspended) navigate('/conta-suspensa')
   }, [isApproved, isSuspended, navigate])
-
-  const handleRefresh = async () => {
+  async function refresh() {
     setChecking(true)
+    try { await refreshProfile(); toast('Situação do cadastro atualizada.') }
+    catch { toast.error('Não foi possível atualizar o cadastro.') }
+    finally { setChecking(false) }
+  }
+  async function upload(file, side) {
+    if (!file || uploading) return
+    if (isLocalMode) { toast.error('Documentos reais não são enviados no modo de demonstração.'); return }
+    setUploading(side)
     try {
-      const updated = await refreshProfile()
-      if (updated && (updated.status === 'active' || updated.status === 'approved')) {
-        toast.success('Seu cadastro foi aprovado! Redirecionando...')
-        navigate('/admin/dashboard')
-      } else {
-        toast('Seu cadastro ainda está em fase de análise.')
-      }
-    } catch (err) {
-      toast.error('Erro ao verificar status.')
-    } finally {
-      setChecking(false)
-    }
+      const path = await uploadBrokerDocument(file, user.id, side)
+      const field = side === 'front' ? 'creci_card_front' : 'creci_card_back'
+      const { data, error } = await supabase.from('admin_users').update({ [field]:path }).eq('id',user.id).select('id').single()
+      if (error || !data) throw new Error('O arquivo foi enviado, mas não foi possível vinculá-lo ao cadastro. Tente novamente.')
+      await refreshProfile()
+      toast.success('Documento privado recebido.')
+    } catch (error) { toast.error(error.message || 'Não foi possível enviar o documento.') }
+    finally { setUploading('') }
   }
-
-  const handleLogout = async () => {
-    await logout()
-    navigate('/admin/login')
+  async function exit() {
+    try { await logout(); navigate('/admin/login') }
+    catch { toast.error('Não foi possível sair. Tente novamente.') }
   }
-
-  return (
-    <div className="min-h-screen bg-navy-950 flex flex-col items-center justify-center p-6 text-white">
-      <div className="mb-8">
-        <Link to="/">
-          <LogoWordmark size="md" dark />
-        </Link>
-      </div>
-
-      <div className="bg-white text-navy-900 rounded-3xl p-8 sm:p-10 max-w-xl w-full shadow-2xl border border-warm-200">
-        <div className="w-16 h-16 bg-amber-50 text-amber-600 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-sm border border-amber-200">
-          <Clock size={34} />
-        </div>
-
-        <h1 className="font-serif text-3xl font-bold text-center text-navy-900 mb-2">
-          Cadastro em Análise
-        </h1>
-        <p className="text-warm-600 text-center text-sm leading-relaxed mb-8">
-          Olá, <strong>{profile?.name || user?.email}</strong>. Recebemos seus dados profissionais e sua solicitação de credenciamento na <strong>Viva Belle Imobiliária</strong>.
-        </p>
-
-        {/* Timeline do processo */}
-        <div className="bg-warm-50 rounded-2xl p-5 border border-warm-200 mb-6 space-y-4">
-          <div className="flex items-start gap-3">
-            <CheckCircle2 size={20} className="text-emerald-600 shrink-0 mt-0.5" />
-            <div>
-              <p className="text-sm font-semibold text-navy-900">1. Submissão dos dados cadastrais</p>
-              <p className="text-xs text-warm-500">Documentos e informações recebidos com sucesso.</p>
-            </div>
+  return <main className="min-h-screen bg-navy-950 px-6 py-12">
+    <div className="max-w-2xl mx-auto"><Link to="/" className="inline-block mb-8"><LogoWordmark size="md" dark /></Link>
+      <section className="bg-white rounded-2xl p-6 sm:p-10 border border-warm-200">
+        {loading ? <p role="status">Carregando seu cadastro...</p>
+        : !user ? <div className="space-y-5"><h1 className="font-serif text-3xl text-navy-900">Continue seu credenciamento</h1><p className="text-warm-600">Confirme seu e-mail e entre na conta para enviar os documentos e acompanhar a análise.</p><Link className="btn btn-primary" to="/admin/login">Entrar na conta</Link></div>
+        : !profile ? <div className="space-y-5"><h1 className="font-serif text-3xl text-navy-900">Cadastro em preparação</h1><p className="text-warm-600">Seu acesso foi confirmado, mas o perfil profissional ainda não está disponível. Atualize a situação ou contate a administração pelo formulário do site.</p><button type="button" onClick={refresh} disabled={checking} className="btn btn-primary">Atualizar situação</button><Link to="/contato" className="btn btn-secondary">Falar com a equipe</Link></div>
+        : <>
+          <Clock size={36} className="text-gold-600 mb-5" />
+          <h1 className="font-serif text-3xl text-navy-900">Cadastro em análise</h1>
+          <p className="text-warm-600 leading-relaxed mt-4">Olá, {profile.name}. Para concluir sua solicitação, envie a frente e o verso do CRECI. A administração poderá consultar esses arquivos para analisar seu credenciamento.</p>
+          {profile.correction_request && <div role="status" className="bg-amber-50 border border-amber-200 rounded-xl p-4 mt-6"><h2 className="font-semibold text-navy-900">Ajuste solicitado pela administração</h2><p className="text-sm text-warm-700 whitespace-pre-wrap mt-2">{profile.correction_request}</p></div>}
+          {!isLocalMode && <BrokerPendingDetails key={[profile.id,profile.name,profile.phone,profile.city,profile.creci,profile.creci_uf,profile.creci_type].join('|')} profile={profile} onSaved={refreshProfile} />}
+          <div className="grid sm:grid-cols-2 gap-5 mt-8">
+            {[['front','Frente do CRECI','creci_card_front'],['back','Verso do CRECI','creci_card_back']].map(([side,label,field]) => <div key={side} className="border border-warm-200 bg-warm-50 rounded-xl p-5 space-y-4">
+              <h2 className="font-semibold text-navy-900">{label}</h2>
+              {profile[field] && <p className="text-sm text-emerald-800 flex items-center gap-2"><CheckCircle2 size={17} />Documento vinculado</p>}
+              {profile[field] && <PrivateDocumentButton path={profile[field]} userId={user.id} />}
+              <label className="block text-sm text-navy-900"><span className="flex items-center gap-2 mb-2"><Upload size={16} />{uploading === side ? 'Enviando...' : profile[field] ? 'Enviar substituição' : 'Selecionar documento'}</span><input aria-label={label} type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="block w-full text-xs text-warm-700" disabled={Boolean(uploading)} onChange={event => { const file=event.target.files?.[0]; event.target.value=''; void upload(file,side) }} /></label>
+            </div>)}
           </div>
-
-          <div className="flex items-start gap-3">
-            <div className="w-5 h-5 rounded-full border-2 border-amber-500 border-t-transparent animate-spin shrink-0 mt-0.5" />
-            <div>
-              <p className="text-sm font-semibold text-amber-700">2. Verificação de CRECI e Conformidade</p>
-              <p className="text-xs text-warm-500">
-                Conferência no CRECI-{profile?.creci_uf || 'SP'} ({profile?.creci || 'Em análise'}) e checagem de conformidade imobiliária.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-3 opacity-50">
-            <ShieldCheck size={20} className="text-warm-400 shrink-0 mt-0.5" />
-            <div>
-              <p className="text-sm font-semibold text-warm-700">3. Liberação do Painel do Corretor</p>
-              <p className="text-xs text-warm-500">Acesso ao CRM, gestão de imóveis e atendimento de leads.</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="p-4 bg-navy-50 rounded-xl text-xs text-navy-800 leading-relaxed mb-8 border border-navy-100">
-          <strong>Tempo médio de resposta:</strong> Nossa equipe administrativa revisa as credenciais no Conselho Regional em até 24 horas úteis. Assim que aprovado, o painel será liberado e você receberá uma confirmação.
-        </div>
-
-        <div className="flex flex-col sm:flex-row gap-3">
-          <button
-            onClick={handleRefresh}
-            disabled={checking}
-            className="btn btn-primary flex-1 justify-center gap-2 py-3"
-          >
-            <RefreshCw size={16} className={checking ? 'animate-spin' : ''} />
-            {checking ? 'Verificando...' : 'Atualizar Status'}
-          </button>
-
-          <a
-            href="https://wa.me/5512997778899?text=Ol%C3%A1!%20Enviei%20meu%20cadastro%20de%20corretor%20na%20Viva%20Belle%20e%20gostaria%20de%20saber%20o%20status."
-            target="_blank"
-            rel="noopener noreferrer"
-            className="btn btn-secondary flex-1 justify-center gap-2 py-3 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border-emerald-200"
-          >
-            <MessageCircle size={16} className="text-emerald-600" />
-            Falar com a Diretoria
-          </a>
-        </div>
-
-        <div className="mt-6 text-center">
-          <button
-            onClick={handleLogout}
-            className="text-warm-500 hover:text-navy-900 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
-          >
-            <LogOut size={14} /> Sair da conta
-          </button>
-        </div>
-      </div>
+          <p className="text-xs text-warm-600 mt-4">JPG, PNG, WebP ou PDF, até 5 MB por arquivo. O acesso é privado; links de visualização expiram em até um minuto.</p>
+          <p className="text-sm text-warm-600 mt-6">O acesso ao painel será liberado quando o cadastro for aprovado. Nenhum prazo automático de aprovação é prometido.</p>
+          <button type="button" onClick={refresh} disabled={checking || Boolean(uploading)} className="btn btn-primary mt-6"><RefreshCw size={16} />{checking ? 'Verificando...' : 'Atualizar situação'}</button>
+        </>}
+        {user && <button type="button" onClick={exit} className="mt-6 flex gap-2 items-center text-sm text-warm-600"><LogOut size={16} />Sair da conta</button>}
+      </section>
     </div>
-  )
+  </main>
 }

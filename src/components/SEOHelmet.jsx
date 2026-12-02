@@ -1,16 +1,21 @@
 import { Helmet } from 'react-helmet-async'
+import { useAgency } from '../hooks/useAgency'
 
 const DEFAULT_META = {
   title: 'Viva Belle Imobiliária — Seu novo capítulo começa aqui | Taubaté e Vale do Paraíba',
   description: 'A Viva Belle Imobiliária conecta você aos melhores imóveis de médio e alto padrão em Taubaté e em todo o Vale do Paraíba. Compra, venda e locação com atendimento humano, transparente e exclusivo.',
   keywords: 'imobiliária Taubaté, imóveis Taubaté, Vale do Paraíba, Jardim das Nações, Areão, Quiririm, Parque da Independência, Chácara Silvestre, imóveis alto padrão, comprar casa Taubaté, alugar apartamento Taubaté, CRECI Taubaté',
-  ogImage: '/og-image.jpg',
+  ogImage: '/vivabelle-logo.png',
 }
 
 export default function SEOHelmet({ title, description, path = '', noIndex = false }) {
-  const fullTitle = title ? `${title} | Viva Belle Imobiliária` : DEFAULT_META.title
+  const { agency } = useAgency()
+  const fullTitle = title ? `${title} | ${agency.company_name}` : `${agency.company_name} — Seu novo capítulo começa aqui`
   const fullDescription = description || DEFAULT_META.description
-  const url = `${import.meta.env.VITE_SITE_URL || 'https://vivabelle.com.br'}${path}`
+  let site = window.location.origin
+  try { const configured = new URL(import.meta.env.VITE_SITE_URL); if (['https:','http:'].includes(configured.protocol)) site = configured.origin } catch { /* Use the current origin until a domain is configured. */ }
+  const url = new URL(path || '/', site).href
+  const image = new URL(DEFAULT_META.ogImage,site).href
 
   return (
     <Helmet>
@@ -23,20 +28,20 @@ export default function SEOHelmet({ title, description, path = '', noIndex = fal
       <meta property="og:url" content={url} />
       <meta property="og:title" content={fullTitle} />
       <meta property="og:description" content={fullDescription} />
-      <meta property="og:image" content={DEFAULT_META.ogImage} />
+      <meta property="og:image" content={image} />
 
       {/* Twitter */}
       <meta name="twitter:card" content="summary_large_image" />
       <meta name="twitter:url" content={url} />
       <meta name="twitter:title" content={fullTitle} />
       <meta name="twitter:description" content={fullDescription} />
-      <meta name="twitter:image" content={DEFAULT_META.ogImage} />
+      <meta name="twitter:image" content={image} />
 
       {/* Canonical URL */}
       <link rel="canonical" href={url} />
 
       {/* No index if needed */}
-      {noIndex && <meta name="robots" content="noindex, nofollow" />}
+      {(noIndex || import.meta.env.DEV) && <meta name="robots" content="noindex, nofollow" />}
     </Helmet>
   )
 }

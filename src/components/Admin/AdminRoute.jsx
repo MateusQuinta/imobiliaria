@@ -34,6 +34,11 @@ export default function AdminRoute({ children, adminOnly = false }) {
         return
       }
 
+      if (!['active','approved'].includes(profile.status)) {
+        navigate('/cadastro-em-analise')
+        return
+      }
+
       if (adminOnly && profile.role !== 'admin') {
         toast.error('Acesso restrito apenas para a diretoria/administração', { id: 'admin-access-denied' })
         navigate('/admin/dashboard')
@@ -55,7 +60,7 @@ export default function AdminRoute({ children, adminOnly = false }) {
   if (!profile || (adminOnly && profile.role !== 'admin')) return null
 
   // Enquanto o perfil estiver pendente ou suspenso, não renderiza as rotas privadas do painel
-  if (profile && (profile.status === 'pending' || profile.status === 'rejected' || profile.status === 'suspended')) {
+  if (!['active','approved'].includes(profile.status)) {
     return null
   }
 

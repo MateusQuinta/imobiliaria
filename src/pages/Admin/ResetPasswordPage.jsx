@@ -68,7 +68,7 @@ export default function ResetPasswordPage() {
       </div>
 
       <div className="bg-white rounded-3xl p-8 sm:p-10 w-full max-w-md shadow-2xl border border-warm-200">
-        <div className="flex items-center gap-2 mb-2 text-gold-600">
+        <div className="flex items-center gap-2 mb-2 text-gold-700">
           <ShieldCheck size={20} />
           <span className="text-xs font-bold uppercase tracking-wider">Redefinir Senha</span>
         </div>
@@ -79,7 +79,7 @@ export default function ResetPasswordPage() {
 
         {done ? (
           <div className="text-center py-6 space-y-4">
-            <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
+            <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto">
               <CheckCircle2 size={32} />
             </div>
             <h2 className="font-serif text-xl font-bold text-navy-900">Senha redefinida!</h2>
@@ -103,6 +103,7 @@ export default function ResetPasswordPage() {
                 />
                 <button
                   type="button"
+                  aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-warm-400 hover:text-navy-900 transition"
                 >
@@ -126,8 +127,8 @@ export default function ResetPasswordPage() {
                     ))}
                   </div>
                   <span className={`text-[11px] font-semibold capitalize ${
-                    strength === 'forte' ? 'text-emerald-600' :
-                    strength === 'bom' ? 'text-amber-600' : 'text-red-500'
+                    strength === 'forte' ? 'text-emerald-700' :
+                    strength === 'bom' ? 'text-amber-700' : 'text-red-700'
                   }`}>
                     {strength}
                   </span>
@@ -181,8 +182,8 @@ export default function ResetPasswordPage() {
         )}
       </div>
 
-      <p className="mt-8 text-xs text-white/40 text-center">
-        Viva Belle Imobiliária &middot; CRECI-SP 12345-J &middot; Vale do Paraíba
+      <p className="mt-8 text-xs text-white/65 text-center">
+        Viva Belle Imobiliária · Acesso profissional
       </p>
     </div>
   )

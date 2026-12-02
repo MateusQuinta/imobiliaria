@@ -5,23 +5,26 @@ import Header from '../../components/Header'
 import Footer from '../../components/Footer'
 import SEOHelmet from '../../components/SEOHelmet'
 import LazyImage from '../../components/LazyImage'
-import { NEIGHBORHOODS } from '../../data'
+import { NEIGHBORHOODS, LIFESTYLE_TAGS } from '../../data'
+import { parseMoneyInput,formatMoneyInput } from '../../lib/money'
+const tagsFrom = params => (params.get('tags') || '').split(',').filter(id => LIFESTYLE_TAGS.some(tag => tag.id === id))
 import { useFavorites } from '../../hooks/useFavorites'
 import SkeletonCard from '../../components/SkeletonCard'
 import { usePublicProperties } from '../../hooks/usePublicProperties'
 
 export default function ListingPage() {
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const paramTipo = searchParams.get('tipo') || 'todos'
   const paramCategoria = searchParams.get('categoria')
   const paramBusca = searchParams.get('busca') || ''
-  const paramQuartos = searchParams.get('quartos') || '0'
+  const paramQuartos = String(parseInt(searchParams.get('quartos'),10) || 0)
   const paramBairro = searchParams.get('bairro') || ''
   const { toggleFavorite, isFavorite } = useFavorites()
   const { properties, loading, error: catalogError } = usePublicProperties()
 
   const [filters, setFilters] = useState({
     tipo: paramTipo,
+    tags: tagsFrom(searchParams),
     busca: paramBusca,
     categoria: paramCategoria ? [paramCategoria.charAt(0).toUpperCase() + paramCategoria.slice(1)] : [],
     quartos: paramQuartos,
@@ -35,7 +38,7 @@ export default function ListingPage() {
     const urlTipo = searchParams.get('tipo') || 'todos'
     const urlCat = searchParams.get('categoria')
     const urlBusca = searchParams.get('busca') || ''
-    const urlQuartos = searchParams.get('quartos') || '0'
+    const urlQuartos = String(parseInt(searchParams.get('quartos'),10) || 0)
     const urlPreco = searchParams.get('preco') || ''
     const urlBairro = searchParams.get('bairro') || ''
 
@@ -50,6 +53,7 @@ export default function ListingPage() {
     setFilters(f => ({
       ...f,
       tipo: urlTipo,
+      tags: tagsFrom(searchParams),
       busca: urlBusca,
       quartos: urlQuartos,
       precoMin: pMin,
@@ -64,18 +68,23 @@ export default function ListingPage() {
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
 
   const setF = (key, val) => setFilters(f => ({ ...f, [key]: val }))
+  const activeFilterCount = Number(filters.tipo?.toLowerCase() !== 'todos') + Number(Boolean(filters.busca)) + filters.categoria.length + filters.bairros.length + Number(Number(filters.quartos)>0) + Number(Number(filters.vagas)>0) + Number(Boolean(filters.precoMin)) + Number(Boolean(filters.precoMax)) + filters.tags.length
+  const clearFilters = () => {
+    setFilters({ tipo:'todos',busca:'',categoria:[],quartos:'0',vagas:'0',precoMin:'',precoMax:'',bairros:[],tags:[] })
+    setSearchParams({})
+  }
 
   function toggleArr(key, val) {
     setFilters(f => {
       const arr = f[key]
-      return { ...f, [key]: arr.includes(val) ? arr.filter(x => x !== val) : [...arr, val] }
+      return { ...f, [key]: arr.some(item => item.toLowerCase() === val.toLowerCase()) ? arr.filter(item => item.toLowerCase() !== val.toLowerCase()) : [...arr,val] }
     })
   }
 
   const toggleFav = (id) => toggleFavorite(id)
 
   const TIPOS = ['Todos', 'Venda', 'Aluguel', 'Lançamento']
-  const CATEGORIAS = ['Apartamento', 'Casa', 'Cobertura', 'Studio', 'Sala Comercial']
+  const CATEGORIAS = ['Apartamento', 'Casa', 'Cobertura', 'Studio', 'Sala Comercial','Terreno']
   const QUARTOS_OPTS = ['Qualquer', '1+', '2+', '3+', '4+']
   const VAGAS_OPTS = ['Qualquer', '1+', '2+', '3+']
 
@@ -105,10 +114,10 @@ export default function ListingPage() {
     }
     if (filters.categoria.length > 0) {
       list = list.filter(p => filters.categoria.some(c =>
-        (p.title || '').toLowerCase().includes(c.toLowerCase()) ||
-        (p.category || '').toLowerCase().includes(c.toLowerCase())
+        p.category ? p.category.toLowerCase() === c.toLowerCase() : (p.title || '').toLowerCase().includes(c.toLowerCase())
       ))
     }
+    if (filters.tags.length) list = list.filter(property => filters.tags.every(tag => property.tags.includes(tag)))
     if (filters.quartos && filters.quartos !== '0' && filters.quartos !== 'Qualquer') {
       const min = parseInt(filters.quartos, 10)
       list = list.filter(p => p.beds >= min)
@@ -122,13 +131,13 @@ export default function ListingPage() {
       list = list.filter(p => cleanSelected.includes((p.neighborhood || '').toLowerCase()))
     }
     if (filters.precoMin) {
-      const min = Number(filters.precoMin.replace(/\D/g, ''))
+      const min = parseMoneyInput(filters.precoMin)
       if (!isNaN(min) && min > 0) {
         list = list.filter(p => p.priceNum >= min)
       }
     }
     if (filters.precoMax) {
-      const max = Number(filters.precoMax.replace(/\D/g, ''))
+      const max = parseMoneyInput(filters.precoMax)
       if (!isNaN(max) && max > 0) {
         list = list.filter(p => p.priceNum <= max)
       }
@@ -171,7 +180,7 @@ export default function ListingPage() {
             <label key={c} className="flex items-center gap-2 cursor-pointer group">
               <input
                 type="checkbox"
-                checked={filters.categoria.includes(c)}
+                checked={filters.categoria.some(value => value.toLowerCase() === c.toLowerCase())}
                 onChange={() => toggleArr('categoria', c)}
                 className="accent-gold-500 rounded"
               />
@@ -182,19 +191,28 @@ export default function ListingPage() {
       </div>
       <div className="border-t border-warm-100" />
       <div>
+        <p className="text-xs font-semibold uppercase tracking-widest text-warm-400 mb-3">Características</p>
+        <div className="flex flex-col gap-2">{LIFESTYLE_TAGS.map(tag => <label key={tag.id} className="flex gap-2 items-center text-sm text-warm-700"><input type="checkbox" checked={filters.tags.includes(tag.id)} onChange={() => toggleArr('tags',tag.id)} className="accent-navy-900" />{tag.label}</label>)}</div>
+      </div>
+      <div className="border-t border-warm-100" />
+      <div>
         <p className="text-xs font-semibold uppercase tracking-widest text-warm-400 mb-3">Faixa de preço</p>
         <div className="flex gap-2">
           <input
             className="input-field text-xs px-3 py-2"
             placeholder="Mín R$"
+            aria-label="Preço mínimo"
             value={filters.precoMin}
-            onChange={e => setF('precoMin', e.target.value)}
+            inputMode="decimal"
+            onChange={e => setF('precoMin', formatMoneyInput(e.target.value))}
           />
           <input
             className="input-field text-xs px-3 py-2"
             placeholder="Máx R$"
+            aria-label="Preço máximo"
             value={filters.precoMax}
-            onChange={e => setF('precoMax', e.target.value)}
+            inputMode="decimal"
+            onChange={e => setF('precoMax', formatMoneyInput(e.target.value))}
           />
         </div>
       </div>
@@ -265,7 +283,7 @@ export default function ListingPage() {
       </button>
       <button
         type="button"
-        onClick={() => setFilters({ tipo: 'todos', categoria: [], quartos: '0', vagas: '0', precoMin: '', precoMax: '', bairros: [] })}
+        onClick={clearFilters}
         className="text-sm text-warm-400 text-center hover:text-navy-900 transition"
       >
         Limpar tudo
@@ -298,7 +316,7 @@ export default function ListingPage() {
             onClick={() => setMobileFiltersOpen(!mobileFiltersOpen)}
             className="lg:hidden btn btn-ghost mb-6 flex items-center gap-2 bg-white"
           >
-            <SlidersHorizontal size={16} /> Filtros {filtered.length > 0 && `(${filtered.length})`}
+            <SlidersHorizontal size={16} /> Filtros {activeFilterCount > 0 && `(${activeFilterCount})`}
           </button>
 
           <div className="flex gap-8 items-start">
@@ -337,7 +355,7 @@ export default function ListingPage() {
               {/* Sort bar */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 bg-white p-4 rounded-xl border border-warm-100 shadow-sm">
                 <p className="text-sm text-warm-600">
-                  {loading ? 'Carregando...' : <span className="font-semibold text-navy-900">{filtered.length}</span>} {loading ? '' : 'imóveis encontrados'}
+                  {loading ? 'Carregando...' : <span className="font-semibold text-navy-900">{filtered.length}</span>} {loading ? '' : filtered.length === 1 ? 'imóvel encontrado' : 'imóveis encontrados'}
                 </p>
                 <div className="flex items-center gap-2">
                   <label htmlFor="sort-select" className="text-xs text-warm-400 font-medium whitespace-nowrap">Ordenar por:</label>
@@ -363,7 +381,7 @@ export default function ListingPage() {
                   </p>
                   <button
                     type="button"
-                    onClick={() => setFilters({ tipo: 'todos', categoria: [], quartos: '0', vagas: '0', precoMin: '', precoMax: '', bairros: [] })}
+                    onClick={clearFilters}
                     className="btn btn-secondary mt-6"
                   >
                     Limpar todos os filtros

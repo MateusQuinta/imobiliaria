@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
+import { ADMIN_PROFILE_FIELDS } from '../../lib/adminProfile'
 import { useAuth } from '../../hooks/useAuth'
 import { logAuditEvent, updateManagedRecord } from '../../lib/api'
 import { getMockBrokers } from '../../lib/localAuth'
@@ -19,6 +20,7 @@ import {
   Ban
 } from 'lucide-react'
 import toast from 'react-hot-toast'
+import Modal from '../../components/Modal'
 
 export default function BrokersManagementPage() {
   const { user, profile, isLocalMode } = useAuth()
@@ -45,7 +47,7 @@ export default function BrokersManagementPage() {
       }
       const { data, error } = await supabase
         .from('admin_users')
-        .select('*')
+        .select(ADMIN_PROFILE_FIELDS)
         .order('created_at', { ascending: false })
 
       if (error) throw error
@@ -198,6 +200,7 @@ export default function BrokersManagementPage() {
         <div className="flex items-center gap-3 w-full sm:w-auto">
           <span className="text-xs text-warm-500 font-medium">Filtrar:</span>
           <select
+            aria-label="Filtrar profissionais por situação"
             value={statusFilter}
             onChange={e => setStatusFilter(e.target.value)}
             className="input-field text-xs py-2 bg-warm-50"
@@ -237,7 +240,7 @@ export default function BrokersManagementPage() {
                       <td className="p-4">
                         <div className="flex items-center gap-3">
                           <img
-                            src={broker.avatar_url || 'https://images.unsplash.com/photo-1560250097-0b93528c311a?w=100&q=80'}
+                            src={broker.avatar_url || '/avatar-placeholder.svg'}
                             alt={broker.name}
                             className="w-10 h-10 rounded-xl object-cover border shrink-0"
                           />
@@ -251,7 +254,7 @@ export default function BrokersManagementPage() {
 
                       <td className="p-4">
                         <span className="font-bold text-navy-900">CRECI-{broker.creci_uf || 'SP'} {broker.creci || 'Pendente'}</span>
-                        <p className="text-[11px] text-warm-500 mt-0.5">{broker.city || 'Taubaté'}</p>
+                        <p className="text-[11px] text-warm-500 mt-0.5">{broker.city || 'Cidade não informada'}</p>
                       </td>
 
                       <td className="p-4">
@@ -270,14 +273,14 @@ export default function BrokersManagementPage() {
                           broker.status === 'rejected' ? 'bg-red-100 text-red-800' :
                           'bg-amber-100 text-amber-800'
                         }`}>
-                          {broker.status === 'active' ? 'Ativo' : broker.status === 'suspended' ? 'Suspenso' : broker.status === 'rejected' ? 'Rejeitado' : 'Pendente'}
+                          {['active','approved'].includes(broker.status) ? 'Ativo' : broker.status === 'suspended' ? 'Suspenso' : broker.status === 'rejected' ? 'Rejeitado' : 'Pendente'}
                         </span>
                       </td>
 
                       <td className="p-4">
                         <div className="flex items-center gap-2">
                           {/* Botão de Suspensão / Reativação */}
-                          {broker.status === 'active' && !isCurrentAdmin && (
+                          {['active','approved'].includes(broker.status) && !isCurrentAdmin && ['active','approved'].includes(broker.status) && (
                             <button
                               onClick={() => {
                                 setSelectedBroker(broker)
@@ -322,7 +325,7 @@ export default function BrokersManagementPage() {
 
       {/* Modal de Suspensão */}
       {suspendModalOpen && selectedBroker && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <Modal label="Suspender corretor" onClose={() => { setSuspendModalOpen(false);setSuspendReason('') }} className="max-w-md w-[calc(100%_-_2rem)] max-h-[90dvh] overflow-y-auto rounded-3xl backdrop:bg-black/50">
           <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl border border-warm-200">
             <div className="w-12 h-12 bg-red-50 text-red-600 rounded-2xl flex items-center justify-center mb-4">
               <Ban size={24} />
@@ -332,7 +335,7 @@ export default function BrokersManagementPage() {
               Suspender Corretor
             </h3>
             <p className="text-warm-600 text-xs leading-relaxed mb-6">
-              A suspensão de <strong>{selectedBroker.name}</strong> cortará o acesso imediatamente (derrubando sessões ativas). Informe o motivo para registro em auditoria:
+              A suspensão de <strong>{selectedBroker.name}</strong> bloqueará as próximas operações no CRM. Informe o motivo para registro em auditoria:
             </p>
 
             <form onSubmit={handleConfirmSuspend} className="space-y-4">
@@ -342,6 +345,8 @@ export default function BrokersManagementPage() {
                 </label>
                 <textarea
                   rows={4}
+                  aria-label="Motivo da suspensão"
+                  maxLength={5000}
                   required
                   value={suspendReason}
                   onChange={e => setSuspendReason(e.target.value)}
@@ -370,7 +375,7 @@ export default function BrokersManagementPage() {
               </div>
             </form>
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   )

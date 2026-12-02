@@ -40,10 +40,13 @@ export default function DashboardPage() {
   const [recentLeads, setRecentLeads] = useState([])
   const [upcomingVisits, setUpcomingVisits] = useState([])
   const [loading, setLoading] = useState(true)
+  const [loadError,setLoadError] = useState('')
+  const [retry,setRetry] = useState(0)
 
   useEffect(() => {
     async function loadDashboardData() {
       setLoading(true)
+      setLoadError('')
       try {
         if (isLocalMode) {
           // === Modo Local — dados mock ===
@@ -58,72 +61,54 @@ export default function DashboardPage() {
             properties: allProps.filter(p => p.status === 'ativo').length,
             soldProperties: allProps.filter(p => p.status === 'vendido').length,
             leads: allLeads.length,
-            visits: allVisits.filter(v => v.status === 'agendada').length,
+            visits: allVisits.filter(v => v.status === 'agendada' && new Date(v.scheduled_date) > new Date()).length,
             commissionsTotal: allComms.reduce((s, c) => s + (c.commission_amount || 0), 0),
             pendingApprovals: isAdmin ? allBrokers.filter(b => b.status === 'pending').length : 0,
-            activeBrokers: isAdmin ? allBrokers.filter(b => b.status === 'active').length : 0
+            activeBrokers: isAdmin ? allBrokers.filter(b => b.role === 'corretor' && ['active','approved'].includes(b.status)).length : 0
           })
           setRecentLeads(allLeads.slice(0, 5))
           setUpcomingVisits(allVisits.filter(v => v.status === 'agendada' && new Date(v.scheduled_date) > new Date()).sort((a, b) => new Date(a.scheduled_date) - new Date(b.scheduled_date)).slice(0, 4))
         } else {
-          // === Modo Supabase ===
-          if (isAdmin) {
-            const [propsCount, soldCount, leadsCount, visitsCount, pendingCount, brokersCount, commissionsData] = await Promise.all([
-              supabase.from('properties').select('id', { count: 'exact', head: true }).eq('status', 'ativo'),
-              supabase.from('properties').select('id', { count: 'exact', head: true }).eq('status', 'vendido'),
-              supabase.from('leads').select('id', { count: 'exact', head: true }),
-              supabase.from('visits').select('id', { count: 'exact', head: true }).eq('status', 'agendada'),
-              supabase.from('admin_users').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
-              supabase.from('admin_users').select('id', { count: 'exact', head: true }).eq('status', 'active'),
-              supabase.from('commissions').select('commission_amount')
-            ])
-            const { data: leadsData } = await supabase.from('leads').select('*').order('created_at', { ascending: false }).limit(5)
-
-            setStats({
-              properties: propsCount.count || 0,
-              soldProperties: soldCount.count || 0,
-              leads: leadsCount.count || 0,
-              visits: visitsCount.count || 0,
-              pendingApprovals: pendingCount.count || 0,
-              activeBrokers: brokersCount.count || 0,
-              commissionsTotal: (commissionsData.data || []).reduce((sum, row) => sum + (Number(row.commission_amount) || 0), 0)
-            })
-            setRecentLeads(leadsData || [])
-          } else {
-            const userId = user?.id
-            const [propsCount, soldCount, leadsCount, visitsCount, commissionsData] = await Promise.all([
-              supabase.from('properties').select('id', { count: 'exact', head: true }).eq('created_by', userId),
-              supabase.from('properties').select('id', { count: 'exact', head: true }).eq('created_by', userId).eq('status', 'vendido'),
-              supabase.from('leads').select('id', { count: 'exact', head: true }).eq('broker_id', userId),
-              supabase.from('visits').select('id', { count: 'exact', head: true }).eq('broker_id', userId).eq('status', 'agendada'),
-              supabase.from('commissions').select('commission_amount').eq('broker_id', userId)
-            ])
-            const totalComm = commissionsData.data?.reduce((acc, c) => acc + (Number(c.commission_amount) || 0), 0) || 0
-            const { data: visitsData } = await supabase.from('visits').select('*').eq('broker_id', userId).order('scheduled_date', { ascending: true }).limit(4)
-
-            setStats({
-              properties: propsCount.count || 0,
-              soldProperties: soldCount.count || 0,
-              leads: leadsCount.count || 0,
-              visits: visitsCount.count || 0,
-              commissionsTotal: totalComm,
-              pendingApprovals: 0,
-              activeBrokers: 0
-            })
-            setUpcomingVisits(visitsData || [])
-          }
+          const userId = user?.id
+          const owned = query => isAdmin ? query : query.or('created_by.eq.' + userId + ',broker_id.eq.' + userId)
+          const assigned = query => isAdmin ? query : query.eq('broker_id',userId)
+          const now = new Date().toISOString()
+          const results = await Promise.all([
+            owned(supabase.from('properties').select('id',{ count:'exact',head:true }).eq('status','ativo')),
+            owned(supabase.from('properties').select('id',{ count:'exact',head:true }).eq('status','vendido')),
+            assigned(supabase.from('leads').select('id',{ count:'exact',head:true })),
+            assigned(supabase.from('visits').select('id',{ count:'exact',head:true }).eq('status','agendada').gte('scheduled_date',now)),
+            assigned(supabase.from('commissions').select('commission_amount')),
+            assigned(supabase.from('leads').select('*').order('created_at',{ ascending:false }).limit(5)),
+            assigned(supabase.from('visits').select('*').eq('status','agendada').gte('scheduled_date',now).order('scheduled_date',{ ascending:true }).limit(4)),
+            ...(isAdmin ? [
+              supabase.from('admin_users').select('id',{ count:'exact',head:true }).eq('role','corretor').eq('status','pending'),
+              supabase.from('admin_users').select('id',{ count:'exact',head:true }).eq('role','corretor').in('status',['active','approved'])
+            ] : [])
+          ])
+          const failure = results.find(result => result.error)
+          if (failure) throw failure.error
+          const [propsCount,soldCount,leadsCount,visitsCount,commissionsData,leadsData,visitsData,pendingCount,brokersCount] = results
+          setStats({
+            properties:propsCount.count || 0,soldProperties:soldCount.count || 0,leads:leadsCount.count || 0,visits:visitsCount.count || 0,
+            commissionsTotal:(commissionsData.data || []).reduce((sum,row) => sum + Number(row.commission_amount || 0),0),
+            pendingApprovals:pendingCount?.count || 0,activeBrokers:brokersCount?.count || 0
+          })
+          setRecentLeads(leadsData.data || [])
+          setUpcomingVisits(visitsData.data || [])
         }
       } catch (err) {
         console.error('Error fetching dashboard stats:', err)
+        setLoadError('Não foi possível carregar o painel. Os totais não estão disponíveis.')
       } finally {
         setLoading(false)
       }
     }
 
     if (profile) loadDashboardData()
-  }, [user, profile, isAdmin, isLocalMode])
+  }, [user, profile, isAdmin, isLocalMode,retry])
 
-  const fmtBRL = v => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }).format(v)
+  const fmtBRL = v => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 2 }).format(v)
 
   const statusBadge = {
     novo: 'bg-amber-100 text-amber-800',
@@ -137,6 +122,8 @@ export default function DashboardPage() {
     novo: 'Novo', em_contato: 'Em contato', visita_agendada: 'Visita', proposta: 'Proposta',
     fechado: 'Fechado', perdido: 'Perdido'
   }
+
+  if (loadError) return <div role="alert" className="p-6 bg-white rounded-2xl border border-red-200"><h1 className="font-serif text-2xl text-navy-900">Painel indisponível</h1><p className="mt-3 text-red-800">{loadError}</p><button className="btn btn-secondary mt-4" onClick={() => setRetry(value => value+1)}>Tentar novamente</button></div>
 
   return (
     <div className="space-y-8">
@@ -186,7 +173,7 @@ export default function DashboardPage() {
               </p>
             </div>
           </div>
-          <Link to="/admin/approvals" className="btn btn-primary text-xs py-2 px-4 bg-amber-600 hover:bg-amber-700 text-white gap-1">
+          <Link to="/admin/approvals" className="btn btn-primary text-xs py-2 px-4 bg-amber-700 hover:bg-amber-800 text-white gap-1">
             Revisar Fila <ArrowUpRight size={14} />
           </Link>
         </div>
@@ -199,13 +186,13 @@ export default function DashboardPage() {
           value={loading ? '...' : stats.properties}
           icon={<Building2 size={20} />}
           iconBg="bg-navy-50 text-navy-800"
-          sub={<span className="flex items-center gap-1 text-emerald-600"><CheckCircle2 size={13} /> Tempo real</span>}
+          sub="Última consulta ao abrir o painel"
         />
         <StatCard
           label={isAdmin ? 'Total de Leads' : 'Leads em Atendimento'}
           value={loading ? '...' : stats.leads}
           icon={<Kanban size={20} />}
-          iconBg="bg-gold-50 text-gold-600"
+          iconBg="bg-gold-50 text-gold-700"
           sub="No funil de qualificação"
         />
         <StatCard
@@ -219,8 +206,8 @@ export default function DashboardPage() {
           label={isAdmin ? 'Volume / Comissões' : 'Comissão Prevista'}
           value={loading ? '...' : fmtBRL(stats.commissionsTotal)}
           icon={<DollarSign size={20} />}
-          iconBg="bg-emerald-50 text-emerald-600"
-          sub={<span className="flex items-center gap-1 text-emerald-600"><TrendingUp size={13} /> Negócios fechados</span>}
+          iconBg="bg-emerald-50 text-emerald-700"
+          sub={<span className="flex items-center gap-1 text-emerald-700"><TrendingUp size={13} /> Negócios fechados</span>}
           large
         />
       </div>
@@ -239,8 +226,8 @@ export default function DashboardPage() {
             label="Imóveis Vendidos"
             value={loading ? '...' : stats.soldProperties}
             icon={<CheckCircle2 size={20} />}
-            iconBg="bg-emerald-50 text-emerald-600"
-            sub="Total no período"
+            iconBg="bg-emerald-50 text-emerald-700"
+            sub="Total registrado"
           />
         </div>
       )}
@@ -251,7 +238,7 @@ export default function DashboardPage() {
         <div className="bg-white rounded-2xl p-6 shadow-sm border border-warm-200">
           <div className="flex justify-between items-center mb-6">
             <h2 className="font-serif text-lg font-bold text-navy-900">Leads Recentes</h2>
-            <Link to="/admin/leads" className="text-xs font-semibold text-gold-600 hover:underline">
+            <Link to="/admin/leads" className="text-xs font-semibold text-gold-700 hover:underline">
               Ver Funil →
             </Link>
           </div>
@@ -282,7 +269,7 @@ export default function DashboardPage() {
             <>
               <div className="flex justify-between items-center mb-6">
                 <h2 className="font-serif text-lg font-bold text-navy-900">Próximas Visitas</h2>
-                <Link to="/admin/visits" className="text-xs font-semibold text-gold-600 hover:underline">
+                <Link to="/admin/visits" className="text-xs font-semibold text-gold-700 hover:underline">
                   Ver agenda →
                 </Link>
               </div>
@@ -301,17 +288,17 @@ export default function DashboardPage() {
           ) : (
             <>
               <div>
-                <h2 className="font-serif text-lg font-bold text-navy-900 mb-2">Conformidade Legal</h2>
+                <h2 className="font-serif text-lg font-bold text-navy-900 mb-2">Dados profissionais</h2>
                 <p className="text-xs text-warm-600 leading-relaxed mb-6">
-                  Todos os anúncios publicados em seu nome exibem obrigatoriamente seu CRECI-{profile?.creci_uf || 'SP'}, em conformidade com a legislação do Conselho Regional de Corretores de Imóveis.
+                  Confira seus dados de identificação e mantenha as informações profissionais atualizadas.
                 </p>
                 <div className="space-y-3">
                   <div className="p-3.5 bg-warm-50 rounded-xl border border-warm-100 flex items-center justify-between">
                     <div>
                       <p className="text-xs font-semibold text-navy-900">Região de Atuação</p>
-                      <p className="text-xs text-warm-500">Taubaté e Vale do Paraíba</p>
+                      <p className="text-xs text-warm-500">{profile?.city || 'Cidade não informada'}</p>
                     </div>
-                    <span className="text-xs font-bold text-gold-600">Ativo</span>
+                    <span className="text-xs font-bold text-gold-700">Ativo</span>
                   </div>
                   <div className="p-3.5 bg-warm-50 rounded-xl border border-warm-100 flex items-center justify-between">
                     <div>
@@ -320,7 +307,7 @@ export default function DashboardPage() {
                         {profile?.creci_type === 'provisorio' ? 'Provisório' : 'Definitivo'} · CRECI-{profile?.creci_uf || 'SP'}
                       </p>
                     </div>
-                    <span className="text-xs font-bold text-emerald-600">Regular</span>
+                    <span className="text-xs font-bold text-emerald-700">{profile?.creci || 'Não informado'}</span>
                   </div>
                 </div>
               </div>

@@ -1,59 +1,91 @@
 # Preparação para publicação
 
-Estado em 01/12/2026: o Supabase existente, projeto `kgmbdsamqczrkcphopbd` da organização Viva Belle, foi localizado na transferência e no painel autenticado. Ele estava pausado e foi restaurado. Auth e consulta de imóveis responderam HTTP 200; o catálogo local exibiu o único imóvel ativo existente. A conexão desta cópia usa `.env.local`, ignorado pelo Git, com a chave publicável existente. Os dados empresariais reais continuam pendentes. O site ainda não foi publicado.
+Estado em 02/12/2026. **Ainda não pronto para receber clientes.** O Supabase existente foi recuperado, e a migração CRM foi aplicada com autorização do usuário. Não foi realizado deploy. Os dados empresariais reais e o domínio ainda não foram informados.
 
-Durante a retomada, o provedor registrava o incidente [Auth Service Not Starting Correctly after Restore Operations](https://status.supabase.com/incidents/01M8SDGTEFNA0KGTD36RK1MDB7). Inicialmente os endpoints retornaram HTTP 521. Neste projeto, ambos passaram a responder sem necessidade de reinício adicional.
+## Supabase existente
 
-Nesta sessão, `http://localhost:5173` usa a conexão Supabase. A prévia temporária de demonstração em 5174 foi encerrada após a recuperação do provedor.
+Projeto `kgmbdsamqczrkcphopbd`, organização Viva Belle. A cópia principal em `D:\Imobiliaria` usa `.env.local`, ignorado pelo Git, com URL e chave publicável existentes. Nenhuma chave secreta de servidor é necessária no frontend.
 
-## Compatibilidade do banco existente
+Auth e catálogo responderam HTTP 200 após restaurar o projeto pausado. Há um anúncio ativo, quatro contas Auth e três perfis administrativos ativos ligados ao Auth. Não alteramos esses usuários nem o anúncio nos testes. O provedor registrou o incidente [Auth Service Not Starting Correctly after Restore Operations](https://status.supabase.com/incidents/01M8SDGTEFNA0KGTD36RK1MDB7) durante a recuperação.
 
-A inspeção remota de leitura identificou `properties`, `admin_users`, `contact_forms`, `property_inquiries` e `profiles`. Há quatro contas Auth e três perfis administrativos ligados a contas Auth. O banco ainda não possui `leads`, `visits`, `commissions`, `audit_logs` e `agency_settings`, nem os campos adicionais do formulário atual de imóveis. A recuperação da conexão não resolve essas diferenças de esquema.
+Inspeções somente de leitura confirmaram as tabelas `properties`, `admin_users`, `contact_forms`, `property_inquiries` e `profiles`. A migração criou `leads`, `visits`, `commissions`, `audit_logs`, `agency_settings` e os campos atuais do cadastro. O gatilho Auth legado `on_auth_user_created` insere em `profiles`; o novo gatilho foi testado em coexistência com ele, sem substituí-lo.
 
-Foi preparada `supabase/migrations/20261201_existing_project_crm.sql`, ainda **não aplicada**. Ela adiciona os campos faltantes, cria as cinco tabelas e substitui as políticas históricas amplas por acesso de administrador ativo e corretor aprovado aos próprios registros. Formulários públicos podem inserir leads novos sem ler registros privados. A proposta não altera contas, não eleva papéis, não publica documentos e não migra automaticamente contatos históricos. Exige confirmação antes da execução por modificar permissões no banco real. Após a aplicação, devem ser verificados o esquema, os limites por papel e os fluxos com login real; a validação de sintaxe não substitui essas verificações.
+## Migração aplicada e conferida
 
-## Interface e operação local
+Arquivo: `supabase/migrations/20261201_existing_project_crm.sql`. Aplicada no projeto real em 02/12/2026 após confirmação explícita do usuário, com resultado “Success. No rows returned”. A integridade do arquivo foi conferida antes da execução: SHA-256 `7F169F654E58BB2ED4B3C83C7845857BED7EF2E37EB927332DBEED75AD75ECB1` (versão com cabeçalho anterior à anotação de aplicação). Não executar os scripts SQL históricos como uma configuração de produção.
 
-- Identidade azul-marinho/dourado preservada. Busca da página inicial visível em desktop e celular, contraste dos botões revisado e menu do painel adaptado ao celular.
-- Imóveis: cadastrar com foto, editar, pausar, reativar, marcar como vendido e excluir. A exclusão dos exemplos permanece após recarregar.
-- Catálogo público e favoritos usam a mesma origem de imóveis ativos; o contador de favoritos acompanha as alterações.
-- Contato e pedido de avaliação geram leads no navegador em desenvolvimento. A confirmação informa que nenhum envio externo ocorreu.
-- Visitas e alterações de leads, perfis e corretores persistem no navegador. Limpar os dados do navegador remove essas alterações; não é armazenamento para operação real.
-- Vídeo e link de tour são opcionais e pertencem a cada anúncio. O componente 3D foi preservado para evolução futura, mas a maquete genérica não aparece nas páginas dos imóveis.
+A proposta é transacional e foi exercitada duas vezes no mesmo banco isolado para conferir idempotência. Ela:
+
+- Preserva contas, senhas do Auth, anúncios e contatos históricos. Copia contatos antigos para o CRM mantendo os originais e IDs, sem sobrescrever leads existentes. “Resolvido” vira “em contato”, sem presumir uma venda.
+- Cria as cinco tabelas e os campos necessários. Administradores ativos gerenciam; corretores aprovados acessam seus registros; pendentes/suspensos não acessam o CRM. Papel e status não podem ser elevados pelo próprio titular.
+- Gera perfis pendentes no servidor sem confiar em metadados de aprovação. Não cria nem promove administradores. Aprovação de corretor exige CRECI e os dois anexos privados vinculados.
+- Retira CPF e hashes legados da leitura/alteração pelo frontend, preservando os dados no banco.
+- Publica apenas campos empresariais seguros via RPC. Perfis públicos de corretores exigem opção explícita do titular e cadastro aprovado.
+- Cria `property-photos` público para fotos e `broker-documents` privado para documentos, com limites de tipo/tamanho e caminhos por titular. Documentos usam links temporários de 60 segundos.
+- Impede políticas globais antigas de exporem documentos privados ou liberarem mutações nos novos buckets. Mantém leitura das fotos históricas e bloqueia mutações pelo frontend em `property-images` e `new`. Não apaga, copia nem muda a visibilidade de arquivos antigos.
+- Atribui contatos ao responsável do imóvel ou ao rodízio configurado. Valida histórico e calcula a comissão no servidor. O ator da auditoria vem da sessão autenticada.
+
+Os testes de banco usam PostgreSQL isolado via PGlite, com interfaces SQL de Auth/Storage. No Supabase real, a validação transacional passou com papéis SQL anônimo, pendente e administrador: sem leitura privada anônima, pendente sem CRM, sem autoelevação/autobloqueio, aprovação sem documentos recusada e cálculo de comissão correto. Os registros temporários foram revertidos com `ROLLBACK`; imóvel e quatro contas Auth preservados. Isso ainda **não substitui login real pelo navegador, entrega de e-mail e upload/download real de arquivos**. Não há corretor aprovado existente para validar uma sessão desse papel pelo navegador.
+
+## Interface, identidade e operação
+
+Busca por características preserva a seleção ao abrir o catálogo e aceita combinação de características. Filtros de preço preservam centavos.
+
+As skills `frontend-design` e `ui-design-references` orientaram os ajustes mantendo azul-marinho, dourado, neutros quentes, Playfair Display e Inter. Foram revisados contraste, foco, teclado, movimento reduzido e navegação móvel.
+
+- Busca, filtros, favoritos, galeria acessível e páginas de imóveis usam o catálogo de anúncios ativos. A maquete 3D genérica permanece fora dos anúncios; vídeo e tour são opcionais por imóvel.
+- Imóveis: cadastro com fotos, edição preservando centavos, pausa, reativação, conclusão e exclusão. Anúncio antigo sem categoria exige informação explícita. Cidade e bairro aceitam valores fora das sugestões.
+- CRM: contato público, atribuição, status, anotações e motivo de perda. Erro remoto não produz recibo de sucesso nem descarta o formulário.
+- Visitas: agendamento futuro com telefone válido e alteração de situação.
+- Comissões: administrador registra/edita lançamentos e situação; corretor consulta os próprios valores. Exportação CSV protege contra fórmulas. Nenhuma transferência de dinheiro é executada pelo site.
+- Equipe: cadastro, confirmação de e-mail solicitada ao Auth, correção de dados, documentos privados, aprovação/rejeição, suspensão/reativação e perfil público opcional.
+- Configurações empresariais alimentam contatos do site. Falha de consulta não carrega dados fictícios nem permite sobrescrever valores existentes. Dados ainda ausentes ficam ausentes.
+- Privacidade e termos têm páginas e links. O responsável pela operação ainda deve revisar o texto e informar identidade, canais e critérios de conservação de dados.
+- Analytics opcional só carrega após escolha do visitante. Favoritos/atendimento funcionam sem aceitar estatísticas.
+- Robots e sitemap são gerados pelo build com o domínio configurado. Localhost e configuração sem domínio não geram URLs de exemplo. Build rejeita chaves secretas de servidor em variáveis públicas.
+
+Demonstração local existe **apenas em desenvolvimento sem backend configurado** e salva dados neste navegador, com aviso. Produção sem backend não exibe catálogo fictício, não concede login demo e não confirma envios inexistentes.
 
 ## Verificação de `/admin/properties` em 1280px
 
-Teste de navegador verifica que a ação de excluir da primeira linha está dentro da largura de 1280px. Cadastro, edição, pausa e exclusão também são exercitados pelo navegador.
+Playwright verifica a visibilidade da última ação da tabela na largura de 1280px, além de cadastro, edição, pausa, exclusão e navegação móvel.
 
 ## Verificação de `LeadsPage.jsx` no modo local
 
-Teste de navegador altera status, salva uma anotação, atribui um corretor, recarrega e confere a persistência. Outro teste envia um contato público e confere sua presença no painel.
+Playwright muda status, registra nota, atribui responsável, recarrega e confere persistência. Também verifica um contato criado pelo formulário público e a permanência do motivo de perda após erro de gravação.
 
-## Testes e build
+## Testes e limites
+
+Resultado de 02/12/2026: 7 testes unitários, 19 testes de segurança e 47 testes de navegador passaram. `npm run build` passou. `npm run lint` retorna código 0, ainda com avisos de manutenção. `npm audit` retornou zero vulnerabilidades. A checagem de publicação confirmou Auth, esquema e projeções públicas, mas apontou 10 pendências de domínio/SEO e dados empresariais. Nenhum deploy foi realizado.
+
+No banco real: um imóvel, quatro contas Auth, três administradores ativos e um perfil pendente criado para a conta Auth anteriormente sem perfil. Não havia contatos antigos a copiar. As sete tabelas têm RLS ativo; CPF/hashes sem leitura pelo frontend; bucket de documentos privado. Duas políticas históricas restantes são somente INSERT nos formulários antigos, sem leitura de registros privados.
 
 ```sh
-npm ci
+npm run test:unit
+npm run test:security
 npm run test:e2e
 npm run lint
 npm run build
 npm audit
+npm run check:publish
 ```
 
-`test:e2e` inicia seus próprios servidores de desenvolvimento e preview, e constrói o bundle usado no preview. As credenciais Supabase e o Analytics ficam vazios nesses processos para evitar contato com serviços reais. No Windows, usa o Chrome instalado no caminho padrão. Em outros ambientes, instale o Chromium do Playwright (`npx playwright install chromium`) ou defina `PLAYWRIGHT_CHROME_PATH`.
+Unitários cobrem moeda, comissão, CSV, configuração pública e documentos. Testes de segurança exercitam RLS, perfis, Storage, atribuição, histórico, comissão e migração idempotente.
 
-A suíte cobre busca no celular, favoritos, contatos, cadastro e manutenção de imóveis, visitas, leads, exportação, tabela em 1280px, navegação móvel, restrição de telas administrativas e produção sem backend. Não valida Supabase, entrega de e-mail, WhatsApp, notificações ou pagamentos reais.
+O Playwright inicia servidores próprios: desenvolvimento sem backend, preview de produção sem backend e desenvolvimento com Supabase simulado por interceptação HTTP. Dados e credenciais desses testes são fictícios. O preview usa a saída exclusiva `dist-e2e/`, para não ser sobrescrito por um build normal. A fixture bloqueia requisições Supabase não interceptadas e escritas externas inesperadas. As verificações axe cobrem páginas públicas, painel e modais; não constituem certificação de acessibilidade. Testes capturam exceções de JavaScript. No Windows, usam Chrome instalado; em outros ambientes, configure `PLAYWRIGHT_CHROME_PATH` ou instale Chromium do Playwright.
 
-## Pendências para uso com clientes
+`check:publish` é uma verificação de leitura de domínio, Auth, estrutura pública, dados empresariais e arquivos de SEO. Ele ainda falha porque a identidade empresarial e o domínio não foram preenchidos. Um resultado positivo não dispensa testes autenticados e entrega real de e-mail.
 
-1. Receber nome, telefone/WhatsApp, e-mail, endereço, CRECI e demais dados empresariais. Revisar também textos, métricas, depoimentos, fotos e perfis demonstrativos em todo o site.
-2. Validar o banco Supabase existente após a restauração. Conferir o esquema e as políticas atuais antes de aplicar alterações: os scripts históricos têm políticas amplas para qualquer usuário autenticado e inserção pública de perfis; não devem ser executados como uma configuração final de produção.
-3. Validar RLS de cada tabela e Storage com usuários anônimo, corretor aprovado, corretor pendente/suspenso e administrador. Proteger papel, status e atribuições no servidor; o controle de rotas do React não substitui as permissões do banco.
-4. Incluir os campos de `supabase/add-property-media-fields.sql` após preparar o esquema. Contatos e consultas agora são gravados em `leads`, a tabela consumida pelo CRM. Conferir também `history`, notas, responsáveis, visitas e comissões.
-5. Concluir o cadastro de corretores: confirmação de e-mail, criação do perfil, documentos privados e revisão administrativa. O fluxo histórico ainda usa `property-images` público para anexos CRECI e precisa ser substituído por armazenamento privado e acesso autorizado antes de receber documentos reais.
-6. Configurar e testar recuperação de senha, redirecionamentos Auth e entrega de e-mail. Não existe envio operacional de e-mail confirmado nesta revisão.
-7. Publicar políticas de privacidade e termos adequados à operação e ligar seus links. As ligações vazias do rodapé foram removidas.
-8. Definir domínio, `VITE_SITE_URL`, sitemap, contatos e redirecionamento SPA no provedor. Validar envio de um lead real, atendimento, permissões, backups e restauração no ambiente final.
+## Etapas externas pendentes
 
-Variáveis públicas do frontend: `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY`. Chaves secretas de servidor não devem entrar em variáveis `VITE_*` nem no Git.
+1. Concluir a validação autenticada pelo navegador, principalmente corretor aprovado/suspenso e operações reais de arquivos. A migração e as verificações SQL reais já foram concluídas.
+2. Usar uma conta Auth real do site para verificar login, criação/edição de anúncio de teste, fotos, CRM, visita, comissão, auditoria e saída. Login no painel Supabase via GitHub não equivale ao login do site. Não criar senhas nem enviar documentos pessoais por suposição.
+3. Configurar URLs permitidas do Auth, confirmação de e-mail, recuperação de senha e entrega operacional. Testar envio e recebimento de e-mail reais, não apenas aceitação do pedido pela API.
+4. Receber e salvar nome, telefone/WhatsApp, e-mail, endereço, CRECI, CNPJ e critérios de conservação de dados reais. Revisar páginas legais, conteúdo do anúncio e fotos autorizadas.
+5. Definir domínio HTTPS, `VITE_SITE_URL`, variáveis da Vercel e recuperação de rotas SPA. Fazer build final, rodar `check:publish` e validar no domínio definitivo.
+6. Confirmar backup/restauração disponíveis no plano e fluxo de atendimento de um contato real.
+7. Enviar os commits a `origin/master` quando houver autenticação Git disponível neste computador. A sessão web do GitHub não configura automaticamente o Git local.
 
-Em build de produção sem Supabase, o login de demonstração fica desabilitado, o catálogo não usa os anúncios de exemplo e os formulários não confirmam envios inexistentes. Isso evita uma operação aparente, mas não torna o site pronto para atender clientes.
+## Ferramentas citadas nos reels
+
+Os dez itens nomeados foram revisados quanto à origem, arquivos e compatibilidade em etapa anterior. Nenhum plugin foi instalado. Não tratar plugins exclusivos do Claude Code como plugins do Codex. Não inferir os cinco nomes ausentes do segundo reel.

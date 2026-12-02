@@ -1,11 +1,11 @@
 import { createClient } from '@supabase/supabase-js'
+import { isPublicSupabaseKey, isSupabaseUrl } from './config'
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
 
 export const isSupabaseConfigured = Boolean(
-  supabaseUrl?.startsWith('https://') && supabaseAnonKey &&
-  !/mock|your[-_]|placeholder/i.test(`${supabaseUrl} ${supabaseAnonKey}`)
+  isSupabaseUrl(supabaseUrl,import.meta.env.DEV) && isPublicSupabaseKey(supabaseAnonKey)
 )
 export const isDemoMode = import.meta.env.DEV && !isSupabaseConfigured
 

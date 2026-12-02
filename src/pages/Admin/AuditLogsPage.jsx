@@ -15,6 +15,7 @@ import {
   FileSpreadsheet
 } from 'lucide-react'
 import toast from 'react-hot-toast'
+import { downloadCSV as saveCSV } from '../../lib/csv'
 
 export default function AuditLogsPage() {
   const { user, isLocalMode } = useAuth()
@@ -56,32 +57,7 @@ export default function AuditLogsPage() {
       return
     }
 
-    const separator = ';'
-    const keys = Object.keys(rows[0])
-    const csvContent = [
-      keys.join(separator),
-      ...rows.map(row => 
-        keys.map(k => {
-          let cell = row[k] === null || row[k] === undefined ? '' : row[k]
-          if (typeof cell === 'object') cell = JSON.stringify(cell)
-          if (/^[\s]*[=+@-]/.test(String(cell))) cell = `'${cell}`
-          cell = String(cell).replace(/"/g, '""')
-          if (cell.search(/("|,|\n|;)/g) >= 0) cell = `"${cell}"`
-          return cell
-        }).join(separator)
-      )
-    ].join('\r\n')
-
-    const blob = new Blob(['\ufeff' + csvContent], { type: 'text/csv;charset=utf-8;' })
-    const link = document.createElement('a')
-    const url = URL.createObjectURL(blob)
-    link.setAttribute('href', url)
-    link.setAttribute('download', filename)
-    link.style.visibility = 'hidden'
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
-    URL.revokeObjectURL(url)
+    saveCSV(filename,rows)
     toast.success(`Relatório "${filename}" baixado com sucesso!`)
   }
 
@@ -89,7 +65,8 @@ export default function AuditLogsPage() {
   async function handleExportProperties() {
     if (isLocalMode) { downloadCSV('imoveis-demo.csv', getStoredProperties()); return }
     try {
-      const { data } = await supabase.from('properties').select('*')
+      const { data,error } = await supabase.from('properties').select('*')
+      if (error) throw error
       if (data && data.length > 0) {
         downloadCSV(`imoveis-vivabelle-${Date.now()}.csv`, data)
       } else {
@@ -104,7 +81,8 @@ export default function AuditLogsPage() {
   async function handleExportLeads() {
     if (isLocalMode) { downloadCSV('leads-demo.csv', getMockLeads()); return }
     try {
-      const { data } = await supabase.from('leads').select('*')
+      const { data,error } = await supabase.from('leads').select('*')
+      if (error) throw error
       if (data && data.length > 0) {
         downloadCSV(`leads-crm-vivabelle-${Date.now()}.csv`, data)
       } else {
@@ -119,7 +97,8 @@ export default function AuditLogsPage() {
   async function handleExportBrokers() {
     if (isLocalMode) { downloadCSV('corretores-demo.csv', getMockBrokers()); return }
     try {
-      const { data } = await supabase.from('admin_users').select('name, email, phone, creci, creci_uf, city, role, status, created_at, approved_at')
+      const { data,error } = await supabase.from('admin_users').select('name, email, phone, creci, creci_uf, city, role, status, created_at, approved_at')
+      if (error) throw error
       if (data && data.length > 0) {
         downloadCSV(`corretores-vivabelle-${Date.now()}.csv`, data)
       } else {
@@ -141,7 +120,7 @@ export default function AuditLogsPage() {
         <div>
           <h1 className="font-serif text-3xl font-bold text-navy-900">Auditoria & Exportação de Relatórios</h1>
           <p className="text-warm-500 text-sm mt-0.5">
-            Registro de rastreabilidade de todas as ações administrativas e exportação em formato CSV.
+            Histórico de eventos registrados e exportação de dados em formato CSV.
           </p>
         </div>
       </div>

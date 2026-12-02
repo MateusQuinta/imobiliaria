@@ -1,225 +1,27 @@
-import { useEffect, useState } from 'react'
-import { useParams, Link } from 'react-router-dom'
-import { supabase } from '../../lib/supabase'
+import { Link, useParams } from 'react-router-dom'
+import { MessageCircle, UserRound } from 'lucide-react'
 import Header from '../../components/Header'
 import Footer from '../../components/Footer'
 import SEOHelmet from '../../components/SEOHelmet'
-import { PROPERTIES } from '../../data'
-import { 
-  ShieldCheck, 
-  Phone, 
-  Mail, 
-  MessageCircle, 
-  MapPin, 
-  Building2, 
-  Award, 
-  ChevronRight,
-  BedDouble,
-  Bath,
-  Car,
-  Maximize2
-} from 'lucide-react'
+import { usePublicBrokers } from '../../hooks/usePublicBrokers'
+import { usePublicProperties } from '../../hooks/usePublicProperties'
+import { whatsappLink } from '../../lib/agency'
 
 export default function BrokerPublicProfilePage() {
   const { id } = useParams()
-  const [broker, setBroker] = useState(null)
-  const [brokerProperties, setBrokerProperties] = useState([])
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    async function loadBrokerData() {
-      setLoading(true)
-      try {
-        // 1. Buscar dados do corretor em admin_users
-        const { data: brokerData } = await supabase
-          .from('admin_users')
-          .select('*')
-          .eq('id', id)
-          .maybeSingle()
-
-        if (brokerData) {
-          setBroker(brokerData)
-        } else {
-          // Fallback para id fictício/demo
-          setBroker({
-            id: id,
-            name: 'Patrícia Oliveira',
-            creci: '123.456-F',
-            creci_uf: 'SP',
-            city: 'Taubaté',
-            phone: '(12) 99777-8899',
-            email: 'patricia@vivabelle.com.br',
-            avatar_url: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=500&q=80',
-            bio: 'Especialista em imóveis de médio e alto padrão em Taubaté e no Vale do Paraíba com mais de 8 anos de experiência. Foco dedicado nos bairros Jardim das Nações, Areão, Quiririm e condomínios fechados da região. Atendimento pautado em discrição, transparência e segurança jurídica.'
-          })
-        }
-
-        // 2. Buscar imóveis associados
-        const { data: propsData } = await supabase
-          .from('properties')
-          .select('*')
-          .eq('status', 'ativo')
-
-        if (propsData && propsData.length > 0) {
-          setBrokerProperties(propsData)
-        } else {
-          setBrokerProperties(PROPERTIES.slice(0, 4))
-        }
-      } catch (err) {
-        console.error(err)
-        setBrokerProperties(PROPERTIES.slice(0, 4))
-      } finally {
-        setLoading(false)
-      }
-    }
-
-    loadBrokerData()
-  }, [id])
-
-  if (loading) {
-    return (
-      <>
-        <Header />
-        <div className="min-h-screen flex items-center justify-center bg-warm-50 text-navy-900">
-          <div className="w-8 h-8 border-4 border-gold-500 border-t-transparent rounded-full animate-spin" />
-        </div>
-        <Footer />
-      </>
-    )
-  }
-
-  const cleanPhone = (broker?.phone || '12999990000').replace(/\D/g, '')
-  const whatsappUrl = `https://wa.me/55${cleanPhone}?text=${encodeURIComponent(`Olá, ${broker?.name}! Vi seu perfil na Viva Belle Imobiliária e gostaria de conversar sobre imóveis no Vale do Paraíba.`)}`
-
-  return (
-    <>
-      <SEOHelmet
-        title={`${broker?.name || 'Corretor'} — Consultor Imobiliário`}
-        description={`Conheça ${broker?.name}, consultor imobiliário credenciado pela Viva Belle Imobiliária (CRECI-${broker?.creci_uf || 'SP'} ${broker?.creci}). Imóveis de alto padrão no Vale do Paraíba.`}
-        path={`/corretor/${id}`}
-      />
-      <Header />
-
-      {/* Hero do Perfil */}
-      <section className="bg-navy-950 pt-32 pb-16 px-6 text-white border-b border-navy-900">
-        <div className="max-w-[1200px] mx-auto">
-          <div className="flex flex-col md:flex-row items-center md:items-start gap-8 lg:gap-12 text-center md:text-left">
-            <img
-              src={broker?.avatar_url || 'https://images.unsplash.com/photo-1560250097-0b93528c311a?w=400&q=80'}
-              alt={broker?.name}
-              className="w-36 h-36 sm:w-44 sm:h-44 rounded-3xl object-cover border-4 border-gold-500/40 shadow-2xl shrink-0"
-            />
-
-            <div className="space-y-4 max-w-2xl">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gold-500/20 text-gold-300 text-xs font-semibold uppercase tracking-wider border border-gold-500/30">
-                <ShieldCheck size={14} className="text-gold-400" />
-                Corretor Credenciado Viva Belle
-              </div>
-
-              <div>
-                <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight">
-                  {broker?.name}
-                </h1>
-                <p className="text-gold-400 font-medium text-sm sm:text-base mt-1">
-                  CRECI-{broker?.creci_uf || 'SP'} {broker?.creci} &middot; {broker?.city || 'Vale do Paraíba'}
-                </p>
-              </div>
-
-              <p className="text-white/70 text-sm leading-relaxed font-light">
-                {broker?.bio || 'Consultor imobiliário especializado na curadoria de imóveis de médio e alto padrão no Vale do Paraíba. Atendimento consultivo, ético e focado nas necessidades da sua família.'}
-              </p>
-
-              <div className="pt-2 flex flex-wrap justify-center md:justify-start gap-3">
-                <a
-                  href={whatsappUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn btn-primary gap-2 text-xs py-3 px-6 shadow-lg bg-emerald-600 hover:bg-emerald-700 text-white"
-                >
-                  <MessageCircle size={16} /> Falar no WhatsApp
-                </a>
-                <a
-                  href={`tel:${cleanPhone}`}
-                  className="btn btn-secondary gap-2 text-xs py-3 px-6 bg-white/10 hover:bg-white/20 text-white border-white/20"
-                >
-                  <Phone size={16} /> Ligar
-                </a>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Portfólio de Imóveis do Corretor */}
-      <section className="py-20 px-6 bg-warm-50 min-h-[500px]">
-        <div className="max-w-[1200px] mx-auto">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4 mb-10 pb-4 border-b border-warm-200">
-            <div>
-              <span className="text-xs font-semibold uppercase tracking-widest text-gold-600">
-                Portfólio Exclusivo
-              </span>
-              <h2 className="font-serif text-3xl font-bold text-navy-900 mt-1">
-                Imóveis com este Corretor
-              </h2>
-            </div>
-            <span className="text-sm text-warm-500 font-medium">
-              {brokerProperties.length} oportunidade(s) disponível(is)
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {brokerProperties.map(prop => (
-              <div
-                key={prop.id}
-                className="bg-white rounded-2xl overflow-hidden shadow-card border border-warm-200 flex flex-col justify-between hover:shadow-xl transition-all duration-300 group"
-              >
-                <div>
-                  <div className="relative h-60 overflow-hidden">
-                    <img
-                      src={prop.image}
-                      alt={prop.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                    />
-                    <div className="absolute top-3 left-3 bg-navy-950/80 backdrop-blur-md text-white text-[11px] font-bold px-3 py-1 rounded-full uppercase tracking-wider">
-                      {prop.type}
-                    </div>
-                    <div className="absolute bottom-3 left-3 bg-white/95 backdrop-blur-md text-navy-900 font-bold text-base px-3 py-1 rounded-xl shadow-md">
-                      {prop.priceDisplay || `R$ ${Number(prop.price_num || 0).toLocaleString('pt-BR')}`}
-                    </div>
-                  </div>
-
-                  <div className="p-6">
-                    <p className="text-xs font-semibold text-gold-600 uppercase tracking-wider">
-                      {prop.neighborhood}, {prop.city || 'Taubaté'}
-                    </p>
-                    <h3 className="font-serif text-lg font-bold text-navy-900 mt-1 mb-4 line-clamp-1 group-hover:text-gold-600 transition">
-                      {prop.title}
-                    </h3>
-
-                    <div className="flex items-center gap-4 text-xs text-warm-500 pt-3 border-t border-warm-100">
-                      {prop.beds && <span className="flex items-center gap-1"><BedDouble size={14} /> {prop.beds} qts</span>}
-                      {prop.baths && <span className="flex items-center gap-1"><Bath size={14} /> {prop.baths} banh</span>}
-                      {prop.parking && <span className="flex items-center gap-1"><Car size={14} /> {prop.parking} vagas</span>}
-                      {prop.area && <span className="flex items-center gap-1"><Maximize2 size={14} /> {prop.area} m²</span>}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="p-6 pt-0">
-                  <Link
-                    to={`/imoveis/${prop.id}`}
-                    className="btn btn-secondary w-full justify-center text-xs py-2.5 font-semibold text-navy-900 hover:bg-gold-500 hover:text-white hover:border-gold-500 transition-colors"
-                  >
-                    Ver Detalhes do Imóvel
-                  </Link>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <Footer />
-    </>
-  )
+  const { brokers,loading,error } = usePublicBrokers()
+  const { properties } = usePublicProperties()
+  const broker = brokers.find(item => String(item.id) === id)
+  const listings = properties.filter(property => String(property.broker_id) === id)
+  const whatsapp = broker ? whatsappLink(broker.phone,'Olá! Vi seu perfil no site e gostaria de conversar sobre imóveis.') : ''
+  return <><SEOHelmet title={broker?.name || 'Perfil profissional'} path={'/corretor/' + id} noIndex={!broker} /><Header />
+    <main className="bg-warm-50 pt-32 pb-20 px-6 min-h-[70vh]"><div className="max-w-[1100px] mx-auto">
+      {loading ? <p role="status">Carregando perfil...</p> : !broker ? <div className="bg-white rounded-2xl border border-warm-200 p-8 max-w-xl"><h1 className="font-serif text-3xl text-navy-900">{error ? 'Perfil indisponível' : 'Perfil não encontrado'}</h1><p className="text-warm-600 mt-4">{error || 'Este profissional não possui um perfil público disponível.'}</p><Link className="btn btn-secondary mt-6" to="/contato">Falar com a equipe</Link></div> : <>
+        <section className="bg-navy-950 rounded-2xl p-6 sm:p-10 text-white flex flex-col sm:flex-row gap-8 items-start">
+          {broker.avatar_url ? <img src={broker.avatar_url} alt={broker.name} className="w-32 h-32 rounded-2xl object-cover border border-gold-400" /> : <div className="bg-white/10 w-28 h-28 rounded-2xl flex items-center justify-center"><UserRound size={45} aria-hidden="true" /></div>}
+          <div className="max-w-2xl"><p className="text-sm text-gold-300 mb-3">Perfil profissional</p><h1 className="font-serif text-4xl">{broker.name}</h1><p className="text-gold-300 mt-3">{broker.creci && 'CRECI-' + (broker.creci_uf || 'SP') + ' ' + broker.creci}{broker.city && ' · ' + broker.city}</p>{broker.bio && <p className="text-white/80 leading-relaxed mt-5 whitespace-pre-wrap">{broker.bio}</p>}{whatsapp && <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="btn btn-primary mt-6"><MessageCircle size={17} />Conversar pelo WhatsApp</a>}</div>
+        </section>
+        <section className="mt-12"><h2 className="font-serif text-3xl text-navy-900 mb-6">Imóveis deste profissional</h2>{listings.length ? <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">{listings.map(property => <Link key={property.id} to={'/imoveis/' + property.id} className="property-card bg-white border border-warm-200 rounded-2xl overflow-hidden"><img src={property.image} alt={property.title} loading="lazy" className="w-full aspect-[4/3] object-cover" /><div className="p-5"><h3 className="font-serif text-xl text-navy-900">{property.title}</h3><p className="font-semibold text-navy-900 mt-3">{property.priceDisplay}</p><p className="text-sm text-warm-600 mt-2">{property.neighborhood} · {property.city}</p></div></Link>)}</div> : <p className="text-warm-600">Nenhum imóvel deste profissional está disponível no catálogo agora.</p>}</section>
+      </>}
+    </div></main><Footer /></>
 }

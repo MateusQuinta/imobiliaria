@@ -1,9 +1,14 @@
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
+import { assertSafeFrontendEnv } from './src/lib/config.js'
+import { seoAssets } from './scripts/seo-assets.mjs'
 
 // https://vite.dev/config/
-export default defineConfig({
-  plugins: [react()],
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode,process.cwd(),'VITE_')
+  assertSafeFrontendEnv(env)
+  return {
+  plugins: [react(),seoAssets(env)],
   build: {
     rolldownOptions: {
       output: {
@@ -16,4 +21,5 @@ export default defineConfig({
       },
     },
   },
+  }
 })

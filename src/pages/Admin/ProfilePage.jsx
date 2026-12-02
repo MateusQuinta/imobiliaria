@@ -24,7 +24,8 @@ export default function ProfilePage() {
     phone: '',
     bio: '',
     city: '',
-    avatar_url: ''
+    avatar_url: '',
+    public_profile_enabled: false
   })
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
@@ -35,15 +36,16 @@ export default function ProfilePage() {
         name: profile.name || '',
         phone: profile.phone || '',
         bio: profile.bio || '',
-        city: profile.city || 'Taubaté',
-        avatar_url: profile.avatar_url || ''
+        city: profile.city || '',
+        avatar_url: profile.avatar_url || '',
+        public_profile_enabled: Boolean(profile.public_profile_enabled)
       })
     }
   }, [profile])
 
   const handleAvatarUpload = async (file) => {
     if (!file) return
-    if (!file.type.startsWith('image/') || file.size > 2 * 1024 * 1024) { toast.error('Selecione uma imagem de até 2 MB.'); return }
+    if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 2 * 1024 * 1024) { toast.error('Selecione JPG, PNG ou WebP de até 2 MB.'); return }
     if (isLocalMode) {
       const reader = new FileReader()
       reader.onload = () => setFormData(prev => ({ ...prev, avatar_url: reader.result }))
@@ -52,22 +54,22 @@ export default function ProfilePage() {
     }
     setUploading(true)
     try {
-      const ext = file.name.split('.').pop()
-      const fileName = `avatar-${Date.now()}.${ext}`
-      const filePath = `avatars/${fileName}`
+      const ext = { 'image/jpeg':'jpg','image/png':'png','image/webp':'webp' }[file.type]
+      const fileName = `avatar-${crypto.randomUUID()}.${ext}`
+      const filePath = `avatars/${user.id}/${fileName}`
 
       const { error } = await supabase.storage
-        .from('property-images')
+        .from('property-photos')
         .upload(filePath, file)
 
       if (error) throw error
 
       const { data: { publicUrl } } = supabase.storage
-        .from('property-images')
+        .from('property-photos')
         .getPublicUrl(filePath)
 
       setFormData(prev => ({ ...prev, avatar_url: publicUrl }))
-      toast.success('Foto de perfil atualizada!')
+      toast.success('Foto enviada. Salve o perfil para publicá-la.')
     } catch (err) {
       toast.error('Erro ao enviar foto.')
     } finally {
@@ -84,7 +86,8 @@ export default function ProfilePage() {
           phone: formData.phone,
           bio: formData.bio,
           city: formData.city,
-          avatar_url: formData.avatar_url
+          avatar_url: formData.avatar_url,
+          public_profile_enabled: formData.public_profile_enabled
         }, isLocalMode)
 
       if (error) throw error
@@ -110,11 +113,11 @@ export default function ProfilePage() {
           </p>
         </div>
 
-        {brokerId && (
+        {brokerId && formData.public_profile_enabled && (
           <Link
             to={`/corretor/${brokerId}`}
             target="_blank"
-            className="btn btn-secondary gap-2 text-xs py-2.5 px-4 bg-white border-warm-300 hover:border-gold-500 shadow-sm"
+            className="btn btn-secondary gap-2 text-xs py-2.5 px-4 bg-white text-navy-900 border-warm-300 hover:border-gold-500 shadow-sm"
           >
             <ExternalLink size={14} className="text-gold-600" />
             Ver Minha Página Pública
@@ -127,18 +130,18 @@ export default function ProfilePage() {
         <div className="flex flex-col sm:flex-row items-center gap-6 pb-8 border-b border-warm-200">
           <div className="relative group">
             <img
-              src={formData.avatar_url || 'https://images.unsplash.com/photo-1560250097-0b93528c311a?w=400&q=80'}
+              src={formData.avatar_url || '/avatar-placeholder.svg'}
               alt={formData.name || 'Corretor'}
               className="w-28 h-28 rounded-2xl object-cover border-2 border-gold-500/50 shadow-md"
             />
-            <label className="absolute inset-0 bg-black/40 rounded-2xl flex flex-col items-center justify-center text-white opacity-0 group-hover:opacity-100 transition cursor-pointer">
+            <label className="absolute inset-0 bg-black/60 rounded-2xl flex flex-col items-center justify-center text-white opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition cursor-pointer">
               <Camera size={22} />
               <span className="text-[10px] font-semibold mt-1">{uploading ? 'Enviando...' : 'Alterar Foto'}</span>
               <input
                 type="file"
                 accept="image/*"
                 disabled={uploading}
-                className="hidden"
+                className="sr-only"
                 onChange={e => handleAvatarUpload(e.target.files[0])}
               />
             </label>
@@ -152,12 +155,13 @@ export default function ProfilePage() {
               </span>
             </div>
             <p className="text-xs text-warm-500">{user?.email}</p>
-            <p className="text-xs text-emerald-600 font-medium flex items-center justify-center sm:justify-start gap-1">
+            <p className="text-xs text-emerald-700 font-medium flex items-center justify-center sm:justify-start gap-1">
               <ShieldCheck size={14} /> Cadastro verificado pela Viva Belle Imobiliária
             </p>
           </div>
         </div>
 
+        <label className="flex gap-3 items-start text-sm text-navy-900 pb-6"><input type="checkbox" className="mt-1 accent-navy-900" checked={formData.public_profile_enabled} onChange={event => setFormData(previous => ({ ...previous, public_profile_enabled:event.target.checked }))} /><span>Exibir meu perfil profissional no site<p className="text-xs text-warm-600 mt-1">Com o cadastro aprovado, ficam públicos nome, telefone profissional, cidade, CRECI, biografia, foto e imóveis associados. Documentos e e-mail de acesso permanecem privados.</p></span></label>
         {/* Campos Editáveis */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
           <div>
@@ -168,6 +172,7 @@ export default function ProfilePage() {
               type="text"
               required
               value={formData.name}
+              aria-label="Nome de exibição"
               onChange={e => setFormData({...formData, name: e.target.value})}
               className="input-field"
             />

@@ -2,7 +2,7 @@
 
 Site imobiliário profissional desenvolvido com React + Vite + Tailwind CSS.
 
-**Estado atual:** Supabase existente reconectado para o catálogo; atualização do esquema do CRM e dados empresariais reais ainda pendentes. Veja [PREPARACAO_PUBLICACAO.md](./PREPARACAO_PUBLICACAO.md) para o que foi validado e o que falta antes de atender clientes. O modo de demonstração fica restrito ao desenvolvimento sem backend configurado.
+**Estado atual:** implementação operacional e testes locais ampliados; migração aplicada no Supabase real, com dados empresariais, domínio e validação autenticada/e-mail ainda pendentes. Veja [PREPARACAO_PUBLICACAO.md](./PREPARACAO_PUBLICACAO.md) para o que foi validado e o que falta antes de atender clientes. O modo de demonstração fica restrito ao desenvolvimento sem backend configurado.
 
 ## 🚀 Tecnologias
 
@@ -40,7 +40,7 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Sem credenciais configuradas, `npm run dev` usa dados de exemplo e armazenamento do próprio navegador. `npm run test:e2e` executa os fluxos principais em Chrome/Playwright e cria o build usado no preview de teste. `npm run build` gera a versão de produção.
+Sem credenciais configuradas, `npm run dev` usa dados de exemplo e armazenamento do próprio navegador. `npm run test:unit` verifica as regras de dados, `npm run test:security` exercita a migração e permissões em PostgreSQL isolado, e `npm run check:publish` verifica requisitos externos sem alterar o banco. `npm run test:e2e` executa os fluxos principais em Chrome/Playwright e cria o build usado no preview de teste. `npm run build` gera a versão de produção.
 
 ## ⚙️ Configuração
 
@@ -67,10 +67,10 @@ O projeto está configurado para deploy no Vercel. Veja [SETUP.md](./SETUP.md) p
 
 ## 📝 Notas Importantes
 
-- Dados de contato, endereços e CRECI são fictícios e precisam ser substituídos
+- Contatos empresariais reais devem ser preenchidos nas configurações; exemplos ficam restritos à demonstração de desenvolvimento
 - Imagens são do Unsplash e precisam ser substituídas por fotos reais
-- Supabase precisa ser configurado para formulários funcionarem
-- Google Analytics é opcional
+- O Supabase existente recebeu a migração revisada; ainda é necessário concluir os fluxos autenticados reais antes de operar com clientes
+- Google Analytics é opcional e depende da escolha do visitante
 
 ## 📄 Licença
 

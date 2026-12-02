@@ -1,5 +1,9 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { Dog, Monitor, Waves, Dumbbell, Trees, School, ShieldCheck, UtensilsCrossed, Sun, Accessibility } from 'lucide-react'
+
+const TAG_ICONS = { pets:Dog,'home-office':Monitor,pool:Waves,gym:Dumbbell,garden:Trees,school:School,security:ShieldCheck,gourmet:UtensilsCrossed,balcony:Sun,accessible:Accessibility }
+function LifestyleIcon({ id }) { const Icon = TAG_ICONS[id]; return <Icon size={17} aria-hidden="true" /> }
 import { LIFESTYLE_TAGS } from '../../data'
 import { usePublicProperties } from '../../hooks/usePublicProperties'
 
@@ -10,20 +14,21 @@ export default function LifestyleSearch() {
   function toggle(id) {
     setActive(prev => {
       const next = new Set(prev)
-      next.has(id) ? next.delete(id) : next.add(id)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
       return next
     })
   }
 
   const filtered = active.size === 0
     ? []
-    : properties.filter(p => p.tags.some(t => active.has(t)))
+    : properties.filter(p => [...active].every(tag => p.tags.includes(tag)))
 
   return (
     <section className="bg-warm-50 py-20 px-6">
       <div className="max-w-[1200px] mx-auto">
         <div className="text-center mb-10">
-          <p className="text-xs font-semibold tracking-[0.18em] uppercase text-gold-500 mb-3">Personalizado para você</p>
+          <p className="text-xs font-semibold tracking-[0.18em] uppercase text-gold-700 mb-3">Personalizado para você</p>
           <h2 className="font-serif text-4xl md:text-5xl font-bold text-navy-900 leading-tight">Busque pelo seu estilo de vida</h2>
           <p className="text-warm-500 mt-3 max-w-xl mx-auto leading-relaxed">Selecione o que importa para você. Encontramos os imóveis que encaixam no seu dia a dia.</p>
         </div>
@@ -41,7 +46,7 @@ export default function LifestyleSearch() {
                   : 'bg-white text-warm-600 border-warm-200 hover:border-navy-700 hover:text-navy-800'
               }`}
             >
-              <span role="img">{tag.icon}</span> {tag.label}
+              <LifestyleIcon id={tag.id} /> {tag.label}
             </button>
           ))}
         </div>
@@ -69,7 +74,7 @@ export default function LifestyleSearch() {
                   ))}
                 </div>
               )}
-              <Link to="/imoveis" className="btn btn-secondary mt-8 inline-flex px-8 py-3">
+              <Link to={'/imoveis?tags=' + encodeURIComponent([...active].join(','))} className="btn btn-secondary mt-8 inline-flex px-8 py-3">
                 Ver todos os resultados
               </Link>
             </>

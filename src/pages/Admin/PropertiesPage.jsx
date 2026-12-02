@@ -57,29 +57,30 @@ export default function PropertiesPage() {
   }
 
   // Marcar como Vendido
-  async function handleMarkSold(id, title) {
-    if (!confirm(`Deseja marcar o imóvel "${title}" como VENDIDO?`)) return
+  async function handleMarkSold(id, title, type) {
+    const status = type === 'ALUGUEL' ? 'alugado' : 'vendido'
+    if (!confirm(`Deseja marcar o imóvel "${title}" como ${status.toUpperCase()}?`)) return
     try {
       if (!isLocalMode) {
         const { error } = await supabase
           .from('properties')
-          .update({ status: 'vendido', updated_at: new Date().toISOString() })
-          .eq('id', id)
+          .update({ status, updated_at: new Date().toISOString() })
+          .eq('id', id).select('id').single()
         if (error) throw error
       }
-      if (isLocalMode) updateStoredPropertyStatus(id, 'vendido')
+      if (isLocalMode) updateStoredPropertyStatus(id, status)
 
-      if (!isLocalMode) await logAuditEvent({
+      await logAuditEvent({
         userId: user?.id,
         userName: profile?.name,
         userRole: profile?.role,
-        action: 'marcar_imovel_vendido',
+        action: 'marcar_imovel_' + status,
         targetType: 'properties',
         targetId: id,
         details: { title }
       })
 
-      toast.success('Imóvel marcado como VENDIDO com sucesso!')
+      toast.success('Imóvel marcado como ' + status.toUpperCase() + ' com sucesso!')
       fetchProperties()
     } catch (err) {
       toast.error('Erro ao atualizar status.')
@@ -94,7 +95,7 @@ export default function PropertiesPage() {
         const { error } = await supabase
           .from('properties')
           .update({ status: newStatus, updated_at: new Date().toISOString() })
-          .eq('id', id)
+          .eq('id', id).select('id').single()
         if (error) throw error
       }
       if (isLocalMode) updateStoredPropertyStatus(id, newStatus)
@@ -111,7 +112,7 @@ export default function PropertiesPage() {
     if (!confirm(`Tem certeza que deseja excluir permanentemente o imóvel "${title}"?`)) return
     try {
       if (!isLocalMode) {
-        const { error } = await supabase.from('properties').delete().eq('id', id)
+        const { error } = await supabase.from('properties').delete().eq('id', id).select('id').single().select('id').single()
         if (error) throw error
       }
       if (isLocalMode) deleteStoredProperty(id)
@@ -215,13 +216,13 @@ export default function PropertiesPage() {
                     <td className="px-3 py-3">
                       <div className="flex items-center gap-2.5">
                         <img
-                          src={property.image || 'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=200&q=80'}
+                          src={property.image || '/property-placeholder.svg'}
                           alt={property.title}
                           className="w-12 h-10 rounded-lg object-cover border shrink-0"
                         />
                         <div className="min-w-0">
                           <p className="font-semibold text-navy-900 text-sm truncate max-w-[190px]">{property.title}</p>
-                          <p className="text-[11px] text-warm-500 truncate max-w-[190px]">{property.neighborhood}, {property.city || 'Taubaté'}</p>
+                          <p className="text-[11px] text-warm-500 truncate max-w-[190px]">{property.neighborhood}, {property.city || ''}</p>
                         </div>
                       </div>
                     </td>
@@ -236,7 +237,7 @@ export default function PropertiesPage() {
 
                     <td className="px-3 py-3">
                       <p className="font-medium text-navy-900 truncate max-w-[130px]">{property.broker_name || 'Viva Belle Imobiliária'}</p>
-                      <p className="text-[10px] text-warm-500">{property.broker_creci || 'CRECI 12345-J'}</p>
+                      <p className="text-[10px] text-warm-500">{property.broker_creci || 'CRECI não informado'}</p>
                     </td>
 
                     <td className="px-3 py-3">
@@ -245,6 +246,7 @@ export default function PropertiesPage() {
                       }`}>
                         {property.status}
                       </span>
+                      {property.moderation_status === 'em_revisao' && <p className="text-[10px] text-amber-800 mt-2">Aguardando revisão</p>}
                     </td>
 
                     <td className="px-3 py-3">
@@ -276,9 +278,9 @@ export default function PropertiesPage() {
                               <PauseCircle size={16} />
                             </button>
                             <button
-                              onClick={() => handleMarkSold(property.id, property.title)}
+                              onClick={() => handleMarkSold(property.id, property.title, property.type)}
                               className="p-1.5 text-emerald-600 hover:text-emerald-700 transition"
-                              title="Marcar como Vendido"
+                              title={property.type === 'ALUGUEL' ? 'Marcar como Alugado' : 'Marcar como Vendido'}
                             >
                               <Award size={16} />
                             </button>

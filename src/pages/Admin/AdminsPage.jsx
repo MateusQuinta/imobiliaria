@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import React from 'react'
 import { supabase } from '../../lib/supabase'
+import { ADMIN_PROFILE_FIELDS } from '../../lib/adminProfile'
 import { useAuth } from '../../hooks/useAuth'
 import { CheckCircle, X, Shield, User } from 'lucide-react'
 import toast from 'react-hot-toast'
@@ -19,7 +20,7 @@ export default function AdminsPage() {
     try {
       const { data, error } = await supabase
         .from('admin_users')
-        .select('*')
+        .select(ADMIN_PROFILE_FIELDS)
         .order('created_at', { ascending: false })
       
       if (error) throw error

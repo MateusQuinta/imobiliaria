@@ -16,6 +16,7 @@ import {
   Check
 } from 'lucide-react'
 import toast from 'react-hot-toast'
+import { formatMoneyInput, moneyToInput, parseMoneyInput } from '../../lib/money'
 
 const CITIES = [
   'Taubaté',
@@ -80,19 +81,6 @@ const AMENITIES_LIST = [
   { id: 'elevator', label: 'Elevador Privativo' }
 ]
 
-// Função para formatar número com pontos
-function formatNumberWithDots(value) {
-  if (!value) return ''
-  const numericValue = value.replace(/\D/g, '')
-  return numericValue.replace(/\B(?=(\d{3})+(?!\d))/g, '.')
-}
-
-// Função para remover pontos e converter para número
-function parseFormattedNumber(value) {
-  if (!value) return 0
-  return Number(value.replace(/\./g, '')) || 0
-}
-
 export default function PropertyFormPage() {
   const { id } = useParams()
   const navigate = useNavigate()
@@ -112,20 +100,21 @@ export default function PropertyFormPage() {
     priceNum: '',
     condoFee: '',
     iptu: '',
-    beds: 3,
-    suites: 1,
-    baths: 2,
-    parking: 2,
+    beds: 0,
+    suites: 0,
+    baths: 0,
+    parking: 0,
     area: '',
     description: '',
     videoUrl: '',
     tourUrl: '',
     featured: false,
     status: 'ativo',
-    amenities: ['home-office', 'pets']
+    amenities: []
   })
 
   const [images, setImages] = useState([])
+  const [existingProperty, setExistingProperty] = useState(null)
   const [loading, setLoading] = useState(false)
   const [moderationRequired, setModerationRequired] = useState(false)
   const [initializing, setInitializing] = useState(isEdit)
@@ -156,30 +145,31 @@ export default function PropertyFormPage() {
         }
 
         if (data) {
+          setExistingProperty(data)
           setFormData({
             title: data.title || '',
             type: data.type || 'VENDA',
-            category: data.category || 'Apartamento',
-            city: data.city || 'Taubaté',
-            neighborhood: data.neighborhood || 'Jardim das Nações',
+            category: data.category || '',
+            city: data.city || '',
+            neighborhood: data.neighborhood || '',
             cep: data.cep || '',
             address: data.address || '',
             number: data.number || '',
             complement: data.complement || '',
-            priceNum: data.price_num ? data.price_num.toString() : '',
-            condoFee: data.condo_fee ? data.condo_fee.toString() : '',
-            iptu: data.iptu ? data.iptu.toString() : '',
-            beds: data.beds ?? 3,
-            suites: data.suites ?? 1,
-            baths: data.baths ?? 2,
-            parking: data.parking ?? 2,
+            priceNum: moneyToInput(data.price_num),
+            condoFee: moneyToInput(data.condo_fee),
+            iptu: moneyToInput(data.iptu),
+            beds: data.beds ?? 0,
+            suites: data.suites ?? 0,
+            baths: data.baths ?? 0,
+            parking: data.parking ?? 0,
             area: data.area || '',
             description: data.description || '',
             videoUrl: data.video_url || '',
             tourUrl: data.tour_url || '',
             featured: data.featured || false,
             status: data.status || 'ativo',
-            amenities: data.amenities || data.tags || ['home-office', 'pets']
+            amenities: data.amenities || data.tags || []
           })
 
           const initialImages = data.gallery && data.gallery.length > 0 
@@ -213,7 +203,10 @@ export default function PropertyFormPage() {
     setLoading(true)
 
     try {
-      const priceVal = parseFormattedNumber(formData.priceNum)
+      const priceVal = parseMoneyInput(formData.priceNum)
+      const condoFee = parseMoneyInput(formData.condoFee)
+      const iptu = parseMoneyInput(formData.iptu)
+      if (!Number.isFinite(priceVal) || priceVal <= 0 || !Number.isFinite(condoFee) || !Number.isFinite(iptu)) throw new Error('Informe valores monetários válidos. Use vírgula para os centavos.')
       const priceDisplay = formData.type === 'ALUGUEL'
         ? `R$ ${priceVal.toLocaleString('pt-BR')}/mês`
         : `R$ ${priceVal.toLocaleString('pt-BR')}`
@@ -221,13 +214,13 @@ export default function PropertyFormPage() {
       // Se moderação ativa e corretor não é admin, status vai como em_revisao
       let finalStatus = formData.status
       let moderationStatus = 'publicado'
-      if (!isAdmin && moderationRequired && !isEdit) {
+      if (!isAdmin && moderationRequired) {
         finalStatus = 'rascunho'
         moderationStatus = 'em_revisao'
       }
 
-      const brokerName = profile?.name || 'Viva Belle Imobiliária'
-      const brokerCreci = profile?.creci ? `${profile.creci}-${profile.creci_uf || 'SP'}` : '12345-J'
+      const brokerName = isEdit ? existingProperty?.broker_name || '' : profile?.name || ''
+      const brokerCreci = isEdit ? existingProperty?.broker_creci || '' : profile?.creci ? `${profile.creci}-${profile.creci_uf || 'SP'}` : ''
 
       const propertyData = {
         title: formData.title,
@@ -246,8 +239,8 @@ export default function PropertyFormPage() {
         baths: Number(formData.baths) || 0,
         parking: Number(formData.parking) || 0,
         area: Number(formData.area) || 0,
-        condo_fee: parseFormattedNumber(formData.condoFee),
-        iptu: parseFormattedNumber(formData.iptu),
+        condo_fee: condoFee,
+        iptu,
         status: finalStatus,
         moderation_status: moderationStatus,
         featured: formData.featured,
@@ -258,7 +251,7 @@ export default function PropertyFormPage() {
         gallery: images,
         tags: formData.amenities,
         amenities: formData.amenities,
-        broker_id: user?.id,
+        broker_id: isEdit ? existingProperty?.broker_id || null : user?.id,
         broker_name: brokerName,
         broker_creci: brokerCreci,
         updated_by: user?.id,
@@ -277,13 +270,13 @@ export default function PropertyFormPage() {
       if (!isLocalMode) {
         try {
           if (isEdit) {
-            const res = await supabase.from('properties').update(propertyData).eq('id', id).select()
+            const res = await supabase.from('properties').update(propertyData).eq('id', id).select().single()
             error = res.error
-            savedProperty = res.data?.[0]
+            savedProperty = res.data
           } else {
-            const res = await supabase.from('properties').insert(propertyData).select()
+            const res = await supabase.from('properties').insert(propertyData).select().single()
             error = res.error
-            savedProperty = res.data?.[0]
+            savedProperty = res.data
           }
         } catch (dbErr) {
           console.error('Erro ao salvar no Supabase:', dbErr)
@@ -311,10 +304,12 @@ export default function PropertyFormPage() {
         details: { title: formData.title, price: priceDisplay, broker: brokerName }
       })
 
-      if (!isAdmin && moderationRequired && !isEdit) {
-        toast.success('Imóvel cadastrado e enviado para revisão da diretoria!')
+      if (savedLocal.moderation_status === 'em_revisao') {
+        toast.success('Anúncio salvo e encaminhado para revisão.')
+      } else if (savedLocal.status === 'ativo') {
+        toast.success(isEdit ? 'Anúncio atualizado e publicado.' : 'Anúncio publicado.')
       } else {
-        toast.success(isEdit ? 'Imóvel atualizado com sucesso!' : 'Imóvel publicado com sucesso!')
+        toast.success('Anúncio salvo com situação: ' + savedLocal.status)
       }
 
       navigate('/admin/properties')
@@ -379,6 +374,7 @@ export default function PropertyFormPage() {
               </label>
               <select
                 value={formData.type}
+                  aria-label="Tipo de negócio"
                 onChange={e => setFormData({ ...formData, type: e.target.value })}
                 className="input-field"
               >
@@ -390,7 +386,8 @@ export default function PropertyFormPage() {
 
             <div>
               <label htmlFor="property-category" className="block text-xs font-semibold text-navy-900 mb-1.5">Tipo de imóvel</label>
-              <select id="property-category" className="input-field" value={formData.category} onChange={e => setFormData({ ...formData, category: e.target.value })}>
+              <select required id="property-category" className="input-field" value={formData.category} onChange={e => setFormData({ ...formData, category: e.target.value })}>
+                <option value="">Selecione o tipo</option>
                 {['Apartamento', 'Casa', 'Cobertura', 'Studio', 'Sala Comercial', 'Terreno'].map(category => <option key={category}>{category}</option>)}
               </select>
             </div>
@@ -403,8 +400,9 @@ export default function PropertyFormPage() {
                 type="text"
                 required
                 min="0"
-                value={formatNumberWithDots(formData.priceNum)}
-                onChange={e => setFormData({ ...formData, priceNum: e.target.value })}
+                value={formData.priceNum}
+                inputMode="decimal"
+                onChange={e => setFormData({ ...formData, priceNum: formatMoneyInput(e.target.value) })}
                 placeholder="Ex: 1.850.000"
                 className="input-field font-semibold text-navy-900"
               />
@@ -417,8 +415,9 @@ export default function PropertyFormPage() {
               <input
                 type="text"
                 min="0"
-                value={formatNumberWithDots(formData.condoFee)}
-                onChange={e => setFormData({ ...formData, condoFee: e.target.value })}
+                value={formData.condoFee}
+                inputMode="decimal"
+                onChange={e => setFormData({ ...formData, condoFee: formatMoneyInput(e.target.value) })}
                 placeholder="Ex: 850"
                 className="input-field"
               />
@@ -431,8 +430,9 @@ export default function PropertyFormPage() {
               <input
                 type="text"
                 min="0"
-                value={formatNumberWithDots(formData.iptu)}
-                onChange={e => setFormData({ ...formData, iptu: e.target.value })}
+                value={formData.iptu}
+                inputMode="decimal"
+                onChange={e => setFormData({ ...formData, iptu: formatMoneyInput(e.target.value) })}
                 placeholder="Ex: 1.600"
                 className="input-field"
               />
@@ -451,30 +451,14 @@ export default function PropertyFormPage() {
               <label className="block text-xs font-semibold text-navy-900 uppercase tracking-wider mb-1.5">
                 Cidade *
               </label>
-              <select
-                value={formData.city}
-                onChange={e => setFormData({ ...formData, city: e.target.value, neighborhood: NEIGHBORHOODS_BY_CITY[e.target.value]?.[0] || 'Centro' })}
-                className="input-field"
-              >
-                {CITIES.map(c => (
-                  <option key={c} value={c}>{c}</option>
-                ))}
-              </select>
+              <input required maxLength={120} list="property-cities" value={formData.city} aria-label="Cidade do imóvel" onChange={event => setFormData({ ...formData,city:event.target.value })} className="input-field" />
+              <datalist id="property-cities">{CITIES.map(city => <option key={city} value={city} />)}</datalist>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-navy-900 uppercase tracking-wider mb-1.5">
-                Bairro / Condomínio *
-              </label>
-              <select
-                value={formData.neighborhood}
-                onChange={e => setFormData({ ...formData, neighborhood: e.target.value })}
-                className="input-field"
-              >
-                {currentNeighborhoods.map(b => (
-                  <option key={b} value={b}>{b}</option>
-                ))}
-              </select>
+              <label htmlFor="property-neighborhood" className="block text-xs font-semibold text-navy-900 uppercase tracking-wider mb-1.5">Bairro / Condomínio *</label>
+              <input required maxLength={150} id="property-neighborhood" list="property-neighborhoods" value={formData.neighborhood} aria-label="Bairro do imóvel" onChange={event => setFormData({ ...formData,neighborhood:event.target.value })} className="input-field" />
+              <datalist id="property-neighborhoods">{currentNeighborhoods.map(neighborhood => <option key={neighborhood} value={neighborhood} />)}</datalist>
             </div>
 
             <div className="sm:col-span-2">
@@ -566,6 +550,7 @@ export default function PropertyFormPage() {
                 type="number"
                 min="0"
                 value={formData.beds}
+                aria-label="Dormitórios"
                 onChange={e => setFormData({ ...formData, beds: e.target.value })}
                 className="input-field"
               />
@@ -579,6 +564,7 @@ export default function PropertyFormPage() {
                 type="number"
                 min="0"
                 value={formData.suites}
+                aria-label="Suítes"
                 onChange={e => setFormData({ ...formData, suites: e.target.value })}
                 className="input-field"
               />
@@ -592,6 +578,7 @@ export default function PropertyFormPage() {
                 type="number"
                 min="0"
                 value={formData.baths}
+                aria-label="Banheiros"
                 onChange={e => setFormData({ ...formData, baths: e.target.value })}
                 className="input-field"
               />
@@ -605,6 +592,7 @@ export default function PropertyFormPage() {
                 type="number"
                 min="0"
                 value={formData.parking}
+                aria-label="Vagas de garagem"
                 onChange={e => setFormData({ ...formData, parking: e.target.value })}
                 className="input-field"
               />
@@ -718,6 +706,7 @@ export default function PropertyFormPage() {
                 <span className="text-xs text-warm-500">Status:</span>
                 <select
                   value={formData.status}
+                aria-label="Situação do anúncio"
                   onChange={e => setFormData({ ...formData, status: e.target.value })}
                   className="input-field text-xs py-1.5 bg-white"
                 >

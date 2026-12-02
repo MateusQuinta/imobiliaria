@@ -27,11 +27,17 @@ import { useFavorites } from '../../hooks/useFavorites'
 import toast from 'react-hot-toast'
 import { submitPropertyInquiry } from '../../lib/api'
 import { usePublicProperties } from '../../hooks/usePublicProperties'
+import { useAgency } from '../../hooks/useAgency'
+import { usePublicBrokers } from '../../hooks/usePublicBrokers'
+import { phoneLink, whatsappLink } from '../../lib/agency'
+import Modal from '../../components/Modal'
 
 
 
 export default function PropertyDetailPage() {
   const { id } = useParams()
+  const { agency } = useAgency()
+  const { brokers } = usePublicBrokers()
   const { properties, loading, error: catalogError } = usePublicProperties()
   const property = properties.find(p => String(p.id) === String(id))
   const [lightboxOpen, setLightboxOpen] = useState(false)
@@ -43,7 +49,7 @@ export default function PropertyDetailPage() {
     nome: '',
     email: '',
     telefone: '',
-    mensagem: property ? `Olá, gostaria de receber mais informações sobre o imóvel "${property.title}" (Ref: #${property.id}).` : '',
+    mensagem: null,
   })
   const [renda, setRenda] = useState(15000)
   const [formSent, setFormSent] = useState(false)
@@ -87,21 +93,22 @@ export default function PropertyDetailPage() {
   }
 
   const parcelaEstimada = (Number(renda) || 0) * 0.30
+  const defaultMessage = `Olá, gostaria de receber mais informações sobre o imóvel "${property.title}" (Ref: #${property.id}).`
+  const broker = brokers.find(item => String(item.id) === String(property.broker_id))
+  const whatsapp = whatsappLink(broker?.phone || agency.company_whatsapp, defaultMessage)
+  const telephone = phoneLink(broker?.phone || agency.company_phone)
 
   const handleInterestSubmit = async (e) => {
     e.preventDefault()
     setIsSubmitting(true)
 
     try {
-      const result = await submitPropertyInquiry(property.id, interestForm, property.title)
+      const result = await submitPropertyInquiry(property.id, { ...interestForm, mensagem:interestForm.mensagem ?? defaultMessage }, property.title)
 
       setLocalReceipt(result.local)
       setFormSent(true)
       toast.success(result.local ? 'Demonstração: interesse salvo neste navegador.' : 'Interesse enviado com sucesso.')
 
-      if (result.fallback) {
-        console.log('Inquiry submitted in fallback mode (Supabase not configured)')
-      }
     } catch (error) {
       toast.error(error.message || 'Erro ao enviar mensagem. Tente novamente.')
       console.error('Form submission error:', error)
@@ -184,7 +191,7 @@ export default function PropertyDetailPage() {
           <div className="relative rounded-2xl overflow-hidden shadow-card bg-warm-200">
             {galleryImages.length <= 1 ? (
               /* Foto única ocupando 100% da largura com proporção elegante */
-              <div
+              <button type="button" aria-label="Ampliar foto principal"
                 onClick={() => setLightboxOpen(true)}
                 className="relative w-full h-[320px] sm:h-[420px] md:h-[480px] cursor-pointer group overflow-hidden"
               >
@@ -195,12 +202,12 @@ export default function PropertyDetailPage() {
                   imgClassName="group-hover:scale-105 transition-transform duration-700"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-navy-950/35 via-transparent to-transparent pointer-events-none" />
-              </div>
+              </button>
             ) : (
               /* Mosaico com Foto Principal (60%) + até 4 Fotos Reais da Galeria (40%) */
               <div className="grid grid-cols-1 md:grid-cols-12 gap-2 h-[320px] sm:h-[420px] md:h-[460px]">
                 {/* Foto Principal */}
-                <div
+                <button type="button" aria-label="Ampliar foto principal"
                   onClick={() => setLightboxOpen(true)}
                   className={`${
                     galleryImages.length === 2 ? 'md:col-span-6' : 'md:col-span-7'
@@ -213,7 +220,7 @@ export default function PropertyDetailPage() {
                     imgClassName="group-hover:scale-105 transition-transform duration-700"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-navy-950/30 via-transparent to-transparent pointer-events-none" />
-                </div>
+                </button>
 
                 {/* Coluna Direita de Miniaturas Reais */}
                 <div
@@ -301,7 +308,7 @@ export default function PropertyDetailPage() {
 
           {/* Modal Lightbox de Fotos em Tela Cheia */}
           {lightboxOpen && (
-            <div className="fixed inset-0 z-50 bg-navy-950/95 backdrop-blur-md flex flex-col items-center justify-center p-4 sm:p-8">
+            <Modal label="Galeria do imóvel" onClose={() => setLightboxOpen(false)} className="w-screen h-[100dvh] max-w-none max-h-none m-0 border-0 bg-navy-950/95 backdrop-blur-md open:flex flex-col items-center justify-center p-4 sm:p-8">
               <button
                 type="button"
                 onClick={() => setLightboxOpen(false)}
@@ -316,6 +323,7 @@ export default function PropertyDetailPage() {
                   <button
                     type="button"
                     onClick={() => setCurrentImg((safeCurrentIdx - 1 + galleryImages.length) % galleryImages.length)}
+                    aria-label="Foto anterior"
                     className="absolute left-2 sm:left-4 z-10 w-11 h-11 rounded-full bg-black/50 hover:bg-black/80 text-white flex items-center justify-center transition"
                   >
                     <ChevronLeft size={24} />
@@ -332,6 +340,7 @@ export default function PropertyDetailPage() {
                   <button
                     type="button"
                     onClick={() => setCurrentImg((safeCurrentIdx + 1) % galleryImages.length)}
+                    aria-label="Próxima foto"
                     className="absolute right-2 sm:right-4 z-10 w-11 h-11 rounded-full bg-black/50 hover:bg-black/80 text-white flex items-center justify-center transition"
                   >
                     <ChevronRight size={24} />
@@ -350,6 +359,8 @@ export default function PropertyDetailPage() {
                       key={i}
                       type="button"
                       onClick={() => setCurrentImg(i)}
+                      aria-label={`Ver foto ${i + 1}`}
+                      aria-pressed={safeCurrentIdx === i}
                       className={`w-16 h-12 rounded-lg overflow-hidden border-2 shrink-0 transition ${
                         safeCurrentIdx === i ? 'border-gold-400 scale-105' : 'border-transparent opacity-60 hover:opacity-100'
                       }`}
@@ -359,7 +370,7 @@ export default function PropertyDetailPage() {
                   ))}
                 </div>
               )}
-            </div>
+            </Modal>
           )}
 
           {/* Layout Principal: 2 Colunas */}
@@ -459,14 +470,7 @@ export default function PropertyDetailPage() {
                   {property.description ? (
                     <p>{property.description}</p>
                   ) : (
-                    <>
-                      <p>
-                        Localizado em um dos endereços mais valorizados de {property.neighborhood}, em {property.city || 'Taubaté'}, este imóvel traduz com perfeição o equilíbrio entre conforto, sofisticação e qualidade de vida no Vale do Paraíba. Sua planta inteligente foi desenhada para valorizar a luminosidade natural e proporcionar ventilação cruzada durante todo o dia.
-                      </p>
-                      <p>
-                        O projeto conta com acabamentos de excelente padrão, ambientes integrados com harmonia entre as áreas sociais e íntimas, além de fácil acesso às principais vias, escolas, comércios e serviços da região.
-                      </p>
-                    </>
+                    <p>Solicite à equipe mais informações sobre este imóvel e suas características.</p>
                   )}
                 </div>
 
@@ -485,8 +489,8 @@ export default function PropertyDetailPage() {
                           <CheckCircle2 size={13} className="text-gold-500" />
                           {tag === 'home-office' && 'Espaço Home Office'}
                           {tag === 'pets' && 'Aceita Animais / Pet Place'}
-                          {tag === 'pool' && 'Piscina Climatizada'}
-                          {tag === 'gym' && 'Fitness Center Completo'}
+                          {tag === 'pool' && 'Piscina'}
+                          {tag === 'gym' && 'Academia'}
                           {tag === 'garden' && 'Jardim e Área Verde'}
                           {!['home-office', 'pets', 'pool', 'gym', 'garden'].includes(tag) && tag}
                         </span>
@@ -505,7 +509,7 @@ export default function PropertyDetailPage() {
                     {property.address} — {property.neighborhood}, {property.city}
                   </p>
                   <p className="text-xs text-warm-500 max-w-md leading-relaxed">
-                    Localização privilegiada próxima aos melhores centros comerciais, restaurantes, colégios conceituados e vias expressas do Vale do Paraíba.
+                    Confirme o endereço e as condições de visita com a equipe de atendimento.
                   </p>
                 </div>
               </div>
@@ -571,34 +575,33 @@ export default function PropertyDetailPage() {
                     />
                   </div>
                   <div className="flex items-center justify-between text-xs pt-1 border-t border-warm-200">
-                    <span className="text-warm-500">Capacidade de parcela (30%):</span>
-                    <span className="font-bold text-gold-600 text-sm">
+                    <span className="text-warm-500">Referência de orçamento (30%):</span>
+                    <span className="font-bold text-gold-700 text-sm">
                       {parcelaEstimada.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
                     </span>
                   </div>
                 </div>
 
                 {/* Ações Rápidas */}
-                <a
-                  href={`https://wa.me/5512997778899?text=${encodeURIComponent(
-                    `Olá, tenho interesse no imóvel "${property.title}" (Ref #${property.id}) anunciado no site da Viva Belle Imobiliária em Taubaté.`
-                  )}`}
+                <p className="text-xs text-warm-600 leading-relaxed mt-3">Exercício de orçamento: 30% da renda informada. Não representa simulação de financiamento ou aprovação de crédito.</p>
+                {whatsapp && <a
+                  href={whatsapp}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="btn w-full justify-center mt-5 py-3.5 text-base font-semibold text-white rounded-xl flex items-center gap-2 hover:opacity-95 transition shadow-sm"
-                  style={{ background: '#25D366' }}
+                  style={{ background: '#127B42' }}
                 >
                   <MessageCircle size={20} />
                   Falar no WhatsApp
-                </a>
+                </a>}
 
-                <a
-                  href="tel:1236324000"
+                {telephone && <a
+                  href={telephone}
                   className="btn btn-ghost w-full mt-2.5 justify-center flex items-center gap-2 py-3 text-sm font-semibold"
                 >
                   <Phone size={16} />
-                  (12) 3632-4000
-                </a>
+                  {broker?.phone || agency.company_phone}
+                </a>}
 
                 {/* Card de Conformidade Legal - Corretor Responsável */}
                 <div className="mt-4 p-3.5 bg-warm-50 rounded-xl border border-warm-200 flex items-center gap-3">
@@ -610,13 +613,13 @@ export default function PropertyDetailPage() {
                       Corretor Responsável
                     </span>
                     <strong className="text-xs text-navy-900 block truncate">
-                      {property.broker_name || 'Patrícia Oliveira'}
+                      {broker?.name || agency.company_name}
                     </strong>
-                    <span className="text-[11px] text-gold-600 font-semibold block">
-                      {property.broker_creci || 'CRECI 123.456-F'} &middot; Vale do Paraíba
+                    <span className="text-[11px] text-gold-700 font-semibold block">
+                      {broker?.creci || agency.company_creci}
                     </span>
                   </div>
-                  {property.broker_id && (
+                  {broker && (
                     <Link
                       to={`/corretor/${property.broker_id}`}
                       className="text-[11px] font-semibold text-navy-900 hover:text-gold-600 underline shrink-0"
@@ -631,7 +634,7 @@ export default function PropertyDetailPage() {
                 {/* Formulário de Interesse */}
                 <h4 className="font-semibold text-navy-900 text-base mb-1">Tenho interesse</h4>
                 <p className="text-xs text-warm-500 mb-4">
-                  Envie sua mensagem e receba a ficha técnica completa deste imóvel.
+                  Solicite informações ou converse com a equipe sobre uma visita.
                 </p>
 
                 {formSent ? (
@@ -647,6 +650,9 @@ export default function PropertyDetailPage() {
                         type="text"
                         required
                         placeholder="Seu nome completo"
+                        aria-label="Nome completo para interesse"
+                        autoComplete="name"
+                        maxLength={200}
                         value={interestForm.nome}
                         onChange={e => setInterestForm({ ...interestForm, nome: e.target.value })}
                         className="input-field text-xs py-2.5 px-3"
@@ -657,6 +663,8 @@ export default function PropertyDetailPage() {
                         type="email"
                         required
                         placeholder="Seu e-mail"
+                        aria-label="E-mail para interesse"
+                        autoComplete="email"
                         value={interestForm.email}
                         onChange={e => setInterestForm({ ...interestForm, email: e.target.value })}
                         className="input-field text-xs py-2.5 px-3"
@@ -667,6 +675,9 @@ export default function PropertyDetailPage() {
                         type="tel"
                         required
                         placeholder="Seu telefone / WhatsApp"
+                        aria-label="Telefone para interesse"
+                        autoComplete="tel"
+                        maxLength={30}
                         value={interestForm.telefone}
                         onChange={e => setInterestForm({ ...interestForm, telefone: e.target.value })}
                         className="input-field text-xs py-2.5 px-3"
@@ -677,7 +688,9 @@ export default function PropertyDetailPage() {
                         rows={3}
                         required
                         placeholder="Mensagem..."
-                        value={interestForm.mensagem}
+                        aria-label="Mensagem de interesse"
+                        maxLength={10000}
+                        value={interestForm.mensagem ?? defaultMessage}
                         onChange={e => setInterestForm({ ...interestForm, mensagem: e.target.value })}
                         className="input-field text-xs py-2 px-3 resize-none"
                       />
@@ -693,7 +706,7 @@ export default function PropertyDetailPage() {
                 )}
 
                 <p className="text-[11px] text-warm-400 text-center mt-4">
-                  CRECI-SP 12345-J · Dados protegidos e sigilo garantido
+                  Usaremos seus dados para atender esta solicitação. <Link to="/privacidade" className="underline">Privacidade</Link>
                 </p>
               </div>
             </aside>

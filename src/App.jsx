@@ -1,6 +1,8 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, useParams } from 'react-router-dom'
 import { HelmetProvider } from 'react-helmet-async'
 import { AuthProvider } from './hooks/useSupabaseAuth'
+import AgencyProvider from './components/AgencyProvider'
+import RouteEffects from './components/RouteEffects'
 
 // Páginas Públicas
 import HomePage from './pages/HomePage'
@@ -12,6 +14,7 @@ import StyleGuide from './pages/StyleGuide'
 import SejaUmCorretorPage from './pages/SejaUmCorretorPage/index'
 import BrokerPublicProfilePage from './pages/BrokerPublicProfilePage/index'
 import FavoritosPage from './pages/FavoritosPage/index'
+import LegalPage from './pages/LegalPage'
 import NotFoundPage from './pages/NotFoundPage'
 import WhatsAppFloat from './components/WhatsAppFloat'
 
@@ -40,22 +43,28 @@ import BrokersManagementPage from './pages/Admin/BrokersManagementPage'
 import AgencySettingsPage from './pages/Admin/AgencySettingsPage'
 import AuditLogsPage from './pages/Admin/AuditLogsPage'
 
+function PropertyRoute() { const { id } = useParams(); return <PropertyDetailPage key={id} /> }
+
 export default function App() {
   return (
     <HelmetProvider>
       <AuthProvider>
+        <AgencyProvider>
         <BrowserRouter>
+          <RouteEffects />
           <Routes>
             {/* Rotas Públicas */}
             <Route path="/" element={<HomePage />} />
             <Route path="/imoveis" element={<ListingPage />} />
-            <Route path="/imoveis/:id" element={<PropertyDetailPage />} />
+            <Route path="/imoveis/:id" element={<PropertyRoute />} />
             <Route path="/sobre" element={<SobrePage />} />
             <Route path="/contato" element={<ContatoPage />} />
             <Route path="/vender" element={<ContatoPage />} />
             <Route path="/seja-um-corretor" element={<SejaUmCorretorPage />} />
             <Route path="/corretor/:id" element={<BrokerPublicProfilePage />} />
             <Route path="/favoritos" element={<FavoritosPage />} />
+            <Route path="/privacidade" element={<LegalPage privacy />} />
+            <Route path="/termos" element={<LegalPage />} />
             {import.meta.env.DEV && <Route path="/style-guide" element={<StyleGuide />} />}
             
             {/* Rotas de Autenticação & Status */}
@@ -115,6 +124,7 @@ export default function App() {
           </Routes>
           <WhatsAppFloat />
         </BrowserRouter>
+        </AgencyProvider>
       </AuthProvider>
     </HelmetProvider>
   )

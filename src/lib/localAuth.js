@@ -5,7 +5,7 @@
  * ⚠️ AVISO: Este modo é apenas para desenvolvimento local.
  * Não deve ser usado em produção.
  */
-import { applyLocalChanges, getLocalVisits } from './localRecords'
+import { applyLocalChanges, getLocalVisits, getLocalRows } from './localRecords'
 
 // Usuários pré-definidos para desenvolvimento/demonstração
 // ⚠️ APENAS PARA DESENVOLVIMENTO - NÃO USAR EM PRODUÇÃO
@@ -30,6 +30,7 @@ const MOCK_USERS = [
     email: 'corretor@vivabelle.com.br',
     password: 'Corretor123!',
     name: 'Carlos Oliveira',
+    public_profile_enabled:true,
     role: 'corretor',
     status: 'active',
     creci: '54321-F',
@@ -169,7 +170,7 @@ export function createLocalLead(data) {
 export function getMockLeads(brokerId = null) {
   try {
     const stored = JSON.parse(localStorage.getItem(LOCAL_LEADS_KEY))
-    if (Array.isArray(stored)) return brokerId ? stored.filter(lead => lead.broker_id === brokerId || !lead.broker_id) : stored
+    if (Array.isArray(stored)) return brokerId ? stored.filter(lead => lead.broker_id === brokerId) : stored
   } catch { /* Use demonstration data when storage is invalid. */ }
   const base = [
     {
@@ -212,39 +213,12 @@ export function getMockLeads(brokerId = null) {
       created_at: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()
     }
   ]
-  if (brokerId) return base.filter(l => l.broker_id === brokerId || !l.broker_id)
+  if (brokerId) return base.filter(l => l.broker_id === brokerId)
   return base
 }
 
 export function getMockBrokers() {
-  return applyLocalChanges('admin_users', [
-    {
-      id: 'corretor-001',
-      name: 'Carlos Oliveira',
-      email: 'corretor@vivabelle.com.br',
-      phone: '(12) 99888-7766',
-      creci: '54321-F',
-      creci_uf: 'SP',
-      creci_type: 'definitivo',
-      city: 'Taubaté',
-      status: 'active',
-      role: 'corretor',
-      created_at: new Date(Date.now() - 60 * 24 * 60 * 60 * 1000).toISOString()
-    },
-    {
-      id: 'pendente-001',
-      name: 'Marcos Pendente',
-      email: 'pendente@teste.com',
-      phone: '(12) 98888-5544',
-      creci: '99999-G',
-      creci_uf: 'SP',
-      creci_type: 'provisorio',
-      city: 'Taubaté',
-      status: 'pending',
-      role: 'corretor',
-      created_at: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString()
-    }
-  ])
+  return applyLocalChanges('admin_users',MOCK_USERS.map(({ password:_password,...user }) => ({ ...user,created_at:new Date(Date.now()-30*24*60*60*1000).toISOString() })))
 }
 
 export function getMockVisits(brokerId = null) {
@@ -291,12 +265,13 @@ export function getMockCommissions(brokerId = null) {
       created_at: new Date(Date.now() - 25 * 24 * 60 * 60 * 1000).toISOString()
     }
   ]
-  if (brokerId) return base.filter(c => c.broker_id === brokerId)
-  return base
+  const rows = getLocalRows('commissions',base.map(row => ({ ...row,deal_value:row.sale_price,closed_at:row.created_at.slice(0,10) })))
+  if (brokerId) return rows.filter(c => c.broker_id === brokerId)
+  return rows
 }
 
 export function getMockAuditLogs() {
-  return [
+  return getLocalRows('audit_logs', [
     {
       id: 'audit-001',
       action: 'aprovacao_corretor',
@@ -327,5 +302,5 @@ export function getMockAuditLogs() {
       notes: 'Lead atribuído ao corretor de Taubaté.',
       created_at: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000).toISOString()
     }
-  ]
+  ].map(row => ({ ...row,target_type:row.entity_type,target_id:row.entity_id,details:{ note:row.notes } }))).sort((a,b) => new Date(b.created_at)-new Date(a.created_at))
 }

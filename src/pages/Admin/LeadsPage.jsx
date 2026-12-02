@@ -15,6 +15,7 @@ import {
   X, 
 } from 'lucide-react'
 import toast from 'react-hot-toast'
+import Modal from '../../components/Modal'
 
 const KANBAN_COLUMNS = [
   { id: 'novo', title: 'Novo', color: 'border-blue-500 bg-blue-50 text-blue-900' },
@@ -27,6 +28,8 @@ const KANBAN_COLUMNS = [
 
 export default function LeadsPage() {
   const { user, profile, isAdmin, isLocalMode } = useAuth()
+  const profileId = profile?.id
+  const currentUserId = user?.id
   const [leads, setLeads] = useState([])
   const [brokers, setBrokers] = useState([])
   const [loading, setLoading] = useState(true)
@@ -43,7 +46,7 @@ export default function LeadsPage() {
       updateLocalLead(leadId, changes)
       return
     }
-    const { error } = await supabase.from('leads').update(changes).eq('id', leadId)
+    const { error } = await supabase.from('leads').update(changes).eq('id', leadId).select('id').single()
     if (error) throw error
   }
 
@@ -52,7 +55,7 @@ export default function LeadsPage() {
     try {
       if (isLocalMode) {
         // Dados locais de demonstração
-        const brokerId = isAdmin ? null : profile?.id
+        const brokerId = isAdmin ? null : profileId
         setLeads(getMockLeads(brokerId))
         if (isAdmin) setBrokers(getMockBrokers().filter(b => b.status === 'active'))
         return
@@ -60,36 +63,23 @@ export default function LeadsPage() {
 
       // 1. Buscar corretores ativos para opção de reatribuição (se admin)
       if (isAdmin) {
-        const { data: brokersData } = await supabase
+        const { data: brokersData, error: brokersError } = await supabase
           .from('admin_users')
           .select('id, name, email, creci')
           .eq('status', 'active')
+        if (brokersError) throw brokersError
         setBrokers(brokersData || [])
       }
 
       // 2. Buscar leads
       let query = supabase.from('leads').select('*').order('created_at', { ascending: false })
-      if (!isAdmin && user?.id) {
-        query = query.or(`broker_id.eq.${user.id},broker_id.is.null`)
+      if (!isAdmin && currentUserId) {
+        query = query.eq('broker_id', currentUserId)
       }
 
       const { data, error } = await query
 
-      if (error) {
-        // Fallback: contact_forms
-        const { data: contactsData } = await supabase.from('contact_forms').select('*')
-        if (contactsData) {
-          const mapped = contactsData.map(c => ({
-            id: c.id, name: c.name, email: c.email, phone: c.phone,
-            subject: c.subject, message: c.message,
-            status: c.status === 'resolvido' ? 'fechado' : 'novo',
-            created_at: c.created_at, history: []
-          }))
-          setLeads(mapped)
-          return
-        }
-        throw error
-      }
+      if (error) throw error
       setLeads(data || [])
     } catch (err) {
       console.error('Error fetching leads:', err)
@@ -97,7 +87,7 @@ export default function LeadsPage() {
     } finally {
       setLoading(false)
     }
-  }, [isLocalMode, isAdmin, profile?.id, user?.id])
+  }, [isLocalMode, isAdmin, profileId, currentUserId])
 
   useEffect(() => {
     fetchLeadsAndBrokers()
@@ -142,7 +132,7 @@ export default function LeadsPage() {
       }
 
       // Auditoria
-      if (!isLocalMode) await logAuditEvent({
+      await logAuditEvent({
         userId: user?.id,
         userName: profile?.name,
         userRole: profile?.role,
@@ -151,9 +141,11 @@ export default function LeadsPage() {
         targetId: leadId,
         details: { newStatus, reason }
       })
+      return true
     } catch (err) {
       console.error(err)
       toast.error('Erro ao atualizar status do lead.')
+      return false
     }
   }
 
@@ -165,7 +157,8 @@ export default function LeadsPage() {
       return
     }
 
-    await applyStatusUpdate(selectedLead.id, 'perdido', lossReason)
+    const saved = await applyStatusUpdate(selectedLead.id, 'perdido', lossReason)
+    if (!saved) return
     setLossModalOpen(false)
     setLossReason('')
   }
@@ -232,7 +225,7 @@ export default function LeadsPage() {
           <button
             onClick={() => setViewMode('kanban')}
             className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-              viewMode === 'kanban' ? 'bg-gold-500 text-white shadow-sm' : 'text-warm-600 hover:text-navy-900'
+              viewMode === 'kanban' ? 'bg-gold-500 text-navy-950 shadow-sm' : 'text-warm-600 hover:text-navy-900'
             }`}
           >
             <KanbanIcon size={14} /> Kanban
@@ -240,7 +233,7 @@ export default function LeadsPage() {
           <button
             onClick={() => setViewMode('list')}
             className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-              viewMode === 'list' ? 'bg-gold-500 text-white shadow-sm' : 'text-warm-600 hover:text-navy-900'
+              viewMode === 'list' ? 'bg-gold-500 text-navy-950 shadow-sm' : 'text-warm-600 hover:text-navy-900'
             }`}
           >
             <List size={14} /> Lista
@@ -319,6 +312,7 @@ export default function LeadsPage() {
                           </a>
 
                           <select
+                            aria-label={`Situação de ${lead.name}`}
                             value={lead.status || 'novo'}
                             onChange={e => {
                               e.stopPropagation()
@@ -383,6 +377,7 @@ export default function LeadsPage() {
                   </a>
 
                   <select
+                    aria-label={`Situação de ${lead.name}`}
                     value={lead.status || 'novo'}
                     onChange={e => handleStatusChange(lead, e.target.value)}
                     className="input-field text-xs py-2 bg-white"
@@ -400,12 +395,12 @@ export default function LeadsPage() {
 
       {/* Drawer / Modal de Detalhes do Lead */}
       {selectedLead && !lossModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex justify-end">
-          <div className="bg-white w-full max-w-lg h-full shadow-2xl p-6 sm:p-8 overflow-y-auto flex flex-col justify-between">
+        <Modal label="Ficha do lead" onClose={() => setSelectedLead(null)} className="m-0 ml-auto max-w-lg w-full h-[100dvh] max-h-none backdrop:bg-black/40">
+          <div className="bg-white w-full min-h-full shadow-2xl p-6 sm:p-8 overflow-y-auto flex flex-col justify-between">
             <div className="space-y-6">
               <div className="flex justify-between items-start pb-4 border-b border-warm-200">
                 <div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-gold-600">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-gold-700">
                     Ficha do Lead & Histórico
                   </span>
                   <h2 className="font-serif text-2xl font-bold text-navy-900 mt-0.5">
@@ -413,6 +408,7 @@ export default function LeadsPage() {
                   </h2>
                 </div>
                 <button
+                  aria-label="Fechar ficha do lead"
                   onClick={() => setSelectedLead(null)}
                   className="p-1 rounded-lg hover:bg-warm-100 text-warm-500"
                 >
@@ -455,6 +451,7 @@ export default function LeadsPage() {
                 <div>
                   <h4 className="text-xs font-bold uppercase tracking-wider text-navy-900 mb-2">Corretor Responsável</h4>
                   <select
+                    aria-label="Corretor responsável"
                     value={selectedLead.broker_id || ''}
                     onChange={e => handleReassign(selectedLead.id, e.target.value)}
                     className="input-field text-xs bg-white"
@@ -493,6 +490,8 @@ export default function LeadsPage() {
                 <div className="flex gap-2">
                   <input
                     type="text"
+                    aria-label="Adicionar nova anotação"
+                    maxLength={5000}
                     value={newNote}
                     onChange={e => setNewNote(e.target.value)}
                     placeholder="Ex: Cliente prefere visitas no sábado de manhã..."
@@ -514,18 +513,18 @@ export default function LeadsPage() {
                 href={getWhatsAppLink(selectedLead)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn btn-primary flex-1 justify-center gap-2 py-3 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold"
+                className="btn btn-primary flex-1 justify-center gap-2 py-3 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold"
               >
                 <MessageCircle size={16} /> Iniciar Conversa no WhatsApp
               </a>
             </div>
           </div>
-        </div>
+        </Modal>
       )}
 
       {/* Modal Obrigatório: Motivo de Perda do Lead */}
       {lossModalOpen && selectedLead && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <Modal label="Motivo da perda do lead" onClose={() => { setLossModalOpen(false);setLossReason('') }} className="max-w-md w-[calc(100%_-_2rem)] max-h-[90dvh] overflow-y-auto rounded-3xl backdrop:bg-black/50">
           <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl border border-warm-200">
             <div className="w-12 h-12 bg-red-50 text-red-600 rounded-2xl flex items-center justify-center mb-4">
               <AlertTriangle size={24} />
@@ -544,6 +543,7 @@ export default function LeadsPage() {
                   Selecione ou descreva o motivo *
                 </label>
                 <select
+                  aria-label="Motivo da perda do contato"
                   value={lossReason}
                   onChange={e => setLossReason(e.target.value)}
                   className="input-field mb-2 text-xs"
@@ -559,6 +559,8 @@ export default function LeadsPage() {
 
                 <textarea
                   rows={3}
+                  aria-label="Descrição do motivo de perda"
+                  maxLength={5000}
                   value={lossReason}
                   onChange={e => setLossReason(e.target.value)}
                   placeholder="Ou detalhe outro motivo com suas próprias palavras..."
@@ -587,7 +589,7 @@ export default function LeadsPage() {
               </div>
             </form>
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   )

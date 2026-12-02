@@ -3,10 +3,15 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
 import { AlertTriangle, LogOut, MessageCircle, Mail } from 'lucide-react'
 import { LogoWordmark } from '../../components/Logo'
+import { useAgency } from '../../hooks/useAgency'
+import { whatsappLink,emailLink } from '../../lib/agency'
 
 export default function ContaSuspensaPage() {
   const { user, profile, isApproved, logout } = useAuth()
   const navigate = useNavigate()
+  const { agency } = useAgency()
+  const supportWhatsApp = whatsappLink(agency.company_whatsapp,'Olá! Gostaria de esclarecer o status de meu cadastro profissional.')
+  const supportEmail = emailLink(agency.company_email)
 
   useEffect(() => {
     if (isApproved) {
@@ -20,7 +25,7 @@ export default function ContaSuspensaPage() {
   }
 
   const isRejected = profile?.status === 'rejected'
-  const reason = profile?.rejection_reason || profile?.correction_request || 'Inconsistência cadastral ou documentos pendentes de validação no Conselho Regional (CRECI).'
+  const reason = profile?.rejection_reason || profile?.correction_request || 'A administração não informou um motivo adicional. Entre em contato para esclarecimentos.'
 
   return (
     <div className="min-h-screen bg-navy-950 flex flex-col items-center justify-center p-6 text-white">
@@ -51,7 +56,7 @@ export default function ContaSuspensaPage() {
             "{reason}"
           </p>
           {profile?.approved_at && (
-            <p className="text-[11px] text-red-600 mt-2">
+            <p className="text-[11px] text-red-700 mt-2">
               Registrado em: {new Date(profile.approved_at).toLocaleDateString('pt-BR')} às {new Date(profile.approved_at).toLocaleTimeString('pt-BR')}
             </p>
           )}
@@ -62,23 +67,23 @@ export default function ContaSuspensaPage() {
         </p>
 
         <div className="flex flex-col sm:flex-row gap-3">
-          <a
-            href={`https://wa.me/5512997778899?text=Ol%C3%A1!%20Meu%20cadastro%20de%20corretor%20(CRECI%20${encodeURIComponent(profile?.creci || '')})%20consta%20como%20${isRejected ? 'rejeitado' : 'suspenso'}.%20Gostaria%20de%20esclarecer.`}
+          {supportWhatsApp && <a
+            href={supportWhatsApp}
             target="_blank"
             rel="noopener noreferrer"
-            className="btn btn-primary flex-1 justify-center gap-2 py-3 bg-emerald-600 hover:bg-emerald-700 text-white"
+            className="btn btn-primary flex-1 justify-center gap-2 py-3 bg-emerald-700 hover:bg-emerald-800 text-white"
           >
             <MessageCircle size={16} />
             Suporte via WhatsApp
-          </a>
+          </a>}
 
-          <a
-            href="mailto:diretoria@vivabelle.com.br"
+          {supportEmail && <a
+            href={supportEmail}
             className="btn btn-secondary flex-1 justify-center gap-2 py-3"
           >
             <Mail size={16} />
             Enviar E-mail
-          </a>
+          </a>}
         </div>
 
         <div className="mt-8 text-center pt-4 border-t border-warm-100">

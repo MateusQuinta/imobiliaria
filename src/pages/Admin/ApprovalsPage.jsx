@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
+import { ADMIN_PROFILE_FIELDS } from '../../lib/adminProfile'
 import { useAuth } from '../../hooks/useAuth'
 import { logAuditEvent, updateManagedRecord } from '../../lib/api'
 import { getMockBrokers } from '../../lib/localAuth'
+import PrivateDocumentButton from '../../components/Admin/PrivateDocumentButton'
+import { isPrivateDocumentPath } from '../../lib/documentValidation'
 import { 
   UserCheck, 
   ExternalLink, 
@@ -21,6 +24,7 @@ import {
   X
 } from 'lucide-react'
 import toast from 'react-hot-toast'
+import Modal from '../../components/Modal'
 
 export default function ApprovalsPage() {
   const { user, profile, isLocalMode } = useAuth()
@@ -29,7 +33,6 @@ export default function ApprovalsPage() {
 
   // Modais de ação
   const [selectedBroker, setSelectedBroker] = useState(null)
-  const [previewDocUrl, setPreviewDocUrl] = useState(null)
   const [rejectModalOpen, setRejectModalOpen] = useState(false)
   const [correctionModalOpen, setCorrectionModalOpen] = useState(false)
   const [actionReason, setActionReason] = useState('')
@@ -47,7 +50,7 @@ export default function ApprovalsPage() {
       }
       const { data, error } = await supabase
         .from('admin_users')
-        .select('*')
+        .select(ADMIN_PROFILE_FIELDS)
         .eq('status', 'pending')
         .order('created_at', { ascending: false })
 
@@ -63,6 +66,7 @@ export default function ApprovalsPage() {
 
   // 1. Aprovar Corretor
   async function handleApprove(broker) {
+    if (!isLocalMode && (!broker.creci || !isPrivateDocumentPath(broker.creci_card_front,broker.id) || !isPrivateDocumentPath(broker.creci_card_back,broker.id))) { toast.error('Confira o CRECI e os dois documentos privados antes de aprovar.'); return }
     if (!confirm(`Deseja confirmar a aprovação do corretor ${broker.name}? O acesso ao painel será liberado imediatamente.`)) return
 
     try {
@@ -244,7 +248,7 @@ export default function ApprovalsPage() {
                 <div className="flex flex-wrap gap-2 w-full sm:w-auto">
                   <button
                     onClick={() => handleApprove(broker)}
-                    className="btn btn-primary gap-1.5 text-xs py-2 px-4 bg-emerald-600 hover:bg-emerald-700 text-white flex-1 sm:flex-none justify-center"
+                    className="btn btn-primary gap-1.5 text-xs py-2 px-4 bg-emerald-700 hover:bg-emerald-800 text-white flex-1 sm:flex-none justify-center"
                   >
                     <Check size={16} /> Aprovar Corretor
                   </button>
@@ -281,8 +285,8 @@ export default function ApprovalsPage() {
                 </div>
 
                 <div className="bg-warm-50 p-3.5 rounded-xl border border-warm-100">
-                  <span className="text-warm-500 block">CPF Cadastrado:</span>
-                  <strong className="text-navy-900 text-sm">{broker.cpf || 'Não informado'}</strong>
+                  <span className="text-warm-500 block">E-mail profissional:</span>
+                  <strong className="text-navy-900 text-sm break-all">{broker.email || 'Não informado'}</strong>
                 </div>
 
                 <div className="bg-warm-50 p-3.5 rounded-xl border border-warm-100">
@@ -292,7 +296,7 @@ export default function ApprovalsPage() {
 
                 <div className="bg-warm-50 p-3.5 rounded-xl border border-warm-100">
                   <span className="text-warm-500 block">Cidade Principal:</span>
-                  <strong className="text-navy-900 text-sm">{broker.city || 'Taubaté'}</strong>
+                  <strong className="text-navy-900 text-sm">{broker.city || 'Não informada'}</strong>
                 </div>
               </div>
 
@@ -309,12 +313,7 @@ export default function ApprovalsPage() {
                       <p className="text-[11px] text-warm-500">Documento de identificação profissional</p>
                     </div>
                     {broker.creci_card_front ? (
-                      <button
-                        onClick={() => setPreviewDocUrl(broker.creci_card_front)}
-                        className="btn btn-secondary text-xs gap-1.5 py-1.5 px-3 bg-white"
-                      >
-                        <Eye size={13} /> Visualizar
-                      </button>
+                      <PrivateDocumentButton path={broker.creci_card_front} userId={broker.id} label="Visualizar frente" />
                     ) : (
                       <span className="text-[11px] text-warm-400 italic">Não anexado</span>
                     )}
@@ -326,12 +325,7 @@ export default function ApprovalsPage() {
                       <p className="text-[11px] text-warm-500">Comprovante de validade/situação</p>
                     </div>
                     {broker.creci_card_back ? (
-                      <button
-                        onClick={() => setPreviewDocUrl(broker.creci_card_back)}
-                        className="btn btn-secondary text-xs gap-1.5 py-1.5 px-3 bg-white"
-                      >
-                        <Eye size={13} /> Visualizar
-                      </button>
+                      <PrivateDocumentButton path={broker.creci_card_back} userId={broker.id} label="Visualizar verso" />
                     ) : (
                       <span className="text-[11px] text-warm-400 italic">Não anexado</span>
                     )}
@@ -345,7 +339,7 @@ export default function ApprovalsPage() {
 
       {/* Modal de Rejeição (Motivo Obrigatório) */}
       {rejectModalOpen && selectedBroker && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <Modal label="Rejeitar cadastro de corretor" onClose={() => { setRejectModalOpen(false);setActionReason('') }} className="max-w-md w-[calc(100%_-_2rem)] max-h-[90dvh] overflow-y-auto rounded-3xl backdrop:bg-black/50">
           <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl border border-warm-200">
             <h3 className="font-serif text-2xl font-bold text-navy-900 mb-2">
               Rejeitar Cadastro de Corretor
@@ -361,6 +355,8 @@ export default function ApprovalsPage() {
                 </label>
                 <textarea
                   rows={4}
+                  aria-label="Justificativa"
+                  maxLength={5000}
                   required
                   value={actionReason}
                   onChange={e => setActionReason(e.target.value)}
@@ -389,12 +385,12 @@ export default function ApprovalsPage() {
               </div>
             </form>
           </div>
-        </div>
+        </Modal>
       )}
 
       {/* Modal de Solicitação de Correção */}
       {correctionModalOpen && selectedBroker && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <Modal label="Solicitar correção de dados" onClose={() => { setCorrectionModalOpen(false);setActionReason('') }} className="max-w-md w-[calc(100%_-_2rem)] max-h-[90dvh] overflow-y-auto rounded-3xl backdrop:bg-black/50">
           <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl border border-warm-200">
             <h3 className="font-serif text-2xl font-bold text-navy-900 mb-2">
               Solicitar Correção de Dados
@@ -410,6 +406,8 @@ export default function ApprovalsPage() {
                 </label>
                 <textarea
                   rows={4}
+                  aria-label="Justificativa"
+                  maxLength={5000}
                   required
                   value={actionReason}
                   onChange={e => setActionReason(e.target.value)}
@@ -431,30 +429,16 @@ export default function ApprovalsPage() {
                 </button>
                 <button
                   type="submit"
-                  className="btn btn-primary flex-1 justify-center text-xs py-2.5 bg-amber-600 hover:bg-amber-700 text-white"
+                  className="btn btn-primary flex-1 justify-center text-xs py-2.5 bg-amber-700 hover:bg-amber-800 text-white"
                 >
                   Enviar Solicitação
                 </button>
               </div>
             </form>
           </div>
-        </div>
+        </Modal>
       )}
 
-      {/* Modal de Pré-visualização de Documento */}
-      {previewDocUrl && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl p-4 max-w-2xl w-full shadow-2xl relative">
-            <button
-              onClick={() => setPreviewDocUrl(null)}
-              className="absolute top-4 right-4 p-2 bg-black/60 hover:bg-black text-white rounded-full transition"
-            >
-              <X size={18} />
-            </button>
-            <img src={previewDocUrl} alt="Documento CRECI" className="w-full max-h-[80vh] object-contain rounded-2xl" />
-          </div>
-        </div>
-      )}
     </div>
   )
 }

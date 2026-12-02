@@ -19,12 +19,16 @@ import {
   CalendarCheck
 } from 'lucide-react'
 import toast from 'react-hot-toast'
+import Modal from '../../components/Modal'
+import { whatsappLink } from '../../lib/agency'
 
 export default function VisitsPage() {
   const { user, profile, isAdmin, isLocalMode } = useAuth()
   const [visits, setVisits] = useState([])
   const [properties, setProperties] = useState([])
   const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [loadError,setLoadError] = useState('')
   const [modalOpen, setModalOpen] = useState(false)
 
   const [formData, setFormData] = useState({
@@ -42,6 +46,7 @@ export default function VisitsPage() {
 
   async function fetchVisitsAndProperties() {
     setLoading(true)
+    setLoadError('')
     try {
       if (isLocalMode) {
         setVisits(getMockVisits(isAdmin ? null : profile?.id))
@@ -50,10 +55,11 @@ export default function VisitsPage() {
       }
 
       // 1. Buscar imóveis disponíveis para agendamento
-      const { data: propsData } = await supabase
+      const { data: propsData,error:propsError } = await supabase
         .from('properties')
         .select('id, title, address, neighborhood, city')
         .order('title')
+      if (propsError) throw propsError
       setProperties(propsData || [])
 
       // 2. Buscar visitas
@@ -67,6 +73,7 @@ export default function VisitsPage() {
       setVisits(data || [])
     } catch (err) {
       console.error(err)
+      setLoadError('Não foi possível carregar a agenda. Tente novamente.')
     } finally {
       setLoading(false)
     }
@@ -74,15 +81,18 @@ export default function VisitsPage() {
 
   const handleCreateVisit = async (e) => {
     e.preventDefault()
+    if (saving) return
+    setSaving(true)
     try {
       const selectedProp = properties.find(p => String(p.id) === String(formData.property_id))
+      if (!selectedProp || !formData.client_name.trim() || !/^\d{10,15}$/.test(formData.client_phone.replace(/\D/g,''))) throw new Error('Informe o imóvel, nome e telefone com DDD.')
       const combinedDateTime = new Date(`${formData.date}T${formData.time}:00`).toISOString()
 
       const newVisit = {
         broker_id: user?.id || profile?.id,
         property_id: formData.property_id || null,
-        property_title: selectedProp?.title || 'Imóvel em Taubaté',
-        client_name: formData.client_name,
+        property_title: selectedProp.title,
+        client_name: formData.client_name.trim(),
         client_phone: formData.client_phone,
         scheduled_date: combinedDateTime,
         status: 'agendada',
@@ -106,7 +116,7 @@ export default function VisitsPage() {
       setFormData({ property_id: '', client_name: '', client_phone: '', date: '', time: '10:00', notes: '' })
     } catch (err) {
       toast.error(err.message || 'Erro ao agendar visita.')
-    }
+    } finally { setSaving(false) }
   }
 
   const handleUpdateStatus = async (visitId, newStatus) => {
@@ -121,12 +131,11 @@ export default function VisitsPage() {
   }
 
   const getConfirmationWhatsApp = (visit) => {
-    const cleanPhone = String(visit.client_phone || '').replace(/\D/g, '')
     const dateFormatted = new Date(visit.scheduled_date).toLocaleDateString('pt-BR')
     const timeFormatted = new Date(visit.scheduled_date).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
     const brokerName = profile?.name || 'Viva Belle Imobiliária'
     const msg = `Olá, ${visit.client_name}! Aqui é ${brokerName} da Viva Belle Imobiliária. Passando para confirmar nossa visita agendada ao imóvel "${visit.property_title}" no dia ${dateFormatted} às ${timeFormatted}. Podemos confirmar?`
-    return `https://wa.me/55${cleanPhone}?text=${encodeURIComponent(msg)}`
+    return whatsappLink(visit.client_phone,msg)
   }
 
   return (
@@ -135,11 +144,12 @@ export default function VisitsPage() {
         <div>
           <h1 className="font-serif text-3xl font-bold text-navy-900">Agenda de Visitas</h1>
           <p className="text-warm-500 text-sm mt-0.5">
-            Acompanhe compromissos agendados com compradores e proprietários no Vale do Paraíba.
+            Acompanhe os compromissos agendados com seus clientes.
           </p>
         </div>
 
         <button
+          disabled={loading || !!loadError}
           onClick={() => setModalOpen(true)}
           className="btn btn-primary gap-2 text-xs py-3 px-5 shadow-sm"
         >
@@ -147,7 +157,7 @@ export default function VisitsPage() {
         </button>
       </div>
 
-      {loading ? (
+      {loadError ? <div role="alert" className="p-6 bg-red-50 text-red-800 rounded-xl">{loadError}<button className="btn btn-secondary ml-3" onClick={fetchVisitsAndProperties}>Tentar novamente</button></div> : loading ? (
         <div className="p-16 text-center text-warm-500 bg-white rounded-2xl border border-warm-200">
           Carregando agenda...
         </div>
@@ -164,7 +174,7 @@ export default function VisitsPage() {
             return (
               <div key={visit.id} className="bg-white rounded-2xl p-6 shadow-sm border border-warm-200 space-y-4 hover:shadow-md transition">
                 <div className="flex justify-between items-start">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-gold-600 bg-gold-50 px-2.5 py-1 rounded-lg">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-gold-700 bg-gold-50 px-2.5 py-1 rounded-lg">
                     <Calendar size={14} />
                     {dateObj.toLocaleDateString('pt-BR')} &middot; {dateObj.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
                   </div>
@@ -233,7 +243,7 @@ export default function VisitsPage() {
 
       {/* Modal de Agendamento */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <Modal label="Agendar nova visita" onClose={() => { if (!saving) setModalOpen(false) }} className="max-w-md w-[calc(100%_-_2rem)] max-h-[90dvh] overflow-y-auto rounded-3xl backdrop:bg-black/50">
           <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl border border-warm-200">
             <h3 className="font-serif text-2xl font-bold text-navy-900 mb-4">
               Agendar Nova Visita
@@ -243,6 +253,7 @@ export default function VisitsPage() {
               <div>
                 <label className="block text-xs font-semibold text-navy-900 mb-1">Imóvel *</label>
                 <select
+                  aria-label="Imóvel"
                   required
                   value={formData.property_id}
                   onChange={e => setFormData({...formData, property_id: e.target.value})}
@@ -259,6 +270,8 @@ export default function VisitsPage() {
                 <label className="block text-xs font-semibold text-navy-900 mb-1">Nome do Cliente *</label>
                 <input
                   type="text"
+                  aria-label="Nome do Cliente"
+                  maxLength={200}
                   required
                   value={formData.client_name}
                   onChange={e => setFormData({...formData, client_name: e.target.value})}
@@ -271,6 +284,8 @@ export default function VisitsPage() {
                 <label className="block text-xs font-semibold text-navy-900 mb-1">WhatsApp do Cliente *</label>
                 <input
                   type="tel"
+                  aria-label="WhatsApp do Cliente"
+                  maxLength={25}
                   required
                   value={formData.client_phone}
                   onChange={e => setFormData({...formData, client_phone: e.target.value})}
@@ -284,6 +299,7 @@ export default function VisitsPage() {
                   <label className="block text-xs font-semibold text-navy-900 mb-1">Data *</label>
                   <input
                     type="date"
+                    aria-label="Data"
                     required
                     value={formData.date}
                     onChange={e => setFormData({...formData, date: e.target.value})}
@@ -294,6 +310,7 @@ export default function VisitsPage() {
                   <label className="block text-xs font-semibold text-navy-900 mb-1">Horário *</label>
                   <input
                     type="time"
+                    aria-label="Horário"
                     required
                     value={formData.time}
                     onChange={e => setFormData({...formData, time: e.target.value})}
@@ -305,6 +322,8 @@ export default function VisitsPage() {
               <div>
                 <label className="block text-xs font-semibold text-navy-900 mb-1">Notas / Lembretes</label>
                 <textarea
+                  aria-label="Notas / Lembretes"
+                  maxLength={5000}
                   rows={2}
                   value={formData.notes}
                   onChange={e => setFormData({...formData, notes: e.target.value})}
@@ -316,6 +335,7 @@ export default function VisitsPage() {
               <div className="flex gap-3 pt-2">
                 <button
                   type="button"
+                  disabled={saving}
                   onClick={() => setModalOpen(false)}
                   className="btn btn-secondary flex-1 justify-center text-xs py-2.5"
                 >
@@ -323,14 +343,15 @@ export default function VisitsPage() {
                 </button>
                 <button
                   type="submit"
+                  disabled={saving}
                   className="btn btn-primary flex-1 justify-center text-xs py-2.5"
                 >
-                  Salvar Visita
+                  {saving ? 'Salvando...' : 'Salvar Visita'}
                 </button>
               </div>
             </form>
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   )

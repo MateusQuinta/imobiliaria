@@ -18,12 +18,12 @@ export default function LoginPage() {
 
     try {
       const result = await login(email, password)
-      const prof = result?.user || result
+      const prof = result?.profile || result?.user || result
 
       toast.success('Login realizado com sucesso!')
 
       // Redirecionar com base no status
-      setTimeout(() => {
+      {
         if (prof?.status === 'pending') {
           navigate('/cadastro-em-analise')
         } else if (prof?.status === 'suspended' || prof?.status === 'rejected') {
@@ -31,7 +31,7 @@ export default function LoginPage() {
         } else {
           navigate('/admin/dashboard')
         }
-      }, 300)
+      }
     } catch (error) {
       console.error(error)
       toast.error(error.message || 'E-mail ou senha inválidos')
@@ -58,7 +58,7 @@ export default function LoginPage() {
       </div>
 
       <div className="bg-white rounded-3xl p-8 sm:p-10 w-full max-w-md shadow-2xl border border-warm-200">
-        <div className="flex items-center gap-2 mb-2 text-gold-600">
+        <div className="flex items-center gap-2 mb-2 text-gold-700">
           <ShieldCheck size={20} />
           <span className="text-xs font-bold uppercase tracking-wider">Acesso Restrito</span>
         </div>
@@ -69,7 +69,7 @@ export default function LoginPage() {
         {isLocalMode && (
           <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 mb-5">
             <div className="flex items-start gap-2.5">
-              <Info size={16} className="text-amber-600 shrink-0 mt-0.5" />
+              <Info size={16} className="text-amber-700 shrink-0 mt-0.5" />
               <div>
                 <p className="text-xs font-bold text-amber-900 mb-1.5">Modo Demonstração</p>
                 <p className="text-xs text-amber-700 mb-3 leading-relaxed">
@@ -119,7 +119,7 @@ export default function LoginPage() {
               <label className="block text-xs font-semibold text-navy-900 uppercase tracking-wider">Senha</label>
               <Link
                 to="/admin/esqueci-senha"
-                className="text-[11px] font-semibold text-gold-600 hover:text-gold-700 hover:underline transition-colors"
+                className="text-[11px] font-semibold text-gold-700 hover:text-gold-700 hover:underline transition-colors"
               >
                 Esqueci minha senha
               </Link>
@@ -160,8 +160,8 @@ export default function LoginPage() {
         </div>
       </div>
 
-      <p className="mt-8 text-xs text-white/40 text-center">
-        Viva Belle Imobiliária &middot; CRECI-SP 12345-J &middot; Taubaté - SP
+      <p className="mt-8 text-xs text-white/65 text-center">
+        Viva Belle Imobiliária · Acesso profissional
       </p>
     </div>
   )

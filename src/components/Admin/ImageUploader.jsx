@@ -3,12 +3,14 @@ import { useDropzone } from 'react-dropzone'
 import { supabase, isDemoMode } from '../../lib/supabase'
 import { Upload, X, ArrowLeft, ArrowRight } from 'lucide-react'
 import toast from 'react-hot-toast'
+import { useAuth } from '../../hooks/useAuth'
 
-const BUCKET = 'property-images'
+const BUCKET = 'property-photos'
 const MAX_SIZE_MB = 10
 const MAX_IMAGES = 20
 
 export default function ImageUploader({ propertyId, onImagesChange, existingImages = [] }) {
+  const { user } = useAuth()
   const [uploading, setUploading] = useState(false)
   const [images, setImages] = useState(existingImages)
   useEffect(() => { setImages(existingImages) }, [existingImages])
@@ -40,7 +42,8 @@ export default function ImageUploader({ propertyId, onImagesChange, existingImag
             })
           }
           const fileExt = (file.name.split('.').pop() || 'jpg').toLowerCase()
-          const filePath = `properties/${folder}/${crypto.randomUUID()}.${fileExt}`
+          if (!user?.id) throw new Error('Entre novamente para enviar fotos.')
+          const filePath = `properties/${user.id}/${folder}/${crypto.randomUUID()}.${fileExt}`
 
           const { error: uploadError } = await supabase.storage
             .from(BUCKET)
@@ -73,7 +76,7 @@ export default function ImageUploader({ propertyId, onImagesChange, existingImag
 
       setUploading(false)
     },
-    [propertyId, images, onImagesChange]
+    [propertyId, images, onImagesChange, user?.id]
   )
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({

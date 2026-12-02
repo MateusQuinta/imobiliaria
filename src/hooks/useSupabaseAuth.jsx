@@ -8,8 +8,9 @@
  *   Admin:    admin@vivabelle.com.br   / Admin123!
  *   Corretor: corretor@vivabelle.com.br / Corretor123!
  */
-import { createContext, useContext, useEffect, useState, useCallback } from 'react'
+import { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react'
 import { supabase, isSupabaseConfigured } from '../lib/supabase'
+import { ADMIN_PROFILE_FIELDS } from '../lib/adminProfile'
 import { 
   localAuthLogin, 
   localAuthGetSession, 
@@ -24,31 +25,35 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true)
   const [useLocalMode, setUseLocalMode] = useState(false)
 
+  const sessionVersion = useRef(0)
+
   // Busca perfil do Supabase
   const fetchProfile = useCallback(async (currentUser) => {
-    if (!currentUser) { setProfile(null); return null }
+    if (!currentUser) return null
     try {
       const { data, error } = await supabase
         .from('admin_users')
-        .select('*')
+        .select(ADMIN_PROFILE_FIELDS)
         .eq('id', currentUser.id)
         .maybeSingle()
 
-      if (!error && data) { setProfile(data); return data }
-
-      if (currentUser.email) {
-        const { data: byEmail } = await supabase
-          .from('admin_users')
-          .select('*')
-          .eq('email', currentUser.email)
-          .maybeSingle()
-        if (byEmail) { setProfile(byEmail); return byEmail }
-      }
-      setProfile(null); return null
-    } catch {
-      setProfile(null); return null
-    }
+      return error ? null : data
+    } catch { return null }
   }, [])
+
+  const applySession = useCallback(async (session) => {
+    const version = ++sessionVersion.current
+    const currentUser = session?.user ?? null
+    setLoading(true)
+    setUser(currentUser)
+    setProfile(null)
+    const result = await fetchProfile(currentUser)
+    if (version === sessionVersion.current) {
+      setProfile(result)
+      setLoading(false)
+    }
+    return result
+  },[fetchProfile])
 
   // Inicialização: verifica Supabase ou usa sessão local
   useEffect(() => {
@@ -65,17 +70,9 @@ export function AuthProvider({ children }) {
 
     let active = true
     let profileTimer
-    async function applySession(session) {
-      if (!active) return
-      const currentUser = session?.user ?? null
-      setUser(currentUser)
-      if (currentUser) await fetchProfile(currentUser)
-      else setProfile(null)
-      if (active) setLoading(false)
-    }
     supabase.auth.getSession().then(({ data, error }) => {
       if (error) throw error
-      return applySession(data.session)
+      if (active) return applySession(data.session)
     }).catch(() => { if (active) setLoading(false) })
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'INITIAL_SESSION' || !active) return
@@ -83,8 +80,8 @@ export function AuthProvider({ children }) {
       clearTimeout(profileTimer)
       profileTimer = setTimeout(() => { void applySession(session) }, 0)
     })
-    return () => { active = false; clearTimeout(profileTimer); subscription.unsubscribe() }
-  }, [fetchProfile])
+    return () => { active = false; sessionVersion.current++; clearTimeout(profileTimer); subscription.unsubscribe() }
+  }, [applySession])
 
   const login = async (email, password) => {
     if (!isSupabaseConfigured && !import.meta.env.DEV) throw new Error('Acesso temporariamente indisponível. Tente novamente mais tarde.')
@@ -92,12 +89,12 @@ export function AuthProvider({ children }) {
       const profile = localAuthLogin(email, password) // lança erro se inválido
       setUser({ id: profile.id, email: profile.email })
       setProfile(profile)
-      return { user: profile }
+      return { user: profile,profile }
     }
     const { data, error } = await supabase.auth.signInWithPassword({ email, password })
     if (error) throw error
-    if (data?.user) await fetchProfile(data.user)
-    return data
+    const resolvedProfile = await applySession(data.session)
+    return { ...data,profile:resolvedProfile }
   }
 
   const signup = async (email, password, metadata) => {
@@ -107,7 +104,7 @@ export function AuthProvider({ children }) {
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
-      options: { data: metadata }
+      options: { data: metadata, emailRedirectTo: window.location.origin + '/cadastro-em-analise' }
     })
     if (error) throw error
     return data
@@ -117,8 +114,10 @@ export function AuthProvider({ children }) {
     if (useLocalMode) {
       localAuthLogout()
     } else {
-      await supabase.auth.signOut()
+      const { error } = await supabase.auth.signOut()
+      if (error) throw error
     }
+    sessionVersion.current++
     setUser(null)
     setProfile(null)
   }
@@ -129,7 +128,12 @@ export function AuthProvider({ children }) {
       if (local) setProfile(local)
       return local
     }
-    if (user) return await fetchProfile(user)
+    if (user) {
+      const id = sessionVersion.current
+      const result = await fetchProfile(user)
+      if (id === sessionVersion.current) setProfile(result)
+      return result
+    }
   }
 
   return (

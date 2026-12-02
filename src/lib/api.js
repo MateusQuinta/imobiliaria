@@ -4,11 +4,14 @@ import { updateLocalRecord } from './localRecords'
 
 export async function updateManagedRecord(table, id, changes, local) {
   if (local && import.meta.env.DEV) { updateLocalRecord(table, id, changes); return { error: null } }
-  return supabase.from(table).update(changes).eq('id', id)
+  return supabase.from(table).update(changes).eq('id', id).select('id').single()
 }
 
 async function submitLead(data) {
   if (!data.name?.trim() || !data.phone?.trim()) throw new Error('Informe nome e telefone.')
+  const phoneDigits = data.phone.replace(/\D/g, '')
+  if (phoneDigits.length < 10 || phoneDigits.length > 15) throw new Error('Informe um telefone válido com DDD.')
+  if (data.name.trim().length > 200 || (data.message || '').length > 10000) throw new Error('Revise o tamanho dos campos antes de enviar.')
   const lead = { ...data, name: data.name.trim(), status: 'novo', history: [{ date: new Date().toISOString(), status: 'novo', note: data.subject }] }
   if (isDemoMode) {
     createLocalLead(lead)
@@ -47,9 +50,14 @@ export async function submitPropertyInquiry(propertyId, formData, propertyTitle 
 }
 
 export async function logAuditEvent({ userId, userName, userRole, action, targetType, targetId, details }) {
+  if (isDemoMode) {
+    const id = crypto.randomUUID()
+    updateLocalRecord('audit_logs',id,{ user_id:userId,user_name:userName,user_role:userRole,action,target_type:targetType,target_id:targetId ? String(targetId) : null,details:details || {},created_at:new Date().toISOString() })
+    return
+  }
   if (!isSupabaseConfigured) return
   try {
-    await supabase.from('audit_logs').insert({
+    const { error } = await supabase.from('audit_logs').insert({
       user_id: userId,
       user_name: userName,
       user_role: userRole,
@@ -58,40 +66,18 @@ export async function logAuditEvent({ userId, userName, userRole, action, target
       target_id: targetId ? String(targetId) : null,
       details: details || {}
     })
+    if (error) throw error
   } catch (error) {
-    console.warn('Audit log error (ignorable in dev):', error)
+    console.warn('Não foi possível registrar o evento de auditoria:', error)
   }
 }
 
 export async function getAgencySettings() {
   if (!isSupabaseConfigured) {
+    if (!import.meta.env.DEV) throw new Error('Configurações indisponíveis sem conexão com o servidor.')
     try { return JSON.parse(localStorage.getItem('vivabelle_agency_settings') || '{}') } catch { return {} }
   }
-  try {
-    const { data, error } = await supabase.from('agency_settings').select('*').limit(1).single()
-    if (error || !data) {
-      return {
-        require_property_moderation: false,
-        default_commission_rate: 6.0,
-        lead_distribution_rule: 'round_robin',
-        company_name: 'Viva Belle Imobiliária',
-        company_creci: '12345-J',
-        company_phone: '(12) 3632-4000',
-        company_whatsapp: '5512997778899',
-        company_email: 'contato@vivabelle.com.br'
-      }
-    }
-    return data
-  } catch (err) {
-    return {
-      require_property_moderation: false,
-      default_commission_rate: 6.0,
-      lead_distribution_rule: 'round_robin',
-      company_name: 'Viva Belle Imobiliária',
-      company_creci: '12345-J',
-      company_phone: '(12) 3632-4000',
-      company_whatsapp: '5512997778899',
-      company_email: 'contato@vivabelle.com.br'
-    }
-  }
+  const { data, error } = await supabase.from('agency_settings').select('*').limit(1).maybeSingle().abortSignal(AbortSignal.timeout(10000))
+  if (error) throw new Error('Não foi possível carregar as configurações da imobiliária.')
+  return data || {}
 }

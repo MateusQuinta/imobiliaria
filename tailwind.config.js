@@ -21,7 +21,7 @@ export default {
         // ── Destaque: Âmbar / Dourado ────────────────────────────────
         gold: {
           900: '#6B4E10',
-          700: '#A07520',
+          700: '#886018',
           600: '#B5862A',
           500: '#C9952A', // ⭐ Cor de destaque (CTAs, detalhes)
           400: '#D9A840',
@@ -36,7 +36,7 @@ export default {
           100: '#F0EDE8',
           200: '#E0DBD3',
           300: '#C8C2B8',
-          400: '#9B9B8E',
+          400: '#6B6B5E',
           500: '#6B6B5E',
           600: '#4A4A40',
           700: '#3A3A32',
