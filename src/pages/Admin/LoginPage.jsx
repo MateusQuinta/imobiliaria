@@ -153,7 +153,7 @@ export default function LoginPage() {
           </p>
           <Link
             to="/seja-um-corretor"
-            className="btn btn-secondary w-full justify-center text-xs py-2.5 font-semibold text-navy-900 border-warm-300 hover:bg-warm-100"
+            className="btn btn-secondary w-full justify-center text-xs py-2.5 font-semibold"
           >
             Seja um Corretor Parceiro
           </Link>
