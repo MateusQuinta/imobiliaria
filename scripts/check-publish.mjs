@@ -16,6 +16,15 @@ async function request(path,options = {}) {
 if (connected) {
   try {
     check((await request('/auth/v1/health')).ok,'Autenticação responde no provedor')
+    // Public endpoint documented by supabase/auth; no admin token is needed.
+    const authResponse = await request('/auth/v1/settings')
+    check(authResponse.ok,'Configuração pública de autenticação disponível')
+    if (authResponse.ok) {
+      const authSettings = await authResponse.json()
+      check(authSettings.external?.email === true,'Acesso por e-mail habilitado')
+      check(authSettings.disable_signup === false,'Cadastro de profissionais habilitado')
+      check(authSettings.mailer_autoconfirm === false,'Confirmação de e-mail exigida para novas contas')
+    }
     const result = await request('/rest/v1/rpc/public_agency_info',{ method:'POST',headers:{ 'Content-Type':'application/json' },body:'{}' })
     check(result.ok,'Dados públicos da imobiliária disponíveis')
     if (result.ok) {

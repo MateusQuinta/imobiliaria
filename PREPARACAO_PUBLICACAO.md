@@ -56,7 +56,7 @@ Playwright muda status, registra nota, atribui responsável, recarrega e confere
 
 ## Testes e limites
 
-Resultado de 02/12/2026: 7 testes unitários, 19 testes de segurança e 47 testes de navegador passaram. `npm run build` passou. `npm run lint` retorna código 0, ainda com avisos de manutenção. `npm audit` retornou zero vulnerabilidades. A checagem de publicação confirmou Auth, esquema e projeções públicas, mas apontou 10 pendências de domínio/SEO e dados empresariais. Nenhum deploy foi realizado.
+Resultado de 02/12/2026: 7 testes unitários, 19 testes de segurança e 47 testes de navegador passaram. `npm run build` passou. `npm run lint` retorna código 0, ainda com avisos de manutenção. `npm audit` retornou zero vulnerabilidades. A checagem de publicação confirmou Auth, esquema e projeções públicas, mas apontou 11 pendências de confirmação de e-mail, domínio/SEO e dados empresariais. Nenhum deploy foi realizado.
 
 No banco real: um imóvel, quatro contas Auth, três administradores ativos e um perfil pendente criado para a conta Auth anteriormente sem perfil. Não havia contatos antigos a copiar. As sete tabelas têm RLS ativo; CPF/hashes sem leitura pelo frontend; bucket de documentos privado. Duas políticas históricas restantes são somente INSERT nos formulários antigos, sem leitura de registros privados.
 
@@ -74,13 +74,21 @@ Unitários cobrem moeda, comissão, CSV, configuração pública e documentos. T
 
 O Playwright inicia servidores próprios: desenvolvimento sem backend, preview de produção sem backend e desenvolvimento com Supabase simulado por interceptação HTTP. Dados e credenciais desses testes são fictícios. O preview usa a saída exclusiva `dist-e2e/`, para não ser sobrescrito por um build normal. A fixture bloqueia requisições Supabase não interceptadas e escritas externas inesperadas. As verificações axe cobrem páginas públicas, painel e modais; não constituem certificação de acessibilidade. Testes capturam exceções de JavaScript. No Windows, usam Chrome instalado; em outros ambientes, configure `PLAYWRIGHT_CHROME_PATH` ou instale Chromium do Playwright.
 
-`check:publish` é uma verificação de leitura de domínio, Auth, estrutura pública, dados empresariais e arquivos de SEO. Ele ainda falha porque a identidade empresarial e o domínio não foram preenchidos. Um resultado positivo não dispensa testes autenticados e entrega real de e-mail.
+`check:publish` é uma verificação de leitura de domínio, Auth e confirmação de e-mail, estrutura pública, dados empresariais e arquivos de SEO. Ele ainda falha porque a confirmação de e-mail está desativada e a identidade empresarial/domínio não foram preenchidos. Um resultado positivo não dispensa testes autenticados e entrega real de e-mail.
+
+## Configuração de Auth conferida em 02/12/2026
+
+Com autorização específica do usuário, o Site URL passou de `http://localhost:3000` para `http://127.0.0.1:5173`. Foram salvos os quatro retornos exatos: `/cadastro-em-analise` e `/admin/redefinir-senha` em `127.0.0.1:5173` e `localhost:5173`, sem curingas.
+
+O painel mostra Email habilitado, novos cadastros permitidos, confirmação de e-mail desativada e SMTP próprio desativado. A interface suporta tanto cadastro com confirmação quanto sessão imediata; isso não significa que a confirmação esteja configurada no provedor. Para publicação, configurar SMTP real, testar entrega e então exigir confirmação. O [SMTP padrão do Supabase](https://supabase.com/docs/guides/auth/auth-smtp) restringe os destinatários aos membros autorizados da equipe e não é indicado para produção.
+
+O Git local não tem credencial disponível. O conector GitHub identifica `MateusQuinta` com permissão no repositório, mas a criação de árvore pela integração retornou HTTP 403 (“Resource not accessible by integration”). Nenhuma ref remota foi alterada; os commits continuam na pasta principal. É necessário autenticar o Git deste computador ou corrigir as permissões da integração.
 
 ## Etapas externas pendentes
 
 1. Concluir a validação autenticada pelo navegador, principalmente corretor aprovado/suspenso e operações reais de arquivos. A migração e as verificações SQL reais já foram concluídas.
 2. Usar uma conta Auth real do site para verificar login, criação/edição de anúncio de teste, fotos, CRM, visita, comissão, auditoria e saída. Login no painel Supabase via GitHub não equivale ao login do site. Não criar senhas nem enviar documentos pessoais por suposição.
-3. Configurar URLs permitidas do Auth, confirmação de e-mail, recuperação de senha e entrega operacional. Testar envio e recebimento de e-mail reais, não apenas aceitação do pedido pela API.
+3. Configurar SMTP e confirmação de e-mail e validar recuperação de senha/entrega operacional. Os retornos locais já foram autorizados e salvos; o domínio final ainda precisará ser adicionado. Testar envio e recebimento de e-mail reais, não apenas aceitação do pedido pela API.
 4. Receber e salvar nome, telefone/WhatsApp, e-mail, endereço, CRECI, CNPJ e critérios de conservação de dados reais. Revisar páginas legais, conteúdo do anúncio e fotos autorizadas.
 5. Definir domínio HTTPS, `VITE_SITE_URL`, variáveis da Vercel e recuperação de rotas SPA. Fazer build final, rodar `check:publish` e validar no domínio definitivo.
 6. Confirmar backup/restauração disponíveis no plano e fluxo de atendimento de um contato real.
