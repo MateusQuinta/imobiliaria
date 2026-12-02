@@ -28,6 +28,8 @@ Correções posteriores: botão de parceiro legível, botão específico para sa
 
 Ainda pendentes: gravações reais de CRM/visita/comissão, documentos privados, sessões de corretor, recuperação/entrega de e-mail, dados empresariais e domínio. Não tratar consultas administrativas nem testes simulados como cobertura dessas etapas.
 
+Revisão posterior: salvamento e alterações da galeria ficam bloqueados durante o envio de fotos; falha libera o formulário preservando a galeria anterior. Controles das fotos agora aparecem no foco por teclado e no celular. Cinco testes direcionados e build passaram, sem gravar dados no Supabase real. Três testes foram adicionados para resposta de upload atrasada (sucesso/falha) e teclado/celular. A autorização pedida para criar e limpar contato, visita e comissão fictícios ainda aguarda resposta; não presumir consentimento pela continuação automática da meta.
+
 ## Histórico anterior
 
 O material abaixo registra etapas anteriores e inclui dados fictícios e instruções superadas. As instruções atuais acima e `PREPARACAO_PUBLICACAO.md` prevalecem. Não reintroduzir o modelo 3D genérico, fallback de produção nem os contatos demonstrativos.

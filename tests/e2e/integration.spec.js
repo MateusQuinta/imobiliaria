@@ -2,6 +2,45 @@ import AxeBuilder from '@axe-core/playwright'
 import { test, expect } from './fixtures'
 import { mockSupabase, essentials, userId,demoProperty } from './mockSupabase'
 
+for (const failUpload of [false, true]) {
+  test(`edição aguarda envio de foto e preserva galeria após falha=${failUpload}`, async ({ page }) => {
+    await mockSupabase(page, { profile: { role: 'admin', status: 'active' } })
+    let savedProperty
+    await page.route('https://e2e.supabase.co/rest/v1/properties**', async route => {
+      if (route.request().method() === 'PATCH') {
+        savedProperty = route.request().postDataJSON()
+        return route.fulfill({ json: { ...demoProperty, ...savedProperty } })
+      }
+      const single = new URL(route.request().url()).searchParams.has('id')
+      await route.fulfill({ json: single ? demoProperty : [demoProperty] })
+    })
+    let finishUpload
+    const pendingUpload = new Promise(resolve => { finishUpload = resolve })
+    await page.route('https://e2e.supabase.co/storage/v1/object/property-photos/**', async route => {
+      await pendingUpload
+      await route.fulfill({ status: failUpload ? 503 : 200, json: failUpload ? { message: 'Falha de envio no teste' } : { Key: 'property-photos/test.png' } })
+    })
+    try {
+      await page.goto('/admin/properties/99/edit')
+      await essentials(page)
+      await page.getByPlaceholder('Ex: 12245-000').fill('12020060')
+      await page.getByPlaceholder('Ex: 1400').fill('10')
+      await page.locator('input[type=file]').setInputFiles({ name: 'nova-foto.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aM0YAAAAASUVORK5CYII=', 'base64') })
+      await expect(page.getByRole('button', { name: 'Aguarde o envio das fotos...' })).toBeDisabled()
+      await expect(page.getByTitle('Remover foto')).toBeDisabled()
+      await page.getByPlaceholder('Ex: 1.850.000').press('Enter')
+      expect(savedProperty).toBeUndefined()
+      finishUpload()
+      if (failUpload) await expect(page.getByText('Algumas fotos não foram enviadas. Tente novamente.', { exact: true })).toBeVisible()
+      else await expect(page.getByAltText('Foto 2', { exact: true })).toBeVisible()
+      await page.getByRole('button', { name: 'Atualizar Imóvel', exact: true }).click()
+      await expect(page).toHaveURL('/admin/properties')
+      expect(savedProperty.gallery).toHaveLength(failUpload ? 1 : 2)
+      expect(savedProperty.gallery[0]).toBe(demoProperty.gallery[0])
+    } finally { finishUpload() }
+  })
+}
+
 for (const operation of ['pausa', 'exclusao']) {
   for (const denied of [false, true]) {
     test(`auditoria de ${operation} registra somente gravação confirmada: recusada=${denied}`, async ({ page }) => {

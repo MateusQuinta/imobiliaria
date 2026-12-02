@@ -8,6 +8,26 @@ async function login(page) {
   await expect(page).toHaveURL(/admin\/dashboard/)
 }
 
+test('controles da foto ficam visíveis com foco e no celular', async ({ page }) => {
+  await login(page)
+  await page.goto('/admin/properties/new')
+  await page.locator('input[type=file]').setInputFiles({ name: 'foto.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aM0YAAAAASUVORK5CYII=', 'base64') })
+  const remove = page.getByTitle('Remover foto')
+  await expect(remove).toBeEnabled()
+  await page.mouse.move(0, 0)
+  await remove.focus()
+  await expect(remove).toBeFocused()
+  await expect(remove.locator('..')).toHaveCSS('opacity', '1')
+  await expect(remove).toBeInViewport()
+  expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()).violations).toEqual([])
+  await page.getByLabel('Tour virtual deste imóvel').focus()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(remove.locator('..')).toHaveCSS('opacity', '1')
+  await remove.focus()
+  await remove.press('Enter')
+  await expect(page.getByAltText('Foto 1', { exact: true })).toHaveCount(0)
+})
+
 test('lançamentos de comissão preservam centavos, edição, exportação e foco',async ({ page }) => {
   await login(page)
   await page.goto('/admin/commissions')

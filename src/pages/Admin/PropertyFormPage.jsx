@@ -116,6 +116,7 @@ export default function PropertyFormPage() {
   const [images, setImages] = useState([])
   const [existingProperty, setExistingProperty] = useState(null)
   const [loading, setLoading] = useState(false)
+  const [uploadingImages, setUploadingImages] = useState(false)
   const [moderationRequired, setModerationRequired] = useState(false)
   const [initializing, setInitializing] = useState(isEdit)
 
@@ -194,6 +195,7 @@ export default function PropertyFormPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+    if (loading || uploadingImages) return
 
     if (images.length === 0) {
       toast.error('Adicione ao menos 1 foto principal para o imóvel.')
@@ -654,6 +656,8 @@ export default function PropertyFormPage() {
             propertyId={id || 'new'}
             existingImages={images}
             onImagesChange={setImages}
+            onUploadingChange={setUploadingImages}
+            disabled={loading}
           />
 
           <div className="pt-4 border-t border-warm-100">
@@ -726,17 +730,18 @@ export default function PropertyFormPage() {
           <button
             type="button"
             onClick={() => navigate('/admin/properties')}
+            disabled={loading || uploadingImages}
             className="btn btn-secondary text-xs py-3 px-6"
           >
             Cancelar
           </button>
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || uploadingImages}
             className="btn btn-primary gap-2 text-xs py-3.5 px-8 font-semibold shadow-lg"
           >
             <Save size={16} />
-            {loading ? 'Salvando Anúncio...' : (isEdit ? 'Atualizar Imóvel' : formData.status === 'rascunho' ? 'Salvar rascunho' : formData.status === 'ativo' ? 'Publicar Imóvel' : 'Salvar imóvel')}
+            {uploadingImages ? 'Aguarde o envio das fotos...' : loading ? 'Salvando Anúncio...' : (isEdit ? 'Atualizar Imóvel' : formData.status === 'rascunho' ? 'Salvar rascunho' : formData.status === 'ativo' ? 'Publicar Imóvel' : 'Salvar imóvel')}
           </button>
         </div>
       </form>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useDropzone } from 'react-dropzone'
 import { supabase, isDemoMode } from '../../lib/supabase'
 import { Upload, X, ArrowLeft, ArrowRight } from 'lucide-react'
@@ -9,14 +9,16 @@ const BUCKET = 'property-photos'
 const MAX_SIZE_MB = 10
 const MAX_IMAGES = 20
 
-export default function ImageUploader({ propertyId, onImagesChange, existingImages = [] }) {
+export default function ImageUploader({ propertyId, onImagesChange, onUploadingChange, disabled = false, existingImages = [] }) {
   const { user } = useAuth()
   const [uploading, setUploading] = useState(false)
+  const uploadInProgress = useRef(false)
   const [images, setImages] = useState(existingImages)
   useEffect(() => { setImages(existingImages) }, [existingImages])
 
   const onDrop = useCallback(
     async (acceptedFiles, fileRejections) => {
+      if (disabled || uploadInProgress.current) return
       if (fileRejections?.length > 0) {
         toast.error(`Alguns arquivos foram recusados. Limite máximo de ${MAX_IMAGES} fotos e até ${MAX_SIZE_MB}MB cada.`)
       }
@@ -27,56 +29,63 @@ export default function ImageUploader({ propertyId, onImagesChange, existingImag
         return
       }
 
+      uploadInProgress.current = true
       setUploading(true)
+      onUploadingChange?.(true)
 
-      const folder = propertyId || `new-${crypto.randomUUID()}`
+      try {
+        const folder = propertyId || `new-${crypto.randomUUID()}`
 
-      const results = await Promise.allSettled(
-        acceptedFiles.map(async (file) => {
-          if (isDemoMode) {
-            return new Promise((resolve, reject) => {
-              const reader = new FileReader()
-              reader.onload = () => resolve(reader.result)
-              reader.onerror = reject
-              reader.readAsDataURL(file)
-            })
-          }
-          const fileExt = (file.name.split('.').pop() || 'jpg').toLowerCase()
-          if (!user?.id) throw new Error('Entre novamente para enviar fotos.')
-          const filePath = `properties/${user.id}/${folder}/${crypto.randomUUID()}.${fileExt}`
+        const results = await Promise.allSettled(
+          acceptedFiles.map(async (file) => {
+            if (isDemoMode) {
+              return new Promise((resolve, reject) => {
+                const reader = new FileReader()
+                reader.onload = () => resolve(reader.result)
+                reader.onerror = reject
+                reader.readAsDataURL(file)
+              })
+            }
+            const fileExt = (file.name.split('.').pop() || 'jpg').toLowerCase()
+            if (!user?.id) throw new Error('Entre novamente para enviar fotos.')
+            const filePath = `properties/${user.id}/${folder}/${crypto.randomUUID()}.${fileExt}`
 
-          const { error: uploadError } = await supabase.storage
-            .from(BUCKET)
-            .upload(filePath, file, {
-              contentType: file.type,
-              cacheControl: '3600',
-              upsert: false,
-            })
+            const { error: uploadError } = await supabase.storage
+              .from(BUCKET)
+              .upload(filePath, file, {
+                contentType: file.type,
+                cacheControl: '3600',
+                upsert: false,
+              })
 
-          if (uploadError) {
-            throw uploadError
-          }
+            if (uploadError) {
+              throw uploadError
+            }
 
-          const { data } = supabase.storage.from(BUCKET).getPublicUrl(filePath)
-          return data.publicUrl
-        })
-      )
+            const { data } = supabase.storage.from(BUCKET).getPublicUrl(filePath)
+            return data.publicUrl
+          })
+        )
 
-      const uploadedUrls = results
-        .filter((r) => r.status === 'fulfilled')
-        .map((r) => r.value)
-      if (results.some(result => result.status === 'rejected')) toast.error('Algumas fotos não foram enviadas. Tente novamente.')
+        const uploadedUrls = results
+          .filter((r) => r.status === 'fulfilled')
+          .map((r) => r.value)
+        if (results.some(result => result.status === 'rejected')) toast.error('Algumas fotos não foram enviadas. Tente novamente.')
 
-      if (uploadedUrls.length > 0) {
-        const newImages = [...images, ...uploadedUrls]
-        setImages(newImages)
-        onImagesChange(newImages)
-        toast.success(`${uploadedUrls.length} foto(s) adicionada(s)!`)
+        if (uploadedUrls.length > 0) {
+          const newImages = [...images, ...uploadedUrls]
+          setImages(newImages)
+          onImagesChange(newImages)
+          toast.success(`${uploadedUrls.length} foto(s) adicionada(s)!`)
+        }
+
+      } finally {
+        uploadInProgress.current = false
+        setUploading(false)
+        onUploadingChange?.(false)
       }
-
-      setUploading(false)
     },
-    [propertyId, images, onImagesChange, user?.id]
+    [propertyId, images, onImagesChange, onUploadingChange, disabled, user?.id]
   )
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
@@ -88,10 +97,11 @@ export default function ImageUploader({ propertyId, onImagesChange, existingImag
     },
     maxFiles: MAX_IMAGES,
     maxSize: MAX_SIZE_MB * 1024 * 1024,
-    disabled: uploading,
+    disabled: uploading || disabled,
   })
 
   const removeImage = (index) => {
+    if (disabled || uploadInProgress.current) return
     const newImages = images.filter((_, i) => i !== index)
     setImages(newImages)
     onImagesChange(newImages)
@@ -99,6 +109,7 @@ export default function ImageUploader({ propertyId, onImagesChange, existingImag
 
   // Ordenação das fotos
   const moveImage = (index, direction) => {
+    if (disabled || uploadInProgress.current) return
     const targetIndex = index + direction
     if (targetIndex < 0 || targetIndex >= images.length) return
     const newImages = [...images]
@@ -121,7 +132,7 @@ export default function ImageUploader({ propertyId, onImagesChange, existingImag
         <div className="w-12 h-12 bg-white rounded-xl shadow-sm border border-warm-200 flex items-center justify-center mx-auto mb-3 text-gold-500">
           <Upload size={24} />
         </div>
-        <p className="font-semibold text-sm text-navy-900">
+        <p role="status" className="font-semibold text-sm text-navy-900">
           {uploading ? 'Enviando imagens...' : 'Clique ou arraste as fotos aqui'}
         </p>
         <p className="text-xs text-warm-500 mt-1">
@@ -148,14 +159,15 @@ export default function ImageUploader({ propertyId, onImagesChange, existingImag
               >
                 <img src={img} alt={`Foto ${idx + 1}`} className="w-full h-full object-cover" />
                 {idx === 0 && (
-                  <span className="absolute top-1 left-1 bg-gold-500 text-white text-[9px] font-bold px-1.5 py-0.5 rounded shadow">
+                  <span className="absolute top-1 left-1 bg-gold-500 text-navy-950 text-[9px] font-bold px-1.5 py-0.5 rounded shadow">
                     Capa
                   </span>
                 )}
-                <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition flex items-center justify-center gap-1.5 p-1">
+                <div className="absolute inset-0 bg-black/50 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition flex items-center justify-center gap-1.5 p-1">
                   {idx > 0 && (
                     <button
                       type="button"
+                      disabled={uploading || disabled}
                       onClick={() => moveImage(idx, -1)}
                       className="p-1 bg-white/80 hover:bg-white text-navy-900 rounded shadow text-xs"
                       title="Mover para esquerda"
@@ -166,6 +178,7 @@ export default function ImageUploader({ propertyId, onImagesChange, existingImag
                   {idx < images.length - 1 && (
                     <button
                       type="button"
+                      disabled={uploading || disabled}
                       onClick={() => moveImage(idx, 1)}
                       className="p-1 bg-white/80 hover:bg-white text-navy-900 rounded shadow text-xs"
                       title="Mover para direita"
@@ -175,6 +188,7 @@ export default function ImageUploader({ propertyId, onImagesChange, existingImag
                   )}
                   <button
                     type="button"
+                    disabled={uploading || disabled}
                     onClick={() => removeImage(idx)}
                     className="p-1 bg-red-600 text-white hover:bg-red-700 rounded shadow text-xs"
                     title="Remover foto"

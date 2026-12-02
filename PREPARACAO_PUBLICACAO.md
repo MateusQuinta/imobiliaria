@@ -96,6 +96,12 @@ O teste revelou ausência de eventos de pausa/exclusão no histórico: a interfa
 
 O botão “Seja um Corretor Parceiro” teve o contraste corrigido; texto branco foi conferido nos estados normal, hover e foco. A verificação de acessibilidade da página de login e o build passaram.
 
+## Envio de fotos e navegação por teclado
+
+O formulário não permite salvar enquanto há envio de fotos ou outra gravação em andamento. Remoção, reordenação e novos envios também ficam bloqueados durante a operação, para evitar sobrescrever a galeria com uma lista desatualizada. Após falha de envio, as fotos anteriores permanecem e o formulário volta a permitir gravação. Os controles da galeria ficam visíveis ao receber foco e permanecem visíveis no celular; o marcador de capa teve o contraste ajustado.
+
+Cinco testes direcionados passaram nesta revisão: teclado/celular com foto, ciclo local de cadastro/edição/pausa/exclusão, acessibilidade do formulário e dois casos de envio remoto simulado, com resposta atrasada de sucesso ou falha. O teste confere que Enter não grava durante o envio e que o anúncio salvo inclui a galeria correspondente ao resultado. Build aprovado. Não houve novos uploads ou registros no Supabase real nesta etapa. Esses três casos novos ampliam a suíte; a execução completa anterior e as execuções direcionadas estão distinguidas neste documento.
+
 ## Etapas externas pendentes
 
 1. Concluir a validação autenticada pelo navegador, principalmente corretor aprovado/suspenso e operações reais de arquivos. A migração e as verificações SQL reais já foram concluídas.
