@@ -1,4 +1,5 @@
 import { PROPERTIES } from '../data'
+import { safeHttpsUrl } from './agency.js'
 
 const STORAGE_KEY = 'vivabelle_custom_properties'
 const DELETED_KEY = 'vivabelle_deleted_properties'
@@ -42,8 +43,8 @@ export function normalizeProperty(p) {
     moderation_status: p.moderation_status || 'publicado',
     featured: Boolean(p.featured),
     description: p.description || '',
-    video_url: p.video_url || p.videoUrl || '',
-    tour_url: p.tour_url || '',
+    video_url: safeHttpsUrl(p.video_url || p.videoUrl || ''),
+    tour_url: safeHttpsUrl(p.tour_url || p.tourUrl || ''),
     image: p.image || (gallery[0] || '/property-placeholder.svg'),
     gallery: gallery,
     tags: Array.isArray(p.tags || p.amenities) ? (p.tags || p.amenities) : [],

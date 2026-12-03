@@ -59,6 +59,7 @@ before(async () => {
   await db.query("insert into public.contact_forms(name,email,phone,subject,message) values('Contato histórico','old@example.test','11999990000','Teste','Preservar registro')")
   migration = await sqlFile('supabase/migrations/20261201_existing_project_crm.sql')
   await db.exec(migration)
+  await db.exec(await sqlFile('supabase/migrations/20261203_property_identity_guard.sql'))
   await db.query("update public.admin_users set status='suspended' where id=$1",[ids.suspended])
   await insertProperty('Anúncio público',ids.a)
   await insertProperty('Rascunho privado',ids.b,'rascunho')
@@ -77,6 +78,7 @@ test('frontend autenticado não consegue ler ou alterar hashes e CPF legados',as
 test('migração roda novamente sem perder anúncios, contas ou contatos históricos', async () => {
   await owner()
   await db.exec(migration)
+  await db.exec(await sqlFile('supabase/migrations/20261203_property_identity_guard.sql'))
   assert.equal(await count('select count(*) from public.properties'),2)
   assert.equal(await count('select count(*) from public.contact_forms'),1)
   assert.equal(await count('select count(*) from public.admin_users'),5)
@@ -267,4 +269,15 @@ test('aprovação exige CRECI e ambos os anexos privados vinculados ao titular',
   await as('authenticated',ids.admin)
   await db.query("update public.admin_users set status='active' where id=$1",[ids.pending])
   assert.equal((await db.query('select status from public.admin_users where id=$1',[ids.pending])).rows[0].status,'active')
+})
+
+test('corretor não falsifica a identidade profissional exibida no anúncio',async()=>{
+  await owner()
+  await db.query("update public.admin_users set name='Corretor responsável',creci='QA-IDENTIDADE',creci_uf='SP' where id=$1",[ids.a])
+  await as('authenticated',ids.a)
+  const property=await insertProperty('Identidade protegida',ids.a,'rascunho')
+  assert.equal(property.broker_name,'Corretor responsável')
+  assert.equal(property.broker_creci,'QA-IDENTIDADE-SP')
+  const forged=(await db.query("update public.properties set broker_name='Outra pessoa',broker_creci='REGISTRO-FORJADO' where id=$1 returning broker_name,broker_creci",[property.id])).rows[0]
+  assert.deepEqual(forged,{broker_name:'Corretor responsável',broker_creci:'QA-IDENTIDADE-SP'})
 })

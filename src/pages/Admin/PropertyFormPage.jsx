@@ -3,6 +3,7 @@ import { useNavigate, useParams,useSearchParams } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../hooks/useAuth'
 import { getAgencySettings, logAuditEvent } from '../../lib/api'
+import { safeHttpsUrl } from '../../lib/agency'
 import { saveStoredProperty, getStoredPropertyById } from '../../lib/propertiesStorage'
 import ImageUploader from '../../components/Admin/ImageUploader'
 import { getOwnerWorkflow,ownerIntakeEnabled } from '../../lib/ownerIntakeApi'
@@ -221,6 +222,11 @@ export default function PropertyFormPage() {
     setLoading(true)
 
     try {
+      const videoUrl = safeHttpsUrl(formData.videoUrl)
+      const tourUrl = safeHttpsUrl(formData.tourUrl)
+      if ((formData.videoUrl.trim() && !videoUrl) || (formData.tourUrl.trim() && !tourUrl)) {
+        throw new Error('Use links HTTPS sem usuário ou senha para vídeo e tour.')
+      }
       if(ownerSource) {
         const workflow=await getOwnerWorkflow({id:ownerSource})
         if(!workflow.request?.advertising_authorized || !workflow.request?.photos_authorized)throw new Error('Confira as autorizações de anúncio e fotos antes de preparar o anúncio.')
@@ -268,8 +274,8 @@ export default function PropertyFormPage() {
         ...(ownerSource ? {owner_lead_id:ownerSource} : {}),
         featured: formData.featured,
         description: formData.description,
-        video_url: formData.videoUrl,
-        tour_url: formData.tourUrl,
+        video_url: videoUrl,
+        tour_url: tourUrl,
         image: images[0],
         gallery: images,
         tags: formData.amenities,

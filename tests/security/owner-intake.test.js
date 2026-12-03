@@ -36,6 +36,7 @@ before(async () => {
     await db.query("insert into public.admin_users(id,email,password_hash,name,role,status) values($1,$2,'fixture',$3,$4,$5)",[id,name+'@example.test',name,name==='admin'?'admin':'corretor',['pending','suspended'].includes(name)?'pending':'active'])
   }
   await db.exec(await sql('supabase/migrations/20261201_existing_project_crm.sql'))
+  await db.exec(await sql('supabase/migrations/20261203_property_identity_guard.sql'))
   await db.query("update public.admin_users set status='suspended' where id=$1",[ids.suspended])
   await db.query("insert into public.leads(name,phone,message) values('Contato anterior','11900000000','Preservar histórico')")
   migration=await sql('supabase/migrations/20261202_owner_intake.sql')

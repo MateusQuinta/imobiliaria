@@ -2,8 +2,14 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { moneyToInput, formatMoneyInput, parseMoneyInput,commissionAmount } from '../../src/lib/money.js'
 import { csvContent } from '../../src/lib/csv.js'
-import { normalizeAgency, whatsappLink, emailLink } from '../../src/lib/agency.js'
+import { normalizeAgency, whatsappLink, emailLink, safeHttpsUrl } from '../../src/lib/agency.js'
 import { validateBrokerDocument, isPrivateDocumentPath } from '../../src/lib/documentValidation.js'
+
+test('links externos recusam protocolos ativos, HTTP e credenciais sem alterar HTTPS legítimo',()=>{
+  for(const input of ['javascript:alert(1)','data:text/html,unsafe','http://example.test/video','//example.test/tour','https://user:password@example.test/tour',null,{}]) assert.equal(safeHttpsUrl(input),'')
+  assert.equal(safeHttpsUrl(' https://example.test/tour?id=1#sala '),'https://example.test/tour?id=1#sala')
+  assert.equal(normalizeAgency({instagram_url:'https://user:password@example.test/'}).instagram_url,'')
+})
 
 test('editar valores vindos do banco preserva os centavos e a ordem de grandeza', () => {
   for (const amount of [1000.5, 1850000.99, 0.01, 1050.9, 0, 10000000]) {
