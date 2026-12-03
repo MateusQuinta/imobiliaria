@@ -4,6 +4,8 @@ Atualização em 03/12/2026. **Ainda não pronto para receber clientes.** O Supa
 
 Homologação separada agora criada pelo usuário e inicializada: `gbdhtzofzycpfqbaokdy`, sem dados de produção. Base e migrações aplicadas com sucesso, 11 tabelas com RLS e documentos privados conferidos; captação começa desativada. Site local separado em 5175, com proteção contra URL operacional e retornos exatos de Auth. São 34 testes de segurança isolados aprovados após incluir dois da base nova. Ainda faltam contas/papéis e o fluxo completo real nessa homologação. A nova migração continua fora da produção. Veja `supabase/staging/README.md`; os relatos anteriores de inexistência de homologação são históricos.
 
+Verificação posterior da API real de homologação, sem sessão: as sete tabelas privadas recusaram leitura com HTTP 401/42501; disponibilidade e catálogo públicos responderam 200, com fluxo desativado e catálogo vazio. Nove verificações de leitura aprovadas, sem criar registros ou conceder acesso. O teste autenticado continua pendente de autorização para a conta/papéis de homologação.
+
 ## Dados confirmados e decisão sobre a publicação
 
 O usuário informou registro CRECI de pessoa física de São Paulo, ausência de CNPJ e de sede física e confirmou o WhatsApp da responsável. Nome de divulgação, CRECI informado, telefone, WhatsApp e e-mail comercial foram atualizados somente em `agency_settings`, pelo painel autenticado do Supabase. Consulta da RPC pública confirmou os cinco campos, mantendo CNPJ e endereço ausentes. A página `/contato` conectada mostrou os links corretos de telefone, WhatsApp e e-mail e o registro de pessoa física. Nenhum identificador fiscal pessoal foi copiado para o site, arquivos, logs de projeto ou Git.

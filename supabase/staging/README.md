@@ -23,3 +23,9 @@ Configuração local ignorada pelo Git: `.env.homologacao.local`, somente com UR
 O navegador real abriu `/vender` em 5175 e mostrou indisponibilidade, sem formulário ou confirmação falsa, enquanto o serviço está desativado. Auth Site URL foi salvo como `http://127.0.0.1:5175`, com somente os dois retornos exatos `/cadastro-em-analise` e `/admin/redefinir-senha`. Nenhuma configuração do projeto operacional foi alterada.
 
 Próximas etapas: contas de teste e autorização para seus papéis, responsável/prazo/cota, ativação somente na homologação e fluxo completo com sessão real. Nenhuma concessão administrativa nesse projeto novo foi feita. A configuração inicial não equivale a validar Auth, e-mail, concorrência ou o fluxo completo por navegador.
+
+## API anônima real — 03/12/2026
+
+Cliente separado do SDK, com somente a chave publicável da homologação e sem sessão/cookies, recebeu HTTP 401 e código 42501 ao consultar cada uma das sete tabelas privadas: leads, owner_requests, owner_notices, admin_users, visits, commissions e audit_logs. A RPC pública de disponibilidade retornou HTTP 200, versão 1, enabled=false e ready=false. O catálogo público respondeu HTTP 200 com lista vazia. Todas as nove verificações passaram e foram somente de leitura, sem criar contas, leads ou anúncios.
+
+Essa rodada comprova as recusas anônimas nesses endpoints reais, sem substituir testes de uma sessão autenticada, diferenciação entre corretores ou documentos existentes no Storage. A autorização para a conta/papéis de teste continua pendente.
