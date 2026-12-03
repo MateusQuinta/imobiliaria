@@ -188,10 +188,10 @@ export default function ApprovalsPage() {
           </div>
           <div>
             <h3 className="font-semibold text-navy-900 text-sm">
-              Procedimento Obrigatório de Verificação Cadastral (CRECI-SP)
+              Conferência manual do registro profissional
             </h3>
             <p className="text-xs text-navy-700 leading-relaxed max-w-2xl mt-0.5">
-              Por determinação legal e conformidade da Viva Belle Imobiliária, confira sempre a situação da inscrição do profissional no portal oficial do CRECI antes de deferir o acesso.
+              As fotos não autenticam o CRECI automaticamente. Confira a identidade, os dados e a situação da inscrição no portal oficial do Conselho antes de aprovar o acesso.
             </p>
           </div>
         </div>

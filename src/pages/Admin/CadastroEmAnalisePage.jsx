@@ -63,7 +63,7 @@ export default function CadastroEmAnalisePage() {
             </div>)}
           </div>
           <p className="text-xs text-warm-600 mt-4">JPG, PNG, WebP ou PDF, até 5 MB por arquivo. O acesso é privado; links de visualização expiram em até um minuto.</p>
-          <p className="text-sm text-warm-600 mt-6">O acesso ao painel será liberado quando o cadastro for aprovado. Nenhum prazo automático de aprovação é prometido.</p>
+          <p className="text-sm text-warm-600 mt-6">Enviar os documentos não aprova o cadastro automaticamente. A administração precisa conferir os dados e a situação do registro no CRECI antes de liberar o acesso. Nenhum prazo automático de aprovação é prometido.</p>
           <button type="button" onClick={refresh} disabled={checking || Boolean(uploading)} className="btn btn-primary mt-6"><RefreshCw size={16} />{checking ? 'Verificando...' : 'Atualizar situação'}</button>
         </>}
         {user && <button type="button" onClick={exit} className="mt-6 flex gap-2 items-center text-sm text-warm-600"><LogOut size={16} />Sair da conta</button>}
