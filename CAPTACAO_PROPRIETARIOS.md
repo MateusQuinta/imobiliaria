@@ -29,7 +29,7 @@ As linhas acima registram o código anterior à implementação, no commit de pa
 
 ## P0 — ambiente e limites
 
-O usuário informou não ter projeto separado de homologação nem destinatário de e-mail autorizado e pediu testes isolados com pendências explícitas. Não há Docker ou Supabase CLI disponível nesta máquina nas verificações iniciais. Usar o PostgreSQL isolado já instalado para testar migração/permissões e Playwright com interceptações para contratos HTTP e navegação. Isso não é um Supabase de homologação com Auth, Storage e SMTP reais.
+No início da revisão, o usuário informou não ter projeto separado de homologação nem destinatário autorizado e pediu testes isolados. Em 03/12/2026 autorizou o e-mail comercial configurado para testes de cadastro e recuperação; ainda não houve envio/entrega real. Não há homologação separada informada nem Docker/Supabase CLI nas verificações iniciais. PostgreSQL isolado e Playwright com interceptações não são um Supabase de homologação com Auth, Storage e SMTP reais.
 
 A rodada anterior validou no serviço real o contato genérico (com sessão e anônimo), CRM, visita, comissão fictícia, foto de anúncio, saída e bloqueio após sair. Todos os registros fictícios autorizados foram removidos. Essa rodada não comprova o fluxo novo de proprietários.
 
@@ -74,14 +74,14 @@ O aviso e o lembrete são registros internos. O painel mostra o vencimento ao ab
 | Regressão após revisão final | Mais **3 casos direcionados passaram**: reenvio e armazenamento, atendimento local e configurações. A revisão final acrescentou teste unitário de sessão bloqueada e retenção das evidências de autorização no teste de segurança; as suítes respectivas passaram novamente. |
 | `npm run build` | Aprovado, com o fluxo remoto desativado por padrão. |
 | `npm run lint` | Código 0, com 74 avisos de manutenção; a revisão de perfil removeu sete avisos anteriores. Nenhum aviso nos novos módulos do fluxo. |
-| `npm run check:publish` | **Bloqueado por 11 pendências reais** de domínio/SEO, confirmação de e-mail e dados empresariais. Consulta somente de leitura, sem alterar o provedor. Com o novo fluxo habilitado, também exige a disponibilidade operacional da RPC. |
+| `npm run check:publish` | Após salvar os dados informados em 03/12/2026, passou de 11 para **7 pendências técnicas**. CNPJ/sede ainda refletem o modelo anterior e exigem revisão do enquadramento, conforme `PREPARACAO_PUBLICACAO.md`. Domínio/SEO, confirmação de e-mail e conservação de dados continuam pendentes. Consulta somente de leitura. Com o novo fluxo habilitado, também exige disponibilidade operacional da RPC. |
 | Navegador manual | Demonstração isolada na porta 5174: solicitação fictícia → CRM com responsável/prazo/aviso → revisão de rascunho → primeiro atendimento → lembrete cancelado. Identidade visual preservada. Nenhuma mensagem enviada e nenhuma gravação no Supabase real. |
 
 Na regressão direcionada, a primeira tentativa de redirecionar o log para dentro de `test-results/` impediu a limpeza da própria pasta no Windows. A execução foi encerrada sem resultado de teste; o log foi movido para fora dessa pasta e os três testes concluíram com código 0. Não contabilizar a tentativa interrompida como aprovação ou falha funcional.
 
 ## Ativação futura: passos concretos, sem executar em produção
 
-1. Disponibilizar projeto Supabase separado e contas de teste: administrador, corretor responsável, outro corretor, pendente e suspenso. Preparar destinatário autorizado para e-mail. Não usar contas de clientes.
+1. Disponibilizar projeto Supabase separado e contas de teste: administrador, corretor responsável, outro corretor, pendente e suspenso. Para cadastro/recuperação, o e-mail comercial configurado já foi autorizado como destinatário de teste; preparar o provedor antes de enviar. Não usar contas de clientes nem ampliar esse escopo para outras mensagens.
 2. Reproduzir o esquema revisado do projeto existente em homologação e aplicar `20261202_owner_intake.sql` **somente ali**, após revisão. Os scripts históricos não são uma configuração final segura.
 3. Apontar uma configuração local/preview exclusivo para esse projeto, com chave publicável e `VITE_OWNER_INTAKE_ENABLED=true`. Manter o site principal e a produção com a opção desativada.
 4. Na administração de homologação, selecionar responsável ativo ou rodízio disponível, prazo/cota e habilitar a captação. A RPC pública `owner_intake_status()` deve retornar versão 1, `enabled=true`, `ready=true`.

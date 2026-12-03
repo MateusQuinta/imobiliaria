@@ -1,5 +1,13 @@
 # Prompt de Continuidade — Viva Belle Imobiliária
 
+## Atualização de dados — 03/12/2026
+
+O usuário voltou e informou dados reais. Registro profissional é de pessoa física/SP, sem CNPJ nem sede física. Marca, registro informado, telefone, WhatsApp confirmado da responsável e e-mail comercial foram salvos no Supabase real, somente em `agency_settings`; RPC pública e página de contato confirmaram os valores. Não copiar identificador fiscal pessoal para arquivos, logs, site ou Git. O e-mail comercial foi autorizado para testes de cadastro/recuperação, mas nenhum e-mail foi enviado nesta rodada; preparar o fluxo e o provedor antes de testar. Não criar/promover contas ou alterar senhas por suposição.
+
+Decisão expressa mais recente: **manter VivaBelle somente na prévia e consultar o CRECISP antes de publicar e comprar domínio**. A responsável profissional foi identificada pelo usuário no chat. O manual oficial restringe uso de nome fantasia por autônomos; não presumir que a marca já esteja regularizada. Não trocar a identidade visual nem comprar domínio automaticamente. Recomendação de custo inicial: `.com.br` no Registro.br, R$ 40/ano na consulta oficial; disponibilidade não confirmada. Hospedagem é custo/decisão separada; Vercel Hobby não permite operação comercial.
+
+`check:publish` passou de 11 para 7 pendências após os dados reais. CNPJ/sede ainda são pressupostos do verificador antigo e precisam ser revistos conforme o enquadramento confirmado, sem preencher valores fictícios nem declarar adequação legal automática. Veja os detalhes e fontes no início de `PREPARACAO_PUBLICACAO.md`. Nenhuma migração nova, deploy, registro de domínio ou mensagem externa foi executado nesta etapa. As referências anteriores à ausência de todos os dados e de destinatário autorizado são históricas.
+
 ## Atualização prioritária — captação implementada, aguardando homologação
 
 O usuário está dormindo e pediu trabalho autônomo, sem perguntas; decidir rotinas e avançar em outras partes quando houver dependências. Isso não autoriza novas migrações de produção, mensagens a clientes ou deploy, expressamente restritos no pedido atual.

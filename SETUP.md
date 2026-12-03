@@ -78,6 +78,8 @@ Em um projeto separado, preparar o esquema existente revisado, aplicar a propost
 
 Este guia não autoriza deploy. O build gera robots/sitemap com o domínio configurado e não usa domínio fictício como substituição. Google Analytics é opcional via `VITE_GA_MEASUREMENT_ID` e só carrega após consentimento de estatísticas.
 
+O plano [Vercel Hobby](https://vercel.com/docs/plans/hobby) é restrito a uso pessoal não comercial; validar plano ou alternativa adequada à operação antes de contratar/publicar. O usuário escolheu aguardar consulta ao CRECISP sobre a marca e o enquadramento como pessoa física antes de comprar domínio e publicar. Não preencher CNPJ ou endereço fictícios para satisfazer a versão atual do verificador.
+
 ## Operação e diagnóstico
 
 - Erro de conexão não libera demonstração em um site configurado: verifique URL/chave publicável, estado do projeto Supabase e políticas de acesso.

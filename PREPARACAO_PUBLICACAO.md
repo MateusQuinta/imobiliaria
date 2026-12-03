@@ -1,6 +1,20 @@
 # Preparação para publicação
 
-Estado em 02/12/2026. **Ainda não pronto para receber clientes.** O Supabase existente foi recuperado, e a migração CRM foi aplicada com autorização do usuário. Não foi realizado deploy. Os dados empresariais reais e o domínio ainda não foram informados.
+Atualização em 03/12/2026. **Ainda não pronto para receber clientes.** O Supabase existente foi recuperado, e a migração CRM foi aplicada com autorização do usuário. Marca, registro profissional e contatos foram informados e salvos; domínio, enquadramento da divulgação e validações operacionais continuam pendentes. Não foi realizado deploy.
+
+## Dados confirmados e decisão sobre a publicação
+
+O usuário informou registro CRECI de pessoa física de São Paulo, ausência de CNPJ e de sede física e confirmou o WhatsApp da responsável. Nome de divulgação, CRECI informado, telefone, WhatsApp e e-mail comercial foram atualizados somente em `agency_settings`, pelo painel autenticado do Supabase. Consulta da RPC pública confirmou os cinco campos, mantendo CNPJ e endereço ausentes. A página `/contato` conectada mostrou os links corretos de telefone, WhatsApp e e-mail e o registro de pessoa física. Nenhum identificador fiscal pessoal foi copiado para o site, arquivos, logs de projeto ou Git.
+
+O e-mail comercial configurado foi autorizado pelo usuário como destinatário dos testes de cadastro e recuperação. **Ainda não houve envio ou entrega real nessa rodada.** Essa autorização não é aprovação de SMTP, criação de contas, alteração de senha ou promoção de usuários. O provedor e o fluxo de teste ainda precisam ser preparados.
+
+O usuário escolheu **manter VivaBelle na prévia e consultar o CRECISP antes da publicação e compra do domínio**. O [Manual de Divulgação do CRECISP](https://www.crecisp.gov.br/Media/Requerimentos/MANUAL%20DE%20DIVULGA%C3%87%C3%83O-REV00-20230721041255.pdf) diferencia divulgação do nome profissional e uso de nome fantasia por autônomos/empresários. Não presumir regularização da marca nem situação ativa do registro apenas por terem sido informados. Preservar a identidade visual na prévia enquanto o enquadramento é confirmado.
+
+O verificador atual passou de 11 para **7 pendências técnicas** após salvar os dados. Duas ainda refletem o modelo anterior de empresa com CNPJ/sede; devem ser revistas conforme o enquadramento profissional confirmado, sem inventar dados nem interpretar a contagem como obrigação legal universal para pessoa física. Domínio/SEO, confirmação de e-mail e conservação de dados também continuam pendentes. Testes isolados anteriores seguem válidos; não foram repetidos porque não houve alteração de código nesta rodada.
+
+Para custo inicial do domínio, a recomendação é considerar `.com.br` diretamente no [Registro.br](https://registro.br/dominio/), cuja página consultada em 03/12/2026 informa R$ 40 por ano. Não houve consulta conclusiva de disponibilidade, reserva, registro ou pagamento. A escolha do nome fica para depois da consulta ao Conselho. O preço do domínio não inclui hospedagem, banco ou serviço de e-mail.
+
+A hospedagem prevista também exige decisão de plano: [Vercel Hobby](https://vercel.com/docs/plans/hobby) restringe uso a projetos pessoais não comerciais. Não publicar a operação comercial nesse plano nem assumir custo total zero. Avaliar alternativa/plano e limites com a titular antes de contratar.
 
 ## Captação de proprietários — implementação local concluída
 
@@ -8,7 +22,7 @@ A revisão seguinte partiu de `master` em `85fe1f2`, posterior à referência `3
 
 O fluxo novo grava cidade/bairro/tipo/objetivo, identifica proprietário, atribui responsável ativo e prazo, cria aviso único e rascunho revisável e cancela o lembrete ao registrar atendimento. Reenvios usam recibo idempotente; falha mantém campos sem confirmação falsa. Anúncio e fotos têm autorizações separadas, com evidência e auditoria; a origem do anúncio é preservada e publicação exige revisão administrativa. Não cria comissão ou envia mensagens.
 
-Consolidação atual: **13 unitários e 32 de permissões passaram** nas suítes não alteradas; a suíte completa de **73 testes de navegador passou**, seguida de um novo teste direcionado da foto local, também aprovado. Os 74 casos atuais estão cobertos nessas execuções, incluindo sessão, captação, perfil e arquivos. Build aprovado; lint retorna 0 com 74 avisos de manutenção. `check:publish` continua bloqueado por **11 pendências reais**. O aviso e o lembrete são internos ao painel, sem entrega externa em segundo plano.
+Consolidação atual: **13 unitários e 32 de permissões passaram** nas suítes não alteradas; a suíte completa de **73 testes de navegador passou**, seguida de um novo teste direcionado da foto local, também aprovado. Os 74 casos atuais estão cobertos nessas execuções, incluindo sessão, captação, perfil e arquivos. Build aprovado; lint retorna 0 com 74 avisos de manutenção. `check:publish` aponta agora **7 pendências técnicas**, com as ressalvas de enquadramento profissional acima. O aviso e o lembrete são internos ao painel, sem entrega externa em segundo plano.
 
 Revisão adicional: renovação de token da mesma conta preserva edições de anúncio/perfil, revalida status/papel e bloqueia acesso após suspensão, falha ou saída. `/vender` e a escolha de anúncio em `/contato` usam o formulário estruturado quando habilitado, aproveitando os dados de contato preenchidos. A versão desativada continua compatível com o esquema remoto anterior. Detalhes e reprodução estão no relatório de captação.
 
