@@ -58,8 +58,8 @@ export default function App() {
             <Route path="/imoveis" element={<ListingPage />} />
             <Route path="/imoveis/:id" element={<PropertyRoute />} />
             <Route path="/sobre" element={<SobrePage />} />
-            <Route path="/contato" element={<ContatoPage />} />
-            <Route path="/vender" element={<ContatoPage />} />
+            <Route path="/contato" element={<ContatoPage key="contact" />} />
+            <Route path="/vender" element={<ContatoPage key="owner" ownerIntake />} />
             <Route path="/seja-um-corretor" element={<SejaUmCorretorPage />} />
             <Route path="/corretor/:id" element={<BrokerPublicProfilePage />} />
             <Route path="/favoritos" element={<FavoritosPage />} />

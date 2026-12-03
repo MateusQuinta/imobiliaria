@@ -6,8 +6,8 @@ import { OWNER_TYPES,OWNER_GOALS,ownerRequestKey,resetOwnerRequest } from '../li
 import { getOwnerIntakeStatus } from '../lib/ownerIntakeApi'
 
 const emptyForm=()=>({name:'',phone:'',city:'',neighborhood:'',property_type:'',goal:'',contact_consent:false,website:''})
-export default function OwnerIntakeForm() {
-  const [form,setForm]=useState(emptyForm)
+export default function OwnerIntakeForm({initialContact}) {
+  const [form,setForm]=useState(()=>({...emptyForm(),name:initialContact?.name || '',phone:initialContact?.phone || ''}))
   const [sending,setSending]=useState(false)
   const [receipt,setReceipt]=useState(null)
   const [available,setAvailable]=useState(null)

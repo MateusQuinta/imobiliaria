@@ -20,6 +20,33 @@ async function login(page) {
   await expect(page).toHaveURL('/admin/dashboard')
 }
 
+for(const entry of ['rodapé','assunto do contato']) {
+  test('captação de proprietário pelo '+entry+' usa o atendimento estruturado',async({page})=>{
+    const backend=await mockOwnerIntake(page)
+    if(entry==='rodapé') {
+      await page.goto('/');await essentials(page)
+      await page.getByRole('link',{name:'Anunciar meu imóvel',exact:true}).click()
+      await expect(page).toHaveURL('/vender')
+      await expect(page.getByRole('heading',{name:'Anuncie seu imóvel',exact:true})).toBeVisible()
+      await expect(page).toHaveTitle(/Anuncie seu imóvel/)
+    } else {
+      await page.goto('/contato');await essentials(page)
+      await page.getByLabel('Nome completo',{exact:true}).fill('Contato já preenchido')
+      await page.getByLabel('Telefone / WhatsApp',{exact:true}).fill('12999990000')
+      await page.getByLabel('Assunto',{exact:true}).selectOption({label:'Anunciar meu imóvel'})
+      await expect(page.getByLabel('Nome completo',{exact:true})).toHaveValue('Contato já preenchido')
+      await expect(page.getByLabel('Telefone ou WhatsApp',{exact:true})).toHaveValue('12999990000')
+    }
+    await fillOwner(page)
+    await page.getByRole('button',{name:'Solicitar avaliação',exact:true}).click()
+    await expect(page.getByText('Solicitação registrada',{exact:true})).toBeVisible()
+    expect(backend.leads).toHaveLength(1);expect(backend.notices.size).toBe(1)
+    expect(backend.leads[0].origin).toBe('owner')
+    expect(backend.base.leads).toHaveLength(0)
+    expect((await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze()).violations).toEqual([])
+  })
+}
+
 test('contrato de proprietário preserva campos e reusa chave quando a confirmação se perde',async({page})=>{
   const backend=await mockOwnerIntake(page,{loseFirstResponse:true})
   await page.goto('/');await essentials(page);await fillOwner(page)
@@ -89,4 +116,7 @@ test('captação indisponível não oferece confirmação nem usa inserção gen
   await expect(page.getByRole('button',{name:'Solicitar avaliação',exact:true})).toHaveCount(0)
   expect(backend.submissions).toHaveLength(0)
   expect(backend.base.leads).toHaveLength(0)
+  await page.goto('/vender')
+  await expect(page.getByText('As solicitações de avaliação estão temporariamente indisponíveis.',{exact:true})).toBeVisible()
+  await expect(page.getByRole('button',{name:'Enviar mensagem',exact:true})).toHaveCount(0)
 })

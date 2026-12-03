@@ -8,10 +8,13 @@ import SEOHelmet from '../../components/SEOHelmet'
 import { useAgency } from '../../hooks/useAgency'
 import { emailLink, phoneLink, whatsappLink } from '../../lib/agency'
 import { submitContactForm } from '../../lib/api'
+import OwnerIntakeForm from '../../components/OwnerIntakeForm'
+import { ownerIntakeEnabled } from '../../lib/ownerIntakeApi'
 
-export default function ContatoPage() {
+export default function ContatoPage({ownerIntake=false}) {
   const { agency } = useAgency()
-  const [formData, setFormData] = useState({ nome:'', email:'', telefone:'', assunto:'Comprar um imóvel', mensagem:'', aceite:false })
+  const [formData, setFormData] = useState({ nome:'', email:'', telefone:'', assunto:ownerIntake?'Anunciar meu imóvel':'Comprar um imóvel', mensagem:'', aceite:false })
+  const structuredOwner=ownerIntakeEnabled && (ownerIntake || formData.assunto==='Anunciar meu imóvel')
   const [receipt, setReceipt] = useState(null)
   const [sending, setSending] = useState(false)
   const set = key => event => setFormData(previous => ({ ...previous, [key]:event.target.value }))
@@ -32,11 +35,11 @@ export default function ContatoPage() {
     finally { setSending(false) }
   }
   return <>
-    <SEOHelmet title="Fale conosco" description="Converse com nossa equipe sobre compra, venda e locação de imóveis." path="/contato" />
+    <SEOHelmet title={ownerIntake?'Anuncie seu imóvel':'Fale conosco'} description="Converse com nossa equipe sobre compra, venda e locação de imóveis." path={ownerIntake?'/vender':'/contato'} />
     <Header />
     <main>
       <section className="bg-navy-900 pt-32 pb-16 px-6 text-white">
-        <div className="max-w-[1200px] mx-auto"><p className="text-xs font-semibold uppercase tracking-widest text-gold-300 mb-3">Canais de atendimento</p><h1 className="font-serif text-4xl sm:text-5xl">Fale conosco</h1><p className="text-white/80 mt-4 max-w-xl">Conte o que você procura. Nossa equipe poderá orientar sua busca ou os próximos passos para anunciar.</p></div>
+        <div className="max-w-[1200px] mx-auto"><p className="text-xs font-semibold uppercase tracking-widest text-gold-300 mb-3">{ownerIntake?'Para proprietários':'Canais de atendimento'}</p><h1 className="font-serif text-4xl sm:text-5xl">{ownerIntake?'Anuncie seu imóvel':'Fale conosco'}</h1><p className="text-white/80 mt-4 max-w-xl">{ownerIntake?'Conte sobre seu imóvel para organizar uma avaliação com nossa equipe. Anúncio e fotos dependem de sua autorização e revisão.':'Conte o que você procura. Nossa equipe poderá orientar sua busca ou os próximos passos para anunciar.'}</p></div>
       </section>
       <section className="bg-warm-50 py-16 px-6">
         <div className="max-w-[1200px] mx-auto grid lg:grid-cols-2 gap-12 items-start">
@@ -50,7 +53,7 @@ export default function ContatoPage() {
             </div>
           </div>
           <div className="bg-white border border-warm-200 rounded-2xl p-6 sm:p-8 shadow-card">
-            {receipt ? <div role="status" className="py-8 text-center">
+            {structuredOwner ? <><h2 className="font-serif text-2xl text-navy-900 mb-6">Vamos conhecer seu imóvel</h2><OwnerIntakeForm initialContact={{name:formData.nome,phone:formData.telefone}} />{!ownerIntake && <button type="button" className="btn btn-ghost mt-5 text-sm" onClick={()=>setFormData(previous=>({...previous,assunto:'Outro assunto'}))}>Voltar para outros assuntos</button>}</> : receipt ? <div role="status" className="py-8 text-center">
               <CheckCircle2 size={44} className="text-emerald-600 mx-auto mb-5" />
               <h2 className="font-serif text-2xl text-navy-900">{receipt.local ? 'Contato salvo na demonstração' : 'Mensagem enviada com sucesso!'}</h2>
               <p className="text-warm-600 mt-4 leading-relaxed">{receipt.local ? 'A solicitação ficou apenas neste navegador e está disponível no painel de leads. Nenhum envio externo ocorreu.' : 'Sua solicitação foi registrada para atendimento pela equipe.'}</p>
