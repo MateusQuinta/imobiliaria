@@ -1,10 +1,12 @@
 import { useState, useEffect } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams,useSearchParams } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../hooks/useAuth'
 import { getAgencySettings, logAuditEvent } from '../../lib/api'
 import { saveStoredProperty, getStoredPropertyById } from '../../lib/propertiesStorage'
 import ImageUploader from '../../components/Admin/ImageUploader'
+import { getOwnerWorkflow,ownerIntakeEnabled } from '../../lib/ownerIntakeApi'
+import { OWNER_TYPES } from '../../lib/ownerIntake'
 import {
   Building2,
   MapPin,
@@ -86,6 +88,10 @@ export default function PropertyFormPage() {
   const navigate = useNavigate()
   const { user, profile, isAdmin, isLocalMode } = useAuth()
   const isEdit = !!id
+  const [searchParams]=useSearchParams()
+  const ownerQuery=searchParams.get('ownerLead') || ''
+  const [ownerSource,setOwnerSource]=useState('')
+  const [ownerPermissions,setOwnerPermissions]=useState(null)
 
   const [formData, setFormData] = useState({
     title: '',
@@ -118,7 +124,7 @@ export default function PropertyFormPage() {
   const [loading, setLoading] = useState(false)
   const [uploadingImages, setUploadingImages] = useState(false)
   const [moderationRequired, setModerationRequired] = useState(false)
-  const [initializing, setInitializing] = useState(isEdit)
+  const [initializing, setInitializing] = useState(isEdit || Boolean(ownerQuery))
 
   useEffect(() => {
     async function init() {
@@ -177,12 +183,22 @@ export default function PropertyFormPage() {
             ? data.gallery 
             : data.image ? [data.image] : []
           setImages(initialImages)
+          if (data.owner_lead_id) {
+            const workflow=await getOwnerWorkflow({id:data.owner_lead_id})
+            setOwnerSource(data.owner_lead_id);setOwnerPermissions(workflow.request)
+          }
         }
+      } else if(ownerQuery) {
+        if(!ownerIntakeEnabled)throw new Error('Fluxo de proprietário indisponível neste ambiente.')
+        const workflow=await getOwnerWorkflow({id:ownerQuery})
+        if(!workflow.request)throw new Error('Solicitação indisponível.')
+        setOwnerSource(ownerQuery);setOwnerPermissions(workflow.request)
+        setFormData(previous=>({...previous,status:'rascunho',city:workflow.request.city,neighborhood:workflow.request.neighborhood,category:OWNER_TYPES[workflow.request.property_type] || '',type:workflow.request.goal==='alugar'?'ALUGUEL':'VENDA'}))
       }
     }
 
     init().catch(() => { toast.error('Não foi possível carregar o anúncio.'); navigate('/admin/properties') }).finally(() => setInitializing(false))
-  }, [id, isEdit, isLocalMode, navigate])
+  }, [id, isEdit, isLocalMode, navigate,ownerQuery])
 
   const toggleAmenity = (id) => {
     setFormData(prev => ({
@@ -205,6 +221,10 @@ export default function PropertyFormPage() {
     setLoading(true)
 
     try {
+      if(ownerSource) {
+        const workflow=await getOwnerWorkflow({id:ownerSource})
+        if(!workflow.request?.advertising_authorized || !workflow.request?.photos_authorized)throw new Error('Confira as autorizações de anúncio e fotos antes de preparar o anúncio.')
+      }
       const priceVal = parseMoneyInput(formData.priceNum)
       const condoFee = parseMoneyInput(formData.condoFee)
       const iptu = parseMoneyInput(formData.iptu)
@@ -216,7 +236,7 @@ export default function PropertyFormPage() {
       // Se moderação ativa e corretor não é admin, status vai como em_revisao
       let finalStatus = formData.status
       let moderationStatus = 'publicado'
-      if (!isAdmin && moderationRequired) {
+      if (!isAdmin && (moderationRequired || ownerSource)) {
         finalStatus = 'rascunho'
         moderationStatus = 'em_revisao'
       }
@@ -245,6 +265,7 @@ export default function PropertyFormPage() {
         iptu,
         status: finalStatus,
         moderation_status: moderationStatus,
+        ...(ownerSource ? {owner_lead_id:ownerSource} : {}),
         featured: formData.featured,
         description: formData.description,
         video_url: formData.videoUrl,
@@ -349,6 +370,7 @@ export default function PropertyFormPage() {
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-8">
+        {ownerSource && <div className="p-5 rounded-2xl bg-navy-50 border border-warm-200 text-sm text-navy-900"><p className="font-semibold">Anúncio vinculado à solicitação de proprietário</p><p className="mt-2">Confira endereço, fotos, condições e responsável. O anúncio começa como rascunho e exige revisão humana antes de publicar.</p><p className="text-xs mt-2">Anúncio: {ownerPermissions?.advertising_authorized?'autorização registrada':'sem autorização'}. Fotos: {ownerPermissions?.photos_authorized?'autorização registrada':'sem autorização'}.</p></div>}
         {/* Bloco 1: Informações Básicas e Preço */}
         <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-warm-200 space-y-6">
           <h2 className="font-serif text-xl font-bold text-navy-900 flex items-center gap-2 pb-3 border-b border-warm-100">
@@ -657,7 +679,7 @@ export default function PropertyFormPage() {
             existingImages={images}
             onImagesChange={setImages}
             onUploadingChange={setUploadingImages}
-            disabled={loading}
+            disabled={loading || Boolean(ownerSource && (!ownerPermissions?.advertising_authorized || !ownerPermissions?.photos_authorized))}
           />
 
           <div className="pt-4 border-t border-warm-100">

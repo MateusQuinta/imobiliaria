@@ -1,6 +1,7 @@
 import { supabase, isDemoMode, isSupabaseConfigured } from './supabase'
 import { createLocalLead } from './localAuth'
 import { updateLocalRecord } from './localRecords'
+export { submitOwnerRequest } from './ownerIntakeApi'
 
 export async function updateManagedRecord(table, id, changes, local) {
   if (local && import.meta.env.DEV) { updateLocalRecord(table, id, changes); return { error: null } }

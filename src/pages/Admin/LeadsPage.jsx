@@ -16,6 +16,8 @@ import {
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import Modal from '../../components/Modal'
+import OwnerLeadWorkflow,{OwnerLeadBadge} from '../../components/Admin/OwnerLeadWorkflow'
+import { getOwnerSummaries,updateOwnerCrm } from '../../lib/ownerIntakeApi'
 
 const KANBAN_COLUMNS = [
   { id: 'novo', title: 'Novo', color: 'border-blue-500 bg-blue-50 text-blue-900' },
@@ -32,6 +34,9 @@ export default function LeadsPage() {
   const currentUserId = user?.id
   const [leads, setLeads] = useState([])
   const [brokers, setBrokers] = useState([])
+  const [ownerSummaries,setOwnerSummaries] = useState([])
+  const [clock,setClock] = useState(()=>Date.now())
+  useEffect(()=>{const timer=setInterval(()=>setClock(Date.now()),60000);return()=>clearInterval(timer)},[])
   const [loading, setLoading] = useState(true)
   const [viewMode, setViewMode] = useState('kanban') // 'kanban' | 'list'
 
@@ -42,6 +47,8 @@ export default function LeadsPage() {
   const [newNote, setNewNote] = useState('')
 
   async function saveLead(leadId, changes) {
+    const current=leads.find(lead=>lead.id===leadId)
+    if(current?.origin==='owner')return updateOwnerCrm(current,changes)
     if (isLocalMode) {
       updateLocalLead(leadId, changes)
       return
@@ -56,7 +63,10 @@ export default function LeadsPage() {
       if (isLocalMode) {
         // Dados locais de demonstração
         const brokerId = isAdmin ? null : profileId
-        setLeads(getMockLeads(brokerId))
+        const rows=getMockLeads(brokerId)
+        setLeads(rows)
+        setOwnerSummaries(await getOwnerSummaries(rows))
+        setSelectedLead(previous=>previous ? rows.find(row=>row.id===previous.id) || null : null)
         if (isAdmin) setBrokers(getMockBrokers().filter(b => b.status === 'active'))
         return
       }
@@ -66,7 +76,7 @@ export default function LeadsPage() {
         const { data: brokersData, error: brokersError } = await supabase
           .from('admin_users')
           .select('id, name, email, creci')
-          .eq('status', 'active')
+          .in('status', ['active','approved'])
         if (brokersError) throw brokersError
         setBrokers(brokersData || [])
       }
@@ -81,6 +91,8 @@ export default function LeadsPage() {
 
       if (error) throw error
       setLeads(data || [])
+      setOwnerSummaries(await getOwnerSummaries(data || []))
+      setSelectedLead(previous=>previous ? (data || []).find(row=>row.id===previous.id) || null : null)
     } catch (err) {
       console.error('Error fetching leads:', err)
       toast.error('Erro ao carregar leads.')
@@ -117,7 +129,7 @@ export default function LeadsPage() {
 
       const updatedHistory = [...(currentLead?.history || []), newHistoryEntry]
 
-      await saveLead(leadId, {
+      const saved=await saveLead(leadId, {
           status: newStatus,
           loss_reason: reason,
           history: updatedHistory,
@@ -125,10 +137,10 @@ export default function LeadsPage() {
         })
 
       toast.success(`Lead movido para "${KANBAN_COLUMNS.find(c => c.id === newStatus)?.title}"`)
-      setLeads(prev => prev.map(l => l.id === leadId ? { ...l, status: newStatus, loss_reason: reason, history: updatedHistory } : l))
+      setLeads(prev => prev.map(l => l.id === leadId ? saved || { ...l, status: newStatus, loss_reason: reason, history: updatedHistory } : l))
 
       if (selectedLead && selectedLead.id === leadId) {
-        setSelectedLead(prev => ({ ...prev, status: newStatus, loss_reason: reason, history: updatedHistory }))
+        setSelectedLead(prev => saved || ({ ...prev, status: newStatus, loss_reason: reason, history: updatedHistory }))
       }
 
       // Auditoria
@@ -175,11 +187,11 @@ export default function LeadsPage() {
       }
       const updatedHistory = [...(currentLead?.history || []), newHistoryEntry]
 
-      await saveLead(leadId, { history: updatedHistory })
+      const saved=await saveLead(leadId, { history: updatedHistory })
 
       toast.success('Anotação registrada com sucesso!')
-      setLeads(prev => prev.map(l => l.id === leadId ? { ...l, history: updatedHistory } : l))
-      setSelectedLead(prev => ({ ...prev, history: updatedHistory }))
+      setLeads(prev => prev.map(l => l.id === leadId ? saved || { ...l, history: updatedHistory } : l))
+      setSelectedLead(prev => saved || ({ ...prev, history: updatedHistory }))
       setNewNote('')
     } catch (err) {
       toast.error('Erro ao salvar anotação.')
@@ -241,6 +253,7 @@ export default function LeadsPage() {
         </div>
       </div>
 
+      {ownerSummaries.some(summary=>summary && summary.reminder_status==='scheduled' && !summary.attended_at && new Date(summary.due_at).getTime()<=clock) && <p role="status" className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-sm">Há proprietários aguardando o primeiro atendimento após o prazo. Abra a ficha para revisar a resposta e registrar o contato realizado.</p>}
       {/* Conteúdo Principal: Visualização Kanban */}
       {loading ? (
         <div className="p-16 text-center text-warm-500 bg-white rounded-2xl border border-warm-200">
@@ -288,6 +301,7 @@ export default function LeadsPage() {
                           </span>
                         </div>
 
+                        {lead.origin==='owner' && <OwnerLeadBadge summary={ownerSummaries.find(row=>row?.lead_id===lead.id)} />}
                         {lead.property_title && (
                           <div className="flex items-center gap-1.5 text-xs text-warm-600 bg-warm-50 p-1.5 rounded-lg">
                             <Building2 size={13} className="text-gold-500 shrink-0" />
@@ -301,7 +315,7 @@ export default function LeadsPage() {
 
                         {/* Botões de Ação Rápida */}
                         <div className="pt-2 border-t border-warm-100 flex items-center justify-between">
-                          <a
+                          {lead.origin!=='owner' && <a
                             href={getWhatsAppLink(lead)}
                             target="_blank"
                             rel="noopener noreferrer"
@@ -309,7 +323,7 @@ export default function LeadsPage() {
                             className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1 rounded-lg transition"
                           >
                             <MessageCircle size={13} /> WhatsApp
-                          </a>
+                          </a>}
 
                           <select
                             aria-label={`Situação de ${lead.name}`}
@@ -355,6 +369,7 @@ export default function LeadsPage() {
                       {KANBAN_COLUMNS.find(c => c.id === lead.status)?.title || lead.status}
                     </span>
                   </div>
+                  {lead.origin==='owner' && <OwnerLeadBadge summary={ownerSummaries.find(row=>row?.lead_id===lead.id)} />}
                   <div className="flex flex-wrap gap-4 text-xs text-warm-500 mt-1.5">
                     <span className="flex items-center gap-1"><Phone size={13} /> {lead.phone}</span>
                     {lead.email && <span className="flex items-center gap-1"><Mail size={13} /> {lead.email}</span>}
@@ -367,14 +382,14 @@ export default function LeadsPage() {
                 </div>
 
                 <div className="flex items-center gap-3 shrink-0" onClick={e => e.stopPropagation()}>
-                  <a
+                  {lead.origin!=='owner' && <a
                     href={getWhatsAppLink(lead)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="btn btn-secondary text-xs gap-1.5 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border-emerald-200 py-2"
                   >
                     <MessageCircle size={14} className="text-emerald-600" /> WhatsApp
-                  </a>
+                  </a>}
 
                   <select
                     aria-label={`Situação de ${lead.name}`}
@@ -420,9 +435,9 @@ export default function LeadsPage() {
               <div className="space-y-2 text-sm bg-warm-50 p-4 rounded-xl border border-warm-200">
                 <div className="flex items-center justify-between">
                   <span className="text-warm-500 text-xs">Telefone / WhatsApp:</span>
-                  <a href={getWhatsAppLink(selectedLead)} target="_blank" rel="noopener noreferrer" className="font-semibold text-emerald-700 hover:underline flex items-center gap-1">
+                  {selectedLead.origin==='owner' ? <span className="font-semibold text-navy-900">{selectedLead.phone}</span> : <a href={getWhatsAppLink(selectedLead)} target="_blank" rel="noopener noreferrer" className="font-semibold text-emerald-700 hover:underline flex items-center gap-1">
                     <MessageCircle size={14} /> {selectedLead.phone}
-                  </a>
+                  </a>}
                 </div>
                 {selectedLead.email && (
                   <div className="flex items-center justify-between">
@@ -456,7 +471,8 @@ export default function LeadsPage() {
                     onChange={e => handleReassign(selectedLead.id, e.target.value)}
                     className="input-field text-xs bg-white"
                   >
-                    <option value="">Não atribuído (Disponível)</option>
+                    {selectedLead.origin!=='owner' && <option value="">Não atribuído (Disponível)</option>}
+                    {selectedLead.broker_id && !brokers.some(b=>b.id===selectedLead.broker_id) && <option value={selectedLead.broker_id}>Responsável atual</option>}
                     {brokers.map(b => (
                       <option key={b.id} value={b.id}>{b.name} (CRECI {b.creci})</option>
                     ))}
@@ -464,6 +480,7 @@ export default function LeadsPage() {
                 </div>
               )}
 
+              {selectedLead.origin==='owner' && <OwnerLeadWorkflow key={selectedLead.id} lead={selectedLead} profile={profile} isAdmin={isAdmin} onChanged={fetchLeadsAndBrokers} />}
               {/* Histórico e Linha do Tempo */}
               <div>
                 <h4 className="text-xs font-bold uppercase tracking-wider text-navy-900 mb-3 flex items-center gap-1.5">
@@ -508,7 +525,7 @@ export default function LeadsPage() {
               </div>
             </div>
 
-            <div className="pt-6 border-t border-warm-200 flex gap-3">
+            {selectedLead.origin!=='owner' && <div className="pt-6 border-t border-warm-200 flex gap-3">
               <a
                 href={getWhatsAppLink(selectedLead)}
                 target="_blank"
@@ -517,7 +534,7 @@ export default function LeadsPage() {
               >
                 <MessageCircle size={16} /> Iniciar Conversa no WhatsApp
               </a>
-            </div>
+            </div>}
           </div>
         </Modal>
       )}

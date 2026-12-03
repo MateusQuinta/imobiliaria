@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { CheckCircle } from 'lucide-react'
 import { submitContactForm } from '../../lib/api'
 import toast from 'react-hot-toast'
+import OwnerIntakeForm from '../../components/OwnerIntakeForm'
+import { ownerIntakeEnabled } from '../../lib/ownerIntakeApi'
 
 const BENEFITS = [
   'Conversa inicial sobre seu imóvel',
@@ -55,6 +57,7 @@ export default function ListingCTA() {
         {/* Right - Form */}
         <div className="bg-white rounded-2xl p-8 shadow-card">
           <h3 className="font-serif text-2xl font-semibold text-navy-900 mb-6">Vamos conhecer seu imóvel</h3>
+          {ownerIntakeEnabled ? <OwnerIntakeForm /> : <>
           {receipt && <p role="status" className="mb-5 p-4 bg-gold-50 text-navy-900 border border-gold-200 rounded-xl text-sm">{receipt}</p>}
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             <input className="input-field" aria-label="Nome completo" autoComplete="name" type="text" placeholder="Nome completo *" value={form.nome} onChange={set('nome')} required />
@@ -71,6 +74,7 @@ export default function ListingCTA() {
             <button type="submit" disabled={sending} className="btn btn-primary w-full py-4 text-base justify-center mt-2">{sending ? 'Enviando...' : 'Solicitar avaliação'}</button>
             <p className="text-xs text-warm-500 text-center">Usaremos seu contato para conversar sobre esta solicitação.</p>
           </form>
+          </>}
         </div>
       </div>
     </section>

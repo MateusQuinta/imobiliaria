@@ -5,6 +5,8 @@ import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../hooks/useAuth'
 import { getAgencySettings, logAuditEvent } from '../../lib/api'
 import { DEMO_AGENCY, EMPTY_AGENCY, normalizeAgency, safeHttpsUrl } from '../../lib/agency'
+import { ownerIntakeEnabled } from '../../lib/ownerIntakeApi'
+import { getMockBrokers } from '../../lib/localAuth'
 
 const CONTACT_FIELDS = [
   ['company_name','Nome / razão social','text'], ['company_creci','CRECI jurídico','text'],
@@ -20,14 +22,26 @@ export default function AgencySettingsPage() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [reload, setReload] = useState(0)
+  const [ownerSchema,setOwnerSchema]=useState(false)
+  const [assignees,setAssignees]=useState([])
   useEffect(() => {
     let active = true
     setLoading(true)
-    getAgencySettings().then(data => {
-      if (active) { setSettings(previous => ({ ...previous, ...(isLocalMode ? DEMO_AGENCY : {}), ...data })); setError('') }
+    getAgencySettings().then(async data => {
+      const supportsOwner=ownerIntakeEnabled && (isLocalMode || Object.hasOwn(data,'owner_intake_enabled'))
+      let staff=[]
+      if(supportsOwner) {
+        if(isLocalMode)staff=[{id:profile.id,name:profile.name},...getMockBrokers().filter(row=>row.status==='active' && row.id!==profile.id)]
+        else {
+          const result=await supabase.from('admin_users').select('id,name').in('status',['active','approved'])
+          if(result.error)throw new Error('Não foi possível carregar os responsáveis pelo atendimento.')
+          staff=result.data || []
+        }
+      }
+      if (active) { setOwnerSchema(supportsOwner);setAssignees(staff);setSettings(previous => ({ ...previous, ...(isLocalMode ? DEMO_AGENCY : {}), ...(supportsOwner?{owner_intake_enabled:isLocalMode,owner_response_hours:24,owner_default_assignee:'',owner_requests_per_hour:10}:{}), ...data })); setError('') }
     }).catch(error => { if (active) setError(error.message) }).finally(() => { if (active) setLoading(false) })
     return () => { active = false }
-  }, [isLocalMode,reload])
+  }, [isLocalMode,reload,profile.id,profile.name])
   const change = key => event => setSettings(previous => ({ ...previous, [key]:event.target.value }))
   async function save(event) {
     event.preventDefault()
@@ -39,6 +53,12 @@ export default function AgencySettingsPage() {
     if (!Number.isFinite(rate) || rate < 0 || rate > 100) { toast.error('Informe uma taxa entre 0 e 100.'); return }
     const business = normalizeAgency(settings)
     const payload = { ...business, id:settings.id || '00000000-0000-0000-0000-000000000001', require_property_moderation:settings.require_property_moderation, default_commission_rate:rate, lead_distribution_rule:settings.lead_distribution_rule, updated_at:new Date().toISOString() }
+    if(ownerSchema) {
+      const hours=Number(settings.owner_response_hours),limit=Number(settings.owner_requests_per_hour)
+      if(!Number.isInteger(hours)||hours<1||hours>168||!Number.isInteger(limit)||limit<1||limit>60){toast.error('Confira o prazo de atendimento e o limite de solicitações.');return}
+      if(!isLocalMode && settings.owner_intake_enabled && !settings.owner_default_assignee && settings.lead_distribution_rule!=='round_robin'){toast.error('Escolha um responsável padrão ou configure o rodízio antes de habilitar a captação.');return}
+      Object.assign(payload,{owner_intake_enabled:Boolean(settings.owner_intake_enabled),owner_response_hours:hours,owner_default_assignee:settings.owner_default_assignee || null,owner_requests_per_hour:limit})
+    }
     setSaving(true)
     try {
       if (isLocalMode) localStorage.setItem('vivabelle_agency_settings',JSON.stringify(payload))
@@ -70,6 +90,13 @@ export default function AgencySettingsPage() {
         <div className="mt-5"><label htmlFor="privacy-retention" className="block text-sm font-medium text-navy-900 mb-2">Conservação de dados no aviso de privacidade</label><textarea id="privacy-retention" maxLength={4000} className="input-field min-h-24" value={settings.privacy_retention} onChange={change('privacy_retention')} /><p className="text-xs text-warm-600 mt-2">Descreva os períodos e critérios efetivamente utilizados pela operação.</p></div>
       </section>
       <section className="bg-white border border-warm-200 rounded-2xl p-6 sm:p-8"><h2 className="font-serif text-xl text-navy-900 mb-6">Redes sociais</h2><p className="text-sm text-warm-600 mb-5">Deixe em branco os canais que ainda não utiliza.</p><div className="grid sm:grid-cols-2 gap-5">{SOCIAL_FIELDS.map(([key,label]) => <div key={key}><label htmlFor={'agency-' + key} className="block text-sm font-medium text-navy-900 mb-2">{label}</label><input id={'agency-' + key} type="url" placeholder="https://" maxLength={2000} className="input-field" value={settings[key]} onChange={change(key)} /></div>)}</div></section>
+      {ownerSchema && <section className="bg-white border border-warm-200 rounded-2xl p-6 space-y-5"><h2 className="font-serif text-xl text-navy-900">Atendimento de proprietários</h2>
+        <label className="flex gap-3 text-sm"><input type="checkbox" checked={Boolean(settings.owner_intake_enabled)} onChange={event=>setSettings(previous=>({...previous,owner_intake_enabled:event.target.checked}))} />Receber solicitações de proprietários</label>
+        <label className="block text-sm">Responsável padrão<select aria-label="Responsável padrão" className="input-field mt-2" value={settings.owner_default_assignee || ''} onChange={change('owner_default_assignee')}><option value="">{isLocalMode?'Administração da demonstração':'Selecione um responsável ou use rodízio'}</option>{assignees.map(person=><option key={person.id} value={person.id}>{person.name}</option>)}</select></label>
+        <label className="block text-sm">Prazo para primeiro atendimento (horas)<input className="input-field mt-2" type="number" min="1" max="168" step="1" required value={settings.owner_response_hours} onChange={change('owner_response_hours')} /></label>
+        <p className="text-xs text-warm-600">O prazo vale para novas solicitações. Um lembrete interno fica pendente ao vencer e é cancelado quando o primeiro atendimento é registrado.</p>
+        <label className="block text-sm">Limite de novas solicitações por contato em uma hora<input className="input-field mt-2" type="number" min="1" max="60" step="1" required value={settings.owner_requests_per_hour} onChange={change('owner_requests_per_hour')} /></label>
+      </section>}
       <button type="submit" disabled={saving} className="btn btn-primary py-3"><Save size={17} />{saving ? 'Salvando...' : 'Salvar configurações'}</button>
     </form>
   </div>

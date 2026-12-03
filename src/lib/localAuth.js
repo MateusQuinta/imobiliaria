@@ -161,8 +161,8 @@ export function updateLocalLead(leadId, changes) {
   localStorage.setItem(LOCAL_LEADS_KEY, JSON.stringify(updated))
 }
 
-export function createLocalLead(data) {
-  const lead = { ...data, id: crypto.randomUUID(), created_at: new Date().toISOString() }
+export function createLocalLead(data, id = crypto.randomUUID()) {
+  const lead = { ...data, id, created_at: new Date().toISOString() }
   localStorage.setItem(LOCAL_LEADS_KEY, JSON.stringify([lead, ...getMockLeads()]))
   return lead
 }

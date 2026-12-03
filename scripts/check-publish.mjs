@@ -41,6 +41,14 @@ if (connected) {
     }
     const brokers = await request('/rest/v1/public_brokers?select=id&limit=0')
     check(brokers.ok,'Visão pública de corretores sem documentos ou credenciais')
+    if(env.VITE_OWNER_INTAKE_ENABLED==='true') {
+      const ownerStatus=await request('/rest/v1/rpc/owner_intake_status',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})
+      check(ownerStatus.ok,'Esquema do fluxo de proprietários disponível')
+      if(ownerStatus.ok) {
+        const status=await ownerStatus.json()
+        check(status?.version===1 && status.enabled===true && status.ready===true,'Captação de proprietários habilitada com responsável disponível')
+      }
+    }
   } catch (error) { check(false,'Verificação remota interrompida: ' + error.name) }
 }
 try {
