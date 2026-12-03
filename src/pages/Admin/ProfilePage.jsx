@@ -160,12 +160,12 @@ export default function ProfilePage() {
             <div className="flex items-center justify-center sm:justify-start gap-2">
               <h2 className="font-serif text-2xl font-bold text-navy-900">{formData.name || 'Nome do Corretor'}</h2>
               <span className="bg-gold-50 text-gold-700 text-xs font-bold px-2 py-0.5 rounded border border-gold-200">
-                CRECI-{profile?.creci_uf || 'SP'} {profile?.creci || 'Em análise'}
+                CRECI-{profile?.creci_uf || 'SP'} {profile?.creci || 'Não informado'}
               </span>
             </div>
             <p className="text-xs text-warm-500">{user?.email}</p>
             <p className="text-xs text-emerald-700 font-medium flex items-center justify-center sm:justify-start gap-1">
-              <ShieldCheck size={14} /> Cadastro verificado pela Viva Belle Imobiliária
+              <ShieldCheck size={14} /> Acesso ao painel ativo
             </p>
           </div>
         </div>
@@ -257,7 +257,7 @@ export default function ProfilePage() {
               <strong className="text-navy-900 text-sm">CRECI-{profile?.creci_uf || 'SP'}</strong>
             </div>
             <div>
-              <span className="text-warm-500 block">Situação Cadastral:</span>
+              <span className="text-warm-500 block">Tipo de registro:</span>
               <strong className="text-emerald-700 text-sm capitalize">{profile?.creci_type || 'Definitivo'}</strong>
             </div>
           </div>
