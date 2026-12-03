@@ -8,7 +8,7 @@ A revisão seguinte partiu de `master` em `85fe1f2`, posterior à referência `3
 
 O fluxo novo grava cidade/bairro/tipo/objetivo, identifica proprietário, atribui responsável ativo e prazo, cria aviso único e rascunho revisável e cancela o lembrete ao registrar atendimento. Reenvios usam recibo idempotente; falha mantém campos sem confirmação falsa. Anúncio e fotos têm autorizações separadas, com evidência e auditoria; a origem do anúncio é preservada e publicação exige revisão administrativa. Não cria comissão ou envia mensagens.
 
-Consolidação atual: **13 unitários e 32 de permissões passaram**; a suíte completa de **67 testes de navegador passou**, incluindo a revisão adicional de sessão e dos caminhos de entrada. Build e lint aprovados; avisos de manutenção permanecem. `check:publish` continua bloqueado por **11 pendências reais**. O aviso e o lembrete são internos ao painel, sem entrega externa em segundo plano.
+Consolidação atual: **13 unitários e 32 de permissões passaram** nas suítes não alteradas; a suíte completa de **73 testes de navegador passou**, seguida de um novo teste direcionado da foto local, também aprovado. Os 74 casos atuais estão cobertos nessas execuções, incluindo sessão, captação, perfil e arquivos. Build aprovado; lint retorna 0 com 74 avisos de manutenção. `check:publish` continua bloqueado por **11 pendências reais**. O aviso e o lembrete são internos ao painel, sem entrega externa em segundo plano.
 
 Revisão adicional: renovação de token da mesma conta preserva edições de anúncio/perfil, revalida status/papel e bloqueia acesso após suspensão, falha ou saída. `/vender` e a escolha de anúncio em `/contato` usam o formulário estruturado quando habilitado, aproveitando os dados de contato preenchidos. A versão desativada continua compatível com o esquema remoto anterior. Detalhes e reprodução estão no relatório de captação.
 
@@ -113,6 +113,17 @@ O botão “Seja um Corretor Parceiro” teve o contraste corrigido; texto branc
 O formulário não permite salvar enquanto há envio de fotos ou outra gravação em andamento. Remoção, reordenação e novos envios também ficam bloqueados durante a operação, para evitar sobrescrever a galeria com uma lista desatualizada. Após falha de envio, as fotos anteriores permanecem e o formulário volta a permitir gravação. Os controles da galeria ficam visíveis ao receber foco e permanecem visíveis no celular; o marcador de capa teve o contraste ajustado.
 
 Cinco testes direcionados passaram nesta revisão: teclado/celular com foto, ciclo local de cadastro/edição/pausa/exclusão, acessibilidade do formulário e dois casos de envio remoto simulado, com resposta atrasada de sucesso ou falha. O teste confere que Enter não grava durante o envio e que o anúncio salvo inclui a galeria correspondente ao resultado. Build aprovado. Não houve novos uploads ou registros no Supabase real nesta etapa. A execução consolidada posterior também passou nos 54 testes, já incluindo esses três casos novos.
+
+## Perfil e documentos: concorrência e substituição
+
+A revisão posterior partiu de `master` em `ccb00ae`, com árvore limpa. Dois problemas foram reproduzidos por quatro testes de navegador antes da correção:
+
+- `src/pages/Admin/ProfilePage.jsx`: permitia salvar o perfil enquanto a foto estava sendo enviada. Agora upload e gravação têm bloqueio compartilhado, inclusive para Enter e operações repetidas. O salvamento aguarda o resultado da foto; falha preserva a imagem anterior e as edições. Durante a gravação, campos e seleção de nova foto ficam bloqueados. O modo local também aguarda a leitura do arquivo, sem anunciar envio ao servidor.
+- `src/components/Admin/PrivateDocumentButton.jsx`: conservava o link assinado antigo quando o caminho do documento mudava. O acesso agora é reinicializado pela combinação titular/caminho. Substituição exige gerar novo link; uma resposta atrasada do arquivo anterior não reaparece como acesso ao novo documento. A validade do link e as permissões de Storage continuam iguais.
+
+Os quatro testes que reproduziam os erros passaram após a correção. Dois casos adicionais verificam recusa de gravação do perfil com nova tentativa e falha ao vincular documento após upload, sem confirmação falsa ou perda da referência anterior. Os testes usam contratos HTTP simulados e arquivos fictícios, sem gravações no Supabase real. Não comprovam entrega ou acesso real do Storage. Um upload que não seja vinculado ainda pode deixar arquivo sem referência; sua limpeza automática continua fora desta correção.
+
+A suíte completa passou nos 73 casos em 2,9 minutos, já incluindo esses seis testes e a acessibilidade das páginas afetadas. Depois, o novo caso local passou: FileReader prepara a foto, o perfil salva no navegador e a imagem continua carregando após recarregar, sem upload externo. Build aprovado; lint retorna 0 com 74 avisos após remover imports e parâmetros não usados no arquivo modificado. A revisão não mudou os módulos unitários nem SQL; suas suítes anteriores de 13 e 32 casos não foram repetidas.
 
 ## CRM, visita e comissão: sessão real em 02/12/2026
 
