@@ -26,6 +26,7 @@ export function AuthProvider({ children }) {
   const [useLocalMode, setUseLocalMode] = useState(false)
 
   const sessionVersion = useRef(0)
+  const sessionUserId = useRef(null)
 
   // Busca perfil do Supabase
   const fetchProfile = useCallback(async (currentUser) => {
@@ -36,6 +37,7 @@ export function AuthProvider({ children }) {
         .select(ADMIN_PROFILE_FIELDS)
         .eq('id', currentUser.id)
         .maybeSingle()
+        .abortSignal(AbortSignal.timeout(10000))
 
       return error ? null : data
     } catch { return null }
@@ -44,12 +46,22 @@ export function AuthProvider({ children }) {
   const applySession = useCallback(async (session) => {
     const version = ++sessionVersion.current
     const currentUser = session?.user ?? null
-    setLoading(true)
+    const sameUser = currentUser !== null && sessionUserId.current === currentUser.id
+    sessionUserId.current = currentUser?.id ?? null
+    // Renovar o token da mesma conta não desmonta formulários em edição.
+    // O perfil continua sendo revalidado; falha/suspensão retira o acesso.
+    if (!sameUser) {
+      setLoading(true)
+      setProfile(null)
+    }
     setUser(currentUser)
-    setProfile(null)
     const result = await fetchProfile(currentUser)
     if (version === sessionVersion.current) {
-      setProfile(result)
+      // Dados idênticos conservam a referência para não reinicializar editores de perfil.
+      setProfile(previous => sameUser && previous && result &&
+        Object.keys(previous).length === Object.keys(result).length &&
+        Object.entries(result).every(([field,value]) => Object.is(previous[field],value))
+        ? previous : result)
       setLoading(false)
     }
     return result
@@ -118,8 +130,10 @@ export function AuthProvider({ children }) {
       if (error) throw error
     }
     sessionVersion.current++
+    sessionUserId.current = null
     setUser(null)
     setProfile(null)
+    setLoading(false)
   }
 
   const refreshProfile = async () => {

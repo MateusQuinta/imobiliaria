@@ -2,6 +2,80 @@ import AxeBuilder from '@axe-core/playwright'
 import { test, expect } from './fixtures'
 import { mockSupabase, essentials, userId,demoProperty } from './mockSupabase'
 
+for(const path of ['/admin/properties/new','/admin/profile']) {
+test('renovação da sessão preserva formulário aberto em '+path,async({page})=>{
+  const backend=await mockSupabase(page,{profile:{role:'admin',status:'active'}})
+  let holdProfile=false,profileRequested=false,finishProfile
+  const pendingProfile=new Promise(resolve=>{finishProfile=resolve})
+  await page.route('https://e2e.supabase.co/rest/v1/admin_users**',async route=>{
+    if(!holdProfile)return route.fallback()
+    profileRequested=true
+    await pendingProfile
+    await route.fulfill({json:[backend.profile]})
+  })
+  try {
+    await page.goto(path);await essentials(page)
+    const title=path==='/admin/profile'?page.getByLabel('Nome de exibição',{exact:true}):page.getByPlaceholder('Ex: Apartamento de Alto Padrão no Jardim das Nações com Varanda Gourmet',{exact:true})
+    await title.fill('Rascunho em edição durante renovação')
+    holdProfile=true
+    await page.evaluate(async()=>{const {supabase}=await import('/src/lib/supabase.js');void supabase.auth.refreshSession()})
+    await expect.poll(()=>profileRequested).toBe(true)
+    await expect(title).toHaveValue('Rascunho em edição durante renovação')
+    const refreshedProfile=page.waitForResponse(response=>response.url().includes('/rest/v1/admin_users'))
+    finishProfile()
+    await (await refreshedProfile).finished()
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))))
+    await expect(title).toHaveValue('Rascunho em edição durante renovação')
+  } finally {finishProfile()}
+})
+}
+
+test('revalidação da sessão retira acesso à diretoria após mudança de papel',async({page})=>{
+  const backend=await mockSupabase(page,{profile:{role:'admin',status:'active'}})
+  await page.goto('/admin/settings');await essentials(page)
+  await expect(page.getByRole('heading',{name:'Configurações da imobiliária',exact:true})).toBeVisible()
+  backend.profile.role='corretor'
+  await page.evaluate(async()=>{const {supabase}=await import('/src/lib/supabase.js');await supabase.auth.refreshSession()})
+  await expect(page).toHaveURL('/admin/dashboard')
+  await expect(page.getByRole('heading',{name:'Configurações da imobiliária',exact:true})).toHaveCount(0)
+})
+
+for(const status of ['suspended','unavailable']) {
+  test('revalidação da sessão bloqueia acesso com perfil '+status,async({page})=>{
+    const backend=await mockSupabase(page,{profile:{role:'admin',status:'active'}})
+    await page.goto('/admin/properties/new');await essentials(page)
+    await page.getByPlaceholder('Ex: Apartamento de Alto Padrão no Jardim das Nações com Varanda Gourmet',{exact:true}).fill('Rascunho privado')
+    if(status==='suspended')backend.profile.status='suspended'
+    else await page.route('https://e2e.supabase.co/rest/v1/admin_users**',route=>route.fulfill({status:503,json:{message:'Perfil indisponível no teste'}}))
+    await page.evaluate(async()=>{const {supabase}=await import('/src/lib/supabase.js');await supabase.auth.refreshSession()})
+    await expect(page).toHaveURL(status==='suspended'?'/conta-suspensa':'/admin/login',{timeout:12000})
+    await expect(page.getByText('Rascunho privado',{exact:true})).toHaveCount(0)
+    await expect(page.getByRole('button',{name:'Publicar Imóvel',exact:true})).toHaveCount(0)
+  })
+}
+
+test('sair durante revalidação impede que uma resposta atrasada restaure o painel',async({page})=>{
+  const backend=await mockSupabase(page,{profile:{role:'admin',status:'active'}})
+  await page.goto('/admin/properties/new');await essentials(page)
+  let profileRequested=false,finishProfile
+  const pendingProfile=new Promise(resolve=>{finishProfile=resolve})
+  await page.route('https://e2e.supabase.co/rest/v1/admin_users**',async route=>{
+    profileRequested=true;await pendingProfile;await route.fulfill({json:[backend.profile]})
+  })
+  try {
+    await page.evaluate(async()=>{const {supabase}=await import('/src/lib/supabase.js');void supabase.auth.refreshSession()})
+    await expect.poll(()=>profileRequested).toBe(true)
+    await page.getByRole('button',{name:'Encerrar Sessão',exact:true}).click()
+    await expect(page).toHaveURL('/admin/login')
+    const lateProfile=page.waitForResponse(response=>response.url().includes('/rest/v1/admin_users'))
+    finishProfile()
+    await (await lateProfile).finished()
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))))
+    await page.goBack()
+    await expect(page).toHaveURL('/admin/login')
+  } finally {finishProfile()}
+})
+
 for (const failUpload of [false, true]) {
   test(`edição aguarda envio de foto e preserva galeria após falha=${failUpload}`, async ({ page }) => {
     await mockSupabase(page, { profile: { role: 'admin', status: 'active' } })
