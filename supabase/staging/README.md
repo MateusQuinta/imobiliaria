@@ -1,5 +1,7 @@
 # Base de homologação
 
+Estado atualizado: a conta comercial e o fluxo anônimo → CRM → rascunho → atendimento foram exercitados no serviço real, incluindo reenvio, falha, permissões e autorizações separadas. A conta ficou admin/active ao final, com um lead/aviso fictícios preservados e zero anúncios/comissões. Veja resultados e limites em [VALIDACAO_20261203.md](VALIDACAO_20261203.md). As notas de banco vazio/conta pendente abaixo descrevem etapas anteriores.
+
 Exclusiva para um projeto novo e separado. Não executar na produção existente.
 
 Ordem de aplicação:

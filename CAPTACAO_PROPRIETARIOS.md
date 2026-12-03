@@ -1,5 +1,9 @@
 # Captação de proprietários — revisão e implantação
 
+## Atualização: fluxo real exercitado em homologação
+
+Após autorização para a conta de teste, a rodada de 03/12/2026 percorreu formulário anônimo → confirmação → CRM → responsável/prazo → rascunho → atendimento/lembrete cancelado. Reenvio manteve um lead e um aviso; falha real preservou campos. Pendente/corretor/admin/suspenso foram exercitados na mesma conta, restaurada admin/active ao final. Autorizações fictícias separadas foram testadas e revogadas; não houve anúncio salvo/publicado nem comissão. O relatório com evidências, estado final e limites está em [supabase/staging/VALIDACAO_20261203.md](supabase/staging/VALIDACAO_20261203.md). Os relatos abaixo de conta e fluxo ainda pendentes são anteriores a essa rodada. Testes entre contas/sessões diferentes, SMTP e preparação final de publicação ainda não estão concluídos.
+
 ## Homologação real criada e inicializada — 03/12/2026
 
 O usuário criou `vivabelle-homologacao` (`gbdhtzofzycpfqbaokdy`). A base vazia fechada e as duas migrações foram aplicadas juntas em uma transação somente nesse projeto, com sucesso no SQL Editor. Foram conferidas 11 tabelas com RLS, documentos privados, nenhuma conta ou dado importado e captação desativada. O site separado em 127.0.0.1:5175 respondeu corretamente ao estado desativado; os dois retornos exatos de Auth foram salvos. A versão operacional permanece em seu projeto anterior, sem a migração nova. Detalhes e limites atuais em `supabase/staging/README.md`; as referências abaixo à ausência de homologação descrevem as rodadas anteriores.
