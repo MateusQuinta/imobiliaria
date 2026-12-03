@@ -2,6 +2,16 @@
 
 Estado em 02/12/2026. **Ainda não pronto para receber clientes.** O Supabase existente foi recuperado, e a migração CRM foi aplicada com autorização do usuário. Não foi realizado deploy. Os dados empresariais reais e o domínio ainda não foram informados.
 
+## Captação de proprietários — implementação local concluída
+
+A revisão seguinte partiu de `master` em `85fe1f2`, posterior à referência `3375aeb`, com árvore limpa. O formulário estruturado e o atendimento no CRM estão implementados e testados de forma isolada. A nova migração `supabase/migrations/20261202_owner_intake.sql` **não foi aplicada ao projeto real**. `VITE_OWNER_INTAKE_ENABLED` e a configuração remota começam desativados; o site conectado conserva o fluxo anterior até homologação e autorização específicas.
+
+O fluxo novo grava cidade/bairro/tipo/objetivo, identifica proprietário, atribui responsável ativo e prazo, cria aviso único e rascunho revisável e cancela o lembrete ao registrar atendimento. Reenvios usam recibo idempotente; falha mantém campos sem confirmação falsa. Anúncio e fotos têm autorizações separadas, com evidência e auditoria; a origem do anúncio é preservada e publicação exige revisão administrativa. Não cria comissão ou envia mensagens.
+
+Consolidação atual: **13 unitários e 32 de permissões passaram**; a suíte completa de **59 testes de navegador passou**, seguida de três regressões direcionadas após a revisão final. Build e lint aprovados; avisos de manutenção permanecem. `check:publish` continua bloqueado por **11 pendências reais**. O aviso e o lembrete são internos ao painel, sem entrega externa em segundo plano.
+
+Não existe projeto separado de homologação nem destinatário autorizado informado. O usuário escolheu testes isolados e uma lista de validações pendentes. PostgreSQL PGlite e contratos HTTP simulados não validam Auth, Storage, SMTP ou concorrência multissessão do serviço real. Veja [CAPTACAO_PROPRIETARIOS.md](./CAPTACAO_PROPRIETARIOS.md) para achados com arquivo/linha, testes, limites e roteiro de ativação. Demonstração manual adicional na porta 5174 confirmou o fluxo até o cancelamento do lembrete, sem gravar no Supabase real.
+
 ## Supabase existente
 
 Projeto `kgmbdsamqczrkcphopbd`, organização Viva Belle. A cópia principal em `D:\Imobiliaria` usa `.env.local`, ignorado pelo Git, com URL e chave publicável existentes. Nenhuma chave secreta de servidor é necessária no frontend.

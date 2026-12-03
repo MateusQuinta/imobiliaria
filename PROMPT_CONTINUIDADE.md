@@ -1,5 +1,21 @@
 # Prompt de Continuidade — Viva Belle Imobiliária
 
+## Atualização prioritária — captação implementada, aguardando homologação
+
+O usuário está dormindo e pediu trabalho autônomo, sem perguntas; decidir rotinas e avançar em outras partes quando houver dependências. Isso não autoriza novas migrações de produção, mensagens a clientes ou deploy, expressamente restritos no pedido atual.
+
+A rodada real de contato, visita e comissão descrita abaixo foi concluída e limpa. Depois dela, o novo fluxo de proprietários foi implementado na pasta principal, partindo de master `85fe1f2`, sem reverter a referência anterior `3375aeb`. Leia [CAPTACAO_PROPRIETARIOS.md](./CAPTACAO_PROPRIETARIOS.md) e [PREPARACAO_PUBLICACAO.md](./PREPARACAO_PUBLICACAO.md).
+
+Entregue no código: formulário estruturado sem endereço completo inicial; RPC transacional validada, chave de reenvio, recibo, cota por contato, atribuição ativa/prazo/aviso único; CRM com resposta em rascunho revisável, primeiro atendimento e cancelamento de lembrete; autorizações separadas de anúncio/fotos com evidências e histórico; anúncio vinculado começa em rascunho e exige revisão humana. Sem mensagens, comissões ou publicação automática. Avisos/lembretes são internos ao painel, sem e-mail/push/cron.
+
+**Não aplicado remotamente:** `supabase/migrations/20261202_owner_intake.sql`. Fluxo remoto desativado por padrão, via `VITE_OWNER_INTAKE_ENABLED=false` e `owner_intake_enabled=false`; esquema antigo continua compatível. O usuário informou não ter homologação nem destinatário autorizado e escolheu preparar testes isolados com pendências explícitas. Não criar contas reais ou preencher identidade empresarial por suposição.
+
+Testes atuais: 13 unitários, 32 de segurança em PostgreSQL isolado e suíte completa com 59 testes de navegador passaram. Depois da revisão final, mais três casos direcionados passaram. Build e lint aprovados; check:publish bloqueia por 11 pendências de domínio/SEO, dados empresariais e confirmação de e-mail. Testes isolados não comprovam Auth/Storage/SMTP nem concorrência multissessão do serviço real. Não repetir suítes aprovadas sem alteração, falha ou preocupação nova.
+
+Prévia principal: `http://127.0.0.1:5173`, conectada ao Supabase existente. Demonstração separada: `http://127.0.0.1:5174`, sem backend, com um proprietário fictício salvo apenas no navegador para revisão visual. Caso os processos tenham encerrado, reiniciar em primeiro plano; para demo, sobrescrever as variáveis Supabase apenas no processo, nunca apagar `.env.local`. A conta do site real foi encerrada após os testes anteriores.
+
+Próximas dependências: Supabase separado com contas de teste por papel; validação real do novo fluxo e concorrência/revogação; documentos privados com corretor; recuperação e entrega de e-mail para destinatário autorizado; domínio, SMTP e dados empresariais. Só então solicitar aprovação específica para a migração e publicação de produção. A lista anterior de tarefas “a executar” abaixo é histórica e foi superada por esta atualização.
+
 ## Continuação mais recente — foco em operação e publicação
 
 O usuário priorizou a imobiliária para lançamento e deixou o investimento no modelo 3D para o futuro. Corrigiu a informação anterior: **já existe Supabase**, projeto `kgmbdsamqczrkcphopbd`, organização Viva Belle. O projeto estava pausado e foi restaurado pelo painel. Auth e catálogo responderam HTTP 200, e o site local exibiu o imóvel ativo existente. Nesta cópia, a configuração fica em `.env.local`, ignorado pelo Git. Os dados empresariais reais serão enviados depois. O roteiro histórico de integração do tour abaixo foi superado por essa decisão.

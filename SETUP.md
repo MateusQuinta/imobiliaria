@@ -1,186 +1,87 @@
-# Setup Guide - Viva Belle Imobiliária
+# Configuração — Viva Belle Imobiliária
 
-## Pré-requisitos
+## Estado e requisitos
 
-- Node.js 18+ instalado
-- Conta no Supabase (gratuito)
-- Conta no Vercel (gratuito)
-- Conta no Google Analytics (opcional)
+Projeto React 19/Vite 8, na pasta principal `D:\Imobiliaria`. Use Node.js compatível com o Vite instalado: **20.19+ na série 20 ou 22.12+**. Instale as dependências com `npm ci`.
 
-## 1. Configuração Local
+O Supabase existente é `kgmbdsamqczrkcphopbd`. A migração CRM `supabase/migrations/20261201_existing_project_crm.sql` já foi aplicada com autorização. Não executar `schema.sql` ou scripts históricos como configuração final, nem apontar testes destrutivos para o projeto real. Não aplicar a nova migração de proprietários em produção ou fazer deploy sem aprovação específica.
 
-### Instalar dependências
-```bash
-npm install
-```
+A fonte de verdade para publicação é [PREPARACAO_PUBLICACAO.md](./PREPARACAO_PUBLICACAO.md). O roteiro do novo fluxo fica em [CAPTACAO_PROPRIETARIOS.md](./CAPTACAO_PROPRIETARIOS.md).
 
-### Configurar variáveis de ambiente
+## Configuração local
 
-Crie um arquivo `.env.local` na raiz do projeto (não commitar no git):
+Preserve o `.env.local` existente, ignorado pelo Git. Em uma cópia nova, use `.env.example` como referência e preencha:
 
 ```env
-# Supabase Configuration
-VITE_SUPABASE_URL=sua_url_do_supabase
-VITE_SUPABASE_ANON_KEY=sua_chave_anon_do_supabase
-
-# Google Analytics (opcional)
-VITE_GA_MEASUREMENT_ID=G-XXXXXXXXXX
-
-# Site Configuration
-VITE_SITE_URL=http://localhost:5173
+VITE_SUPABASE_URL=https://SEU-PROJETO.supabase.co
+VITE_SUPABASE_ANON_KEY=CHAVE_PUBLICAVEL_OU_ANON
+VITE_SITE_URL=http://127.0.0.1:5173
+VITE_OWNER_INTAKE_ENABLED=false
 ```
 
-### Rodar em desenvolvimento
-```bash
-npm run dev
+Nunca use chave `service_role`, chave secreta, senha do banco ou credencial de SMTP em variáveis `VITE_`. O build rejeita chaves de servidor no frontend. Para produção, `VITE_SITE_URL` precisa ser o domínio HTTPS real.
+
+```powershell
+npm ci
+npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
 ```
 
-O site estará disponível em `http://localhost:5173`
+Acesso local: `http://127.0.0.1:5173`. O painel fica em `/admin/login`; utilize a conta existente, sem criar ou promover administradores por suposição. Recuperação de senha depende da configuração de Auth e entrega de e-mail. Não é necessário transferir senhas entre computadores pelo repositório.
 
-## 2. Configurar Supabase
+## Demonstração isolada opcional
 
-### Criar projeto no Supabase
+A demonstração só existe no desenvolvimento sem backend configurado. Para abrir uma segunda instância sem alterar o `.env.local`, use **outro terminal PowerShell**, com variáveis restritas àquele processo:
 
-1. Acesse https://supabase.com e crie uma conta
-2. Crie um novo projeto
-3. Aguarde o projeto ser criado (2-3 minutos)
-4. Vá em Settings > API
-5. Copie `Project URL` e `anon/public key`
-6. Cole no seu arquivo `.env.local`
-
-### Criar tabelas no banco
-
-1. No Supabase, vá em SQL Editor
-2. Cole o conteúdo do arquivo `supabase/schema.sql`
-3. Execute o script
-
-Isso criará as tabelas:
-- `contact_forms` - formulários de contato
-- `property_inquiries` - interesse em imóveis
-- `properties` - imóveis (para uso futuro)
-
-### Configurar Row Level Security
-
-O script já configura as políticas de segurança necessárias para permitir inserts públicos.
-
-## 3. Configurar Google Analytics (Opcional)
-
-1. Acesse https://analytics.google.com
-2. Crie uma nova propriedade GA4
-3. Copie o Measurement ID (formato: G-XXXXXXXXXX)
-4. Cole no seu arquivo `.env.local` como `VITE_GA_MEASUREMENT_ID`
-
-## 4. Deploy no Vercel
-
-### Preparar para deploy
-
-1. Commit suas mudanças no git
-2. Crie um repositório no GitHub
-
-### Deploy no Vercel
-
-1. Acesse https://vercel.com e crie uma conta
-2. Clique em "Add New Project"
-3. Importe seu repositório do GitHub
-4. Configure as variáveis de ambiente no Vercel:
-   - `VITE_SUPABASE_URL`
-   - `VITE_SUPABASE_ANON_KEY`
-   - `VITE_GA_MEASUREMENT_ID` (opcional)
-   - `VITE_SITE_URL` (seu domínio real, ex: https://vivabelle.com.br)
-5. Clique em "Deploy"
-
-O Vercel vai fazer o deploy automaticamente e fornecer uma URL.
-
-### Configurar domínio personalizado
-
-1. No Vercel, vá em Settings > Domains
-2. Adicione seu domínio
-3. Configure o DNS conforme instruções do Vercel
-
-## 5. Atualizar arquivos públicos
-
-### robots.txt
-Substitua `yourdomain.com` pelo seu domínio real em `public/robots.txt`
-
-### sitemap.xml
-Substitua `yourdomain.com` pelo seu domínio real em `public/sitemap.xml`
-
-### index.html
-Atualize meta tags com informações reais da empresa em `index.html`
-
-## 6. Substituir dados fictícios
-
-Quando tiver dados reais:
-
-1. **Imagens**: Substitua URLs do Unsplash por fotos reais dos imóveis
-2. **Endereços**: Atualize em `src/data/index.js` e `src/components/Footer.jsx`
-3. **Telefones**: Atualize em `src/components/Header.jsx` e `src/pages/ContatoPage/index.jsx`
-4. **CRECI**: Atualize onde aparece (Footer, PropertyDetailPage)
-5. **Email**: Atualize em `src/components/Footer.jsx` e `src/pages/ContatoPage/index.jsx`
-
-## 7. Migrar dados para Supabase (Futuro)
-
-Quando tiver dados reais de imóveis:
-
-1. Use o painel do Supabase para inserir dados na tabela `properties`
-2. Atualize o código para buscar dados do Supabase em vez de `src/data/index.js`
-3. Remova o arquivo `src/data/index.js` ou use como fallback
-
-## Troubleshooting
-
-### Formulários não funcionam
-- Verifique se as variáveis do Supabase estão corretas
-- Verifique o console do navegador para erros
-- O sistema usa fallback local se Supabase não estiver configurado
-
-### Imagens não carregam
-- Verifique se as URLs estão corretas
-- O componente LazyImage mostra fallback se houver erro
-
-### Analytics não aparece
-- Verifique se o Measurement ID está correto
-- Verifique o console do navegador para erros
-- Pode levar 24-48h para dados aparecerem no GA4
-
-## Estrutura do Projeto
-
-```
-aurea-imoveis/
-├── src/
-│   ├── components/       # Componentes reutilizáveis
-│   │   ├── Header.jsx
-│   │   ├── Footer.jsx
-│   │   ├── SEOHelmet.jsx
-│   │   ├── LazyImage.jsx
-│   │   └── Analytics.jsx
-│   ├── hooks/           # Custom hooks
-│   │   └── useFavorites.js
-│   ├── lib/             # Utilitários e API
-│   │   ├── supabase.js
-│   │   └── api.js
-│   ├── pages/           # Páginas do site
-│   │   ├── HomePage/
-│   │   ├── ListingPage/
-│   │   ├── PropertyDetailPage/
-│   │   ├── ContatoPage/
-│   │   └── SobrePage/
-│   ├── data/            # Dados mockados (temporário)
-│   │   └── index.js
-│   ├── App.jsx
-│   ├── main.jsx
-│   └── index.css
-├── public/              # Arquivos estáticos
-│   ├── robots.txt
-│   └── sitemap.xml
-├── supabase/            # Schema do banco
-│   └── schema.sql
-├── .env.example         # Exemplo de variáveis de ambiente
-└── package.json
+```powershell
+$env:VITE_SUPABASE_URL=''
+$env:VITE_SUPABASE_ANON_KEY=''
+$env:VITE_GA_MEASUREMENT_ID=''
+npm run dev -- --host 127.0.0.1 --port 5174 --strictPort
 ```
 
-## Suporte
+Abra `http://127.0.0.1:5174`. Os botões de demonstração preenchem credenciais fictícias; clique em Acessar Painel. Os dados ficam apenas no navegador dessa origem, separados da porta 5173. Isso não valida o backend real. Produção sem backend não concede acesso demo nem confirma envios.
 
-Para problemas ou dúvidas, verifique:
-- Documentação do Supabase: https://supabase.com/docs
-- Documentação do Vercel: https://vercel.com/docs
-- Documentação do React: https://react.dev
+## Testes
+
+```powershell
+npm run test:unit
+npm run test:security
+npm run test:e2e
+npm run lint
+npm run build
+npm run check:publish
+```
+
+- Unitários: regras de dados, dinheiro, CSV, configuração e reenvios.
+- Segurança: PostgreSQL isolado PGlite com papéis e interfaces Auth/Storage de teste, sem conexão com produção.
+- Navegador: Playwright inicia instâncias próprias nas portas 5190–5192. Usa demonstração, produção sem backend e interceptação de contratos HTTP. O preview usa `dist-e2e/`.
+- No Windows, usa o Chrome instalado. Em outro ambiente, informe `PLAYWRIGHT_CHROME_PATH` ou instale o navegador do Playwright.
+- Guarde logs redirecionados fora de `test-results/`, pois o Playwright limpa essa pasta antes de executar.
+- `check:publish` faz consultas de leitura e pode falhar por requisitos externos. Não significa que uma migração tenha sido aplicada ou que e-mail tenha sido entregue.
+
+## Proprietários: ativação somente após homologação
+
+O código novo reutiliza o formulário da página inicial e o CRM. Tem chave de reenvio, aviso único, responsável, prazo, lembrete interno cancelável e primeira resposta em rascunho. O consentimento para contato não autoriza anúncio ou fotos.
+
+`supabase/migrations/20261202_owner_intake.sql` é uma proposta local não aplicada ao projeto real. Começa desativada no banco e depende de `VITE_OWNER_INTAKE_ENABLED=true` na instância de homologação. Não habilitar essa opção no site principal antes de preparar o esquema e validar o fluxo real.
+
+Em um projeto separado, preparar o esquema existente revisado, aplicar a proposta, configurar responsável ativo ou rodízio, prazo/cota e ativar pelo painel. Validar os critérios de [CAPTACAO_PROPRIETARIOS.md](./CAPTACAO_PROPRIETARIOS.md), inclusive permissões, reenvios concorrentes, revogação de consentimento, documentos, Auth e e-mail para destinatário autorizado. Publicação continua manual, com revisão e autorizações separadas. Nenhum pagamento ou envio de mensagem é automatizado.
+
+## Preparação de produção
+
+1. Preencher no painel os dados empresariais reais: nome, CRECI jurídico, CNPJ, canais, endereço e critérios de conservação de dados. Não inventar valores para passar a checagem.
+2. Substituir imagens demonstrativas por fotos autorizadas dos imóveis e revisar conteúdo/identidade.
+3. Definir domínio HTTPS, configurar `VITE_SITE_URL` e os retornos exatos de Auth para cadastro e redefinição de senha.
+4. Configurar SMTP, validar confirmação e recuperação com destinatário autorizado e exigir confirmação de e-mail no Auth.
+5. Validar contas de corretor por papel/status e documentos privados, além dos fluxos reais pendentes.
+6. Executar as verificações e revisar os bloqueios. Só após aprovação específica, configurar a hospedagem (destino previsto: Vercel), build `npm run build`, saída `dist`.
+
+Este guia não autoriza deploy. O build gera robots/sitemap com o domínio configurado e não usa domínio fictício como substituição. Google Analytics é opcional via `VITE_GA_MEASUREMENT_ID` e só carrega após consentimento de estatísticas.
+
+## Operação e diagnóstico
+
+- Erro de conexão não libera demonstração em um site configurado: verifique URL/chave publicável, estado do projeto Supabase e políticas de acesso.
+- Não confirme atendimento ao visitante quando a gravação falhar. O formulário preserva os campos para tentar novamente.
+- Exclusão de anúncio ainda não limpa automaticamente as fotos no Storage. Planejar limpeza de objetos sem referência, preservando imagens compartilhadas/legadas.
+- Fotos de anúncio são públicas; documentos profissionais ficam no bucket privado e usam links temporários.
+- Não envie mensagens a clientes durante testes. Use registros fictícios identificados e escopo de limpeza autorizado.
