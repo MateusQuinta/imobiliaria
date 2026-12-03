@@ -70,7 +70,7 @@ O aviso e o lembrete são registros internos. O painel mostra o vencimento ao ab
 | --- | --- |
 | `npm run test:unit` | **13 passaram**, incluindo normalização, reenvio, solicitação nova e bloqueio do armazenamento pelo navegador. |
 | `npm run test:security` | **32 passaram** em PostgreSQL isolado PGlite: 19 anteriores + 13 do fluxo novo. Incluem rollback injetado no aviso, reenvio único, RLS por papel/atribuição, cancelamento, consentimentos, moderação e preservação após reaplicar migração. Auth e Storage são interfaces de teste. |
-| `npm run test:e2e` | **59 passaram**: demonstração, produção sem backend e contratos HTTP simulados. Os casos novos cobrem resposta perdida após gravação, persistência da chave, um lead/aviso, atendimento, autorizações, preparação de rascunho e indisponibilidade sem confirmação falsa. |
+| `npm run test:e2e` | **67 passaram** na consolidação mais recente, em 2,6 minutos: demonstração, produção sem backend e contratos HTTP simulados. Cobrem resposta perdida após gravação, persistência da chave, um lead/aviso, atendimento, autorizações, preparação de rascunho, indisponibilidade sem confirmação falsa, caminhos públicos de captação e renovação/revalidação de sessão. A consolidação anterior tinha 59 casos. |
 | Regressão após revisão final | Mais **3 casos direcionados passaram**: reenvio e armazenamento, atendimento local e configurações. A revisão final acrescentou teste unitário de sessão bloqueada e retenção das evidências de autorização no teste de segurança; as suítes respectivas passaram novamente. |
 | `npm run build` | Aprovado, com o fluxo remoto desativado por padrão. |
 | `npm run lint` | Código 0, com 81 avisos de manutenção anteriores; nenhum aviso nos novos módulos do fluxo. |
@@ -90,3 +90,16 @@ Na regressão direcionada, a primeira tentativa de redirecionar o log para dentr
 7. Somente depois desses resultados e da aprovação específica, planejar backup, migração e implantação de produção. Não considerar commit/push ou build local como publicação aprovada.
 
 Paginação, envio externo de rascunhos e integrações de notificação ficaram fora desta entrega, conforme o escopo solicitado. Comissão permanece manual e não é criada nem paga por esse fluxo.
+
+## Revisão adicional de entrada pública e sessão
+
+Depois do commit `9289e6e`, a auditoria encontrou duas lacunas que não apareciam nos 59 testes anteriores:
+
+- `src/hooks/useSupabaseAuth.jsx:46`: toda renovação de token colocava a autenticação em carregamento e retirava o perfil, desmontando as páginas privadas. Um teste reproduziu o desaparecimento de um formulário de anúncio preenchido durante uma consulta de perfil atrasada. A correção conserva a página para a mesma conta, revalida o perfil com prazo máximo de dez segundos e conserva a referência de dados idênticos. Troca de conta, saída, suspensão, perda de papel ou falha de consulta continuam retirando o acesso. Há regressões para anúncio e edição de perfil, suspensão, consulta indisponível, alteração de papel e saída durante resposta atrasada.
+- `src/App.jsx:62` e `src/pages/ContatoPage/index.jsx:17`: “Vender”/“Anunciar meu imóvel” levavam ao contato genérico. Agora `/vender` e a escolha de anunciar em `/contato` reutilizam `OwnerIntakeForm` quando o fluxo está habilitado. Nome/telefone já preenchidos são aproveitados; indisponibilidade não desvia silenciosamente para uma inserção genérica. Com a opção desativada, o site anterior continua compatível e `/vender` seleciona o assunto de anúncio, com título/canonical próprios.
+
+Os sete testes direcionados iniciais dessa revisão passaram, incluindo acessibilidade automatizada dos novos pontos de entrada. A primeira tentativa do caso de perfil indisponível excedeu a espera de cinco segundos do teste devido às retentativas reais do SDK para HTTP 503; o limite da expectativa foi alinhado aos dez segundos de timeout da aplicação. Não houve gravação no Supabase real ou mudança de permissões remotas.
+
+A suíte completa ampliada terminou com **67 aprovações e nenhuma falha**, incluindo os seis casos de sessão, os dois caminhos adicionais de captação e todas as regressões anteriores. Build aprovado; lint continua com código 0 e 81 avisos de manutenção. Os testes unitários e SQL anteriores não foram repetidos nesta revisão, pois seus módulos não mudaram.
+
+Depois da consolidação, três casos de sessão foram reforçados para aguardar o corpo da resposta e a atualização visual antes de conferir os campos; o teste de saída retorna à rota privada pelo histórico da mesma página. Os três passaram novamente, sem alteração do código da aplicação.
