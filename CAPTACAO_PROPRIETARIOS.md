@@ -29,7 +29,7 @@ As linhas acima registram o código anterior à implementação, no commit de pa
 
 ## P0 — ambiente e limites
 
-No início da revisão, o usuário informou não ter projeto separado de homologação nem destinatário autorizado e pediu testes isolados. Em 03/12/2026 autorizou o e-mail comercial configurado para testes de cadastro e recuperação; ainda não houve envio/entrega real. Não há homologação separada informada nem Docker/Supabase CLI nas verificações iniciais. PostgreSQL isolado e Playwright com interceptações não são um Supabase de homologação com Auth, Storage e SMTP reais.
+No início da revisão, o usuário informou não ter projeto separado de homologação nem destinatário autorizado e pediu testes isolados. Em 03/12/2026 autorizou o e-mail comercial configurado e abriu o Gmail: convite e recuperação foram recebidos de verdade, o retorno abriu a página local correta e uma conta pendente foi bloqueada no CRM. A definição da senha ainda depende da titular. Também foram comprovados upload/leitura de dois anexos fictícios próprios, expiração do link e bloqueio anônimo no Storage real; veja limites e inventário em `PREPARACAO_PUBLICACAO.md`. Isso não valida o novo fluxo estruturado nem o credenciamento público completo. Não há homologação separada informada nem Docker/Supabase CLI nas verificações iniciais. PostgreSQL isolado e interceptações HTTP continuam sendo testes isolados.
 
 A rodada anterior validou no serviço real o contato genérico (com sessão e anônimo), CRM, visita, comissão fictícia, foto de anúncio, saída e bloqueio após sair. Todos os registros fictícios autorizados foram removidos. Essa rodada não comprova o fluxo novo de proprietários.
 
