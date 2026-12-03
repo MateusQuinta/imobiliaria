@@ -1,5 +1,13 @@
 # Captação de proprietários — revisão e implantação
 
+## Revalidação direcionada — 03/12/2026
+
+Executada sobre `master` em `5b7cd49`, com árvore limpa, após o pedido de validar o próximo passo. **13 unitários, 32 de permissões e 8 testes direcionados de navegador passaram**. A rodada do navegador terminou em 33 segundos e cobriu entrada pelo rodapé e assunto de contato, reenvio após resposta perdida sem duplicar lead/aviso, indisponibilidade sem confirmação falsa, responsável/prazo configuráveis, revisão de rascunho, atendimento/cancelamento do lembrete, autorizações separadas e acessibilidade do perfil.
+
+Os comandos foram `npm run test:unit`, `npm run test:security` e Playwright direcionado a `owner-intake.spec.js`, aos dois casos locais de proprietário/configuração e à acessibilidade de `/admin/profile`. Logs ignorados pelo Git: `owner-validation-unit.log`, `owner-validation-security.log` e `owner-validation-browser.log`. Lint e build já haviam passado no mesmo código, na revisão imediatamente anterior; não foram repetidos por esta atualização documental.
+
+**Esta rodada é isolada, não homologação do serviço Supabase.** O banco dos testes é PGlite, e o navegador usa demonstração local e contratos HTTP interceptados. A migração nova não foi aplicada à produção e o fluxo remoto continua desativado. Para validar o fluxo novo no serviço real, ainda falta disponibilizar o projeto separado descrito no roteiro de ativação. Não confundir os testes reais de login/arquivos do projeto existente com validação remota desse fluxo.
+
 ## Ponto de partida confirmado
 
 Revisão iniciada em `master`, commit `85fe1f2`, com árvore limpa. A referência `3375aeb` informada pelo usuário é ancestral; as correções posteriores de contraste, auditoria e upload e as verificações reais do CRM foram preservadas. Não houve reconstrução do site ou migração nova aplicada em produção.
@@ -29,7 +37,7 @@ As linhas acima registram o código anterior à implementação, no commit de pa
 
 ## P0 — ambiente e limites
 
-No início da revisão, o usuário informou não ter projeto separado de homologação nem destinatário autorizado e pediu testes isolados. Em 03/12/2026 autorizou o e-mail comercial configurado e abriu o Gmail: convite e recuperação foram recebidos de verdade, o retorno abriu a página local correta e uma conta pendente foi bloqueada no CRM. A definição da senha ainda depende da titular. Também foram comprovados upload/leitura de dois anexos fictícios próprios, expiração do link e bloqueio anônimo no Storage real; veja limites e inventário em `PREPARACAO_PUBLICACAO.md`. Isso não valida o novo fluxo estruturado nem o credenciamento público completo. Não há homologação separada informada nem Docker/Supabase CLI nas verificações iniciais. PostgreSQL isolado e interceptações HTTP continuam sendo testes isolados.
+No início da revisão, o usuário informou não ter projeto separado de homologação nem destinatário autorizado e pediu testes isolados. Em 03/12/2026 autorizou o e-mail comercial configurado e abriu o Gmail: convite e recuperação foram recebidos de verdade, o retorno abriu a página local correta e uma conta inicialmente pendente foi bloqueada no CRM. O usuário depois redefiniu a senha manualmente e entrou novamente; a ativação administrativa posterior teve autorização específica. Também foram comprovados upload/leitura de dois anexos fictícios próprios, expiração do link e bloqueio anônimo no Storage real. Após confirmação específica, os dois arquivos e seus vínculos foram removidos, preservando conta e anúncio; veja limites e inventário em `PREPARACAO_PUBLICACAO.md`. Isso não valida o novo fluxo estruturado nem o credenciamento público completo. Não há homologação separada informada nem Docker/Supabase CLI nas verificações iniciais. PostgreSQL isolado e interceptações HTTP continuam sendo testes isolados.
 
 A rodada anterior validou no serviço real o contato genérico (com sessão e anônimo), CRM, visita, comissão fictícia, foto de anúncio, saída e bloqueio após sair. Todos os registros fictícios autorizados foram removidos. Essa rodada não comprova o fluxo novo de proprietários.
 
