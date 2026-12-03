@@ -82,7 +82,7 @@ export default function Sidebar({ onLogout }) {
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold text-white truncate">{profile?.name || 'Corretor'}</p>
             <p className="text-[11px] text-white/50 truncate">
-              CRECI: {profile?.creci || 'Em análise'}
+              CRECI: {profile?.creci || 'Não informado'}
             </p>
           </div>
         </div>
