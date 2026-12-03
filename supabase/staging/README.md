@@ -13,3 +13,13 @@ Não executar os scripts históricos como setup final. Esta base não importa da
 `tests/security/staging-base.test.js` verifica em PGlite o bloqueio inicial, a recusa de reaplicação, as duas migrações e a solicitação idempotente até o atendimento. Auth/Storage são interfaces SQL isoladas; não representam teste remoto ou entrega de e-mail.
 
 Projeto criado pelo usuário e conferido no painel em 03/12/2026: `gbdhtzofzycpfqbaokdy`, nome `vivabelle-homologacao`, região `us-east-1`. O projeto operacional continua separado, `kgmbdsamqczrkcphopbd`. Não copiar dados privados entre eles. Nenhuma senha deve ser colocada em variável `VITE_*`, documentação ou Git.
+
+## Aplicação e servidor local
+
+Em 03/12/2026, base e duas migrações do commit `d53e3c9` foram aplicadas juntas, em uma transação, somente no projeto de homologação. O SQL Editor retornou sucesso. Consulta posterior confirmou 11 tabelas públicas e 11 com RLS, bucket de documentos privado, zero usuários Auth, imóveis e leads, e RPC com versão 1, enabled=false e ready=false. A indicação main/PRODUCTION do painel é o nome da branch interna desse projeto novo, não o projeto operacional.
+
+Configuração local ignorada pelo Git: `.env.homologacao.local`, somente com URL, chave publicável e opções públicas. Iniciar com `npm run dev:staging`. O comando exige o arquivo específico, confere exatamente a URL deste projeto e a chave publicável e usa porta 5175 em 127.0.0.1. Não usar o comando genérico para evitar herdar o backend operacional sem perceber. A recusa de uma URL de produção foi exercitada e passou.
+
+O navegador real abriu `/vender` em 5175 e mostrou indisponibilidade, sem formulário ou confirmação falsa, enquanto o serviço está desativado. Auth Site URL foi salvo como `http://127.0.0.1:5175`, com somente os dois retornos exatos `/cadastro-em-analise` e `/admin/redefinir-senha`. Nenhuma configuração do projeto operacional foi alterada.
+
+Próximas etapas: contas de teste e autorização para seus papéis, responsável/prazo/cota, ativação somente na homologação e fluxo completo com sessão real. Nenhuma concessão administrativa nesse projeto novo foi feita. A configuração inicial não equivale a validar Auth, e-mail, concorrência ou o fluxo completo por navegador.

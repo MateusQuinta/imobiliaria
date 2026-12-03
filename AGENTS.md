@@ -29,6 +29,7 @@ npm run lint
 ## Key Technical Decisions
 
 ### Backend: Supabase
+- Homologação criada pelo usuário em 03/12/2026: `gbdhtzofzycpfqbaokdy`, `vivabelle-homologacao`. Base `supabase/staging/empty-project-base.sql` e duas migrações aplicadas ali em uma transação; sucesso e 11 tabelas com RLS, documentos privados e zero dados/contas conferidos. NÃO aplicar a base vazia em projeto existente. Produção `kgmbdsamqczrkcphopbd` preservada, sem migração owner_intake. Iniciar homologação com `npm run dev:staging` (5175), configuração ignorada `.env.homologacao.local`; guarda bloqueia URL operacional e foi testada. Auth usa 127.0.0.1:5175 e dois retornos exatos. Captação ainda desativada; faltam contas/papéis e fluxo real. Segurança isolada agora 34 casos aprovados. Detalhes em `supabase/staging/README.md`; notas anteriores de ausência de homologação são históricas.
 - PostgreSQL + Auth + Storage + Edge Functions
 - Migração aplicada ao projeto existente em 02/12/2026: `supabase/migrations/20261201_existing_project_crm.sql`.
 - Tabelas operacionais: properties, admin_users, leads, visits, commissions, audit_logs, agency_settings. Tabelas antigas de contato foram preservadas.

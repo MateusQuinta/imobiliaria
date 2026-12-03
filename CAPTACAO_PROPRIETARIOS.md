@@ -1,5 +1,11 @@
 # Captação de proprietários — revisão e implantação
 
+## Homologação real criada e inicializada — 03/12/2026
+
+O usuário criou `vivabelle-homologacao` (`gbdhtzofzycpfqbaokdy`). A base vazia fechada e as duas migrações foram aplicadas juntas em uma transação somente nesse projeto, com sucesso no SQL Editor. Foram conferidas 11 tabelas com RLS, documentos privados, nenhuma conta ou dado importado e captação desativada. O site separado em 127.0.0.1:5175 respondeu corretamente ao estado desativado; os dois retornos exatos de Auth foram salvos. A versão operacional permanece em seu projeto anterior, sem a migração nova. Detalhes e limites atuais em `supabase/staging/README.md`; as referências abaixo à ausência de homologação descrevem as rodadas anteriores.
+
+As verificações de segurança passaram agora em **34 casos** (32 anteriores e dois da base vazia). Lint passou com avisos de manutenção. O comando `npm run dev:staging` foi iniciado e sua recusa da URL operacional também foi testada. O fluxo completo real e os papéis das contas de homologação ainda precisam ser exercitados; não foram considerados aprovados por esses resultados.
+
 ## Revalidação direcionada — 03/12/2026
 
 Executada sobre `master` em `5b7cd49`, com árvore limpa, após o pedido de validar o próximo passo. **13 unitários, 32 de permissões e 8 testes direcionados de navegador passaram**. A rodada do navegador terminou em 33 segundos e cobriu entrada pelo rodapé e assunto de contato, reenvio após resposta perdida sem duplicar lead/aviso, indisponibilidade sem confirmação falsa, responsável/prazo configuráveis, revisão de rascunho, atendimento/cancelamento do lembrete, autorizações separadas e acessibilidade do perfil.

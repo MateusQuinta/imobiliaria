@@ -2,6 +2,8 @@
 
 Atualização em 03/12/2026. **Ainda não pronto para receber clientes.** O Supabase existente foi recuperado, e a migração CRM foi aplicada com autorização do usuário. Marca, registro profissional e contatos foram informados e salvos; domínio, enquadramento da divulgação e validações operacionais continuam pendentes. Não foi realizado deploy.
 
+Homologação separada agora criada pelo usuário e inicializada: `gbdhtzofzycpfqbaokdy`, sem dados de produção. Base e migrações aplicadas com sucesso, 11 tabelas com RLS e documentos privados conferidos; captação começa desativada. Site local separado em 5175, com proteção contra URL operacional e retornos exatos de Auth. São 34 testes de segurança isolados aprovados após incluir dois da base nova. Ainda faltam contas/papéis e o fluxo completo real nessa homologação. A nova migração continua fora da produção. Veja `supabase/staging/README.md`; os relatos anteriores de inexistência de homologação são históricos.
+
 ## Dados confirmados e decisão sobre a publicação
 
 O usuário informou registro CRECI de pessoa física de São Paulo, ausência de CNPJ e de sede física e confirmou o WhatsApp da responsável. Nome de divulgação, CRECI informado, telefone, WhatsApp e e-mail comercial foram atualizados somente em `agency_settings`, pelo painel autenticado do Supabase. Consulta da RPC pública confirmou os cinco campos, mantendo CNPJ e endereço ausentes. A página `/contato` conectada mostrou os links corretos de telefone, WhatsApp e e-mail e o registro de pessoa física. Nenhum identificador fiscal pessoal foi copiado para o site, arquivos, logs de projeto ou Git.
