@@ -1,16 +1,11 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../hooks/useAuth'
 import { 
-  User, 
   ShieldCheck, 
-  Phone, 
-  Mail, 
-  MapPin, 
   ExternalLink, 
   Save, 
-  Upload, 
   Camera,
   FileCheck
 } from 'lucide-react'
@@ -29,6 +24,7 @@ export default function ProfilePage() {
   })
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
+  const operation = useRef('')
 
   useEffect(() => {
     if (profile) {
@@ -44,16 +40,22 @@ export default function ProfilePage() {
   }, [profile])
 
   const handleAvatarUpload = async (file) => {
-    if (!file) return
-    if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 2 * 1024 * 1024) { toast.error('Selecione JPG, PNG ou WebP de até 2 MB.'); return }
-    if (isLocalMode) {
-      const reader = new FileReader()
-      reader.onload = () => setFormData(prev => ({ ...prev, avatar_url: reader.result }))
-      reader.readAsDataURL(file)
-      return
-    }
+    if (!file || operation.current) return
+    if (!['image/jpeg','image/png','image/webp'].includes(file.type) || !file.size || file.size > 2 * 1024 * 1024) { toast.error('Selecione JPG, PNG ou WebP de até 2 MB.'); return }
+    operation.current = 'upload'
     setUploading(true)
     try {
+      if (isLocalMode) {
+        const localImage = await new Promise((resolve,reject) => {
+          const reader = new FileReader()
+          reader.onload = () => resolve(reader.result)
+          reader.onerror = () => reject(new Error('Não foi possível ler a foto.'))
+          reader.readAsDataURL(file)
+        })
+        setFormData(prev => ({ ...prev, avatar_url:localImage }))
+        toast.success('Foto preparada na demonstração. Salve o perfil neste navegador.')
+        return
+      }
       const ext = { 'image/jpeg':'jpg','image/png':'png','image/webp':'webp' }[file.type]
       const fileName = `avatar-${crypto.randomUUID()}.${ext}`
       const filePath = `avatars/${user.id}/${fileName}`
@@ -70,15 +72,18 @@ export default function ProfilePage() {
 
       setFormData(prev => ({ ...prev, avatar_url: publicUrl }))
       toast.success('Foto enviada. Salve o perfil para publicá-la.')
-    } catch (err) {
+    } catch {
       toast.error('Erro ao enviar foto.')
     } finally {
+      operation.current = ''
       setUploading(false)
     }
   }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+    if (operation.current) return
+    operation.current = 'save'
     setSaving(true)
     try {
       const { error } = await updateManagedRecord('admin_users', user.id, {
@@ -94,9 +99,10 @@ export default function ProfilePage() {
 
       await refreshProfile()
       toast.success('Perfil atualizado com sucesso!')
-    } catch (err) {
+    } catch {
       toast.error('Erro ao salvar alterações.')
     } finally {
+      operation.current = ''
       setSaving(false)
     }
   }
@@ -126,6 +132,8 @@ export default function ProfilePage() {
       </div>
 
       <form onSubmit={handleSubmit} className="bg-white rounded-3xl p-8 shadow-sm border border-warm-200 space-y-8">
+        <fieldset disabled={saving} className="space-y-8 min-w-0">
+        <legend className="sr-only">Dados do perfil profissional</legend>
         {/* Foto de perfil e resumo */}
         <div className="flex flex-col sm:flex-row items-center gap-6 pb-8 border-b border-warm-200">
           <div className="relative group">
@@ -139,10 +147,11 @@ export default function ProfilePage() {
               <span className="text-[10px] font-semibold mt-1">{uploading ? 'Enviando...' : 'Alterar Foto'}</span>
               <input
                 type="file"
-                accept="image/*"
-                disabled={uploading}
+                accept="image/jpeg,image/png,image/webp"
+                aria-label="Foto de perfil"
+                disabled={uploading || saving}
                 className="sr-only"
-                onChange={e => handleAvatarUpload(e.target.files[0])}
+                onChange={event => { const file=event.target.files?.[0];event.target.value='';void handleAvatarUpload(file) }}
               />
             </label>
           </div>
@@ -211,6 +220,7 @@ export default function ProfilePage() {
             </label>
             <input
               type="url"
+              disabled={uploading || saving}
               value={formData.avatar_url}
               onChange={e => setFormData({...formData, avatar_url: e.target.value})}
               placeholder="https://..."
@@ -259,13 +269,14 @@ export default function ProfilePage() {
         <div className="flex justify-end">
           <button
             type="submit"
-            disabled={saving}
+            disabled={saving || uploading}
             className="btn btn-primary gap-2 py-3 px-8 text-sm font-semibold shadow-md"
           >
             <Save size={16} />
-            {saving ? 'Salvando...' : 'Salvar Alterações'}
+            {saving ? 'Salvando...' : uploading ? 'Aguarde o envio da foto...' : 'Salvar Alterações'}
           </button>
         </div>
+        </fieldset>
       </form>
     </div>
   )

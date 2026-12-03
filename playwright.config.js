@@ -13,7 +13,7 @@ export default defineConfig({
   projects: [
     { name: 'demo', testMatch: /demo.spec.js/, use: { baseURL: 'http://127.0.0.1:5190' } },
     { name: 'production', testMatch: /production.spec.js/, use: { baseURL: 'http://127.0.0.1:5191' } },
-    { name: 'integration', testMatch: /(integration|admin-a11y|owner-intake).spec.js/, use: { baseURL: 'http://127.0.0.1:5192' } },
+    { name: 'integration', testMatch: /(integration|admin-a11y|owner-intake|profile-files).spec.js/, use: { baseURL: 'http://127.0.0.1:5192' } },
   ],
   webServer: [
     { command:'npm run dev -- --host 127.0.0.1 --port 5192 --strictPort',url:'http://127.0.0.1:5192',reuseExistingServer:false,

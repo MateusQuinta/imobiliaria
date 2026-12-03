@@ -8,6 +8,22 @@ async function login(page) {
   await expect(page).toHaveURL(/admin\/dashboard/)
 }
 
+test('foto de perfil na demonstração é salva localmente e permanece após recarregar',async({page})=>{
+  await login(page)
+  await page.goto('/admin/profile')
+  await page.getByLabel('Nome de exibição',{exact:true}).fill('Perfil local com foto')
+  await page.getByLabel('Foto de perfil',{exact:true}).setInputFiles({name:'avatar.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aM0YAAAAASUVORK5CYII=','base64')})
+  await expect(page.getByText('Foto preparada na demonstração. Salve o perfil neste navegador.',{exact:true})).toBeVisible()
+  await expect(page.locator('input[type=url]')).toHaveValue(/^data:image\/png;base64,/)
+  await page.getByRole('button',{name:'Salvar Alterações',exact:true}).click()
+  await expect(page.getByText('Perfil atualizado com sucesso!',{exact:true})).toBeVisible()
+  await page.reload()
+  await expect(page.getByLabel('Nome de exibição',{exact:true})).toHaveValue('Perfil local com foto')
+  const avatar=page.locator('form').getByRole('img',{name:'Perfil local com foto',exact:true})
+  await expect(avatar).toHaveAttribute('src',/^data:image\/png;base64,/)
+  await expect.poll(()=>avatar.evaluate(element=>element.naturalWidth)).toBeGreaterThan(0)
+})
+
 test('controles da foto ficam visíveis com foco e no celular', async ({ page }) => {
   await login(page)
   await page.goto('/admin/properties/new')

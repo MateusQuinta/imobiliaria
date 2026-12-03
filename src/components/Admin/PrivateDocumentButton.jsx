@@ -2,7 +2,11 @@ import { useEffect, useState } from 'react'
 import { brokerDocumentUrl } from '../../lib/brokerDocuments'
 import toast from 'react-hot-toast'
 
-export default function PrivateDocumentButton({ path, userId, label = 'Visualizar documento' }) {
+export default function PrivateDocumentButton(props) {
+  return <PrivateDocumentAccess key={props.userId+':'+props.path} {...props} />
+}
+
+function PrivateDocumentAccess({ path, userId, label = 'Visualizar documento' }) {
   const [url, setUrl] = useState('')
   const [loading, setLoading] = useState(false)
   useEffect(() => {
