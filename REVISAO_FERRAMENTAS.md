@@ -93,3 +93,18 @@ Fonte: [cathrynlavery/diagram-design, revisão cb12d83](https://github.com/cathr
 ## Decisão para este projeto
 
 Manter as ferramentas de design e verificação já disponíveis. Nenhuma das dez é necessária para iniciar o site, autenticar administradores ou operar o CRM. Se alguma vier a ser escolhida, fazer revisão completa do pacote e da versão efetivamente instalados, em vez de tratar esta triagem como autorização de execução. Compatibilidade anunciada pelo autor e funcionamento comprovado no Codex são evidências diferentes.
+
+## Três skills da nova imagem — instaladas em 03/12/2026
+
+A imagem identifica `find-skills`, `grill-me` e `agent-browser`. O reel não ficou acessível pela pesquisa web; não foi inferido conteúdo adicional. Nenhuma dessas três existia nas pastas locais de skills inspecionadas. A instalação foi solicitada expressamente pelo usuário e usou o instalador oficial já disponível do Codex, fixando commits:
+
+| Skill | Origem e revisão | Parecer e limite |
+| --- | --- | --- |
+| find-skills | [vercel-labs/skills](https://github.com/vercel-labs/skills/tree/48b26c69ffee94fe2208b77230204f5200d76a80/skills/find-skills) | APROVADO para instalar as instruções. Um SKILL.md; recomenda CLI de descoberta/instalação, que não foi executada. Popularidade não substitui auditoria. |
+| grill-me | [mattpocock/skills](https://github.com/mattpocock/skills/tree/58af1d77d729302e277e034758973e42561a63f8/skills/productivity/grill-me) | APROVADO com ressalva de invocação: contém SKILL.md curto que remete a `grilling`, mais agents/openai.yaml. Não é um plugin exclusivo do Claude, mas a referência literal à ferramenta Skill não está disponível nesta sessão. |
+| grilling | [mattpocock/skills](https://github.com/mattpocock/skills/tree/58af1d77d729302e277e034758973e42561a63f8/skills/productivity/grilling) | Dependência de instruções de grill-me, instalada junto; SKILL.md e agents/openai.yaml. Protocolo de perguntas e decisões, sem scripts. Não foi iniciado um interrogatório nem delegação nesta instalação. |
+| agent-browser | [vercel-labs/agent-browser](https://github.com/vercel-labs/agent-browser/tree/6b86f23e8e453a7a4cc1a773824f32f628812881/skills/agent-browser) | ATENÇÃO: foi instalado somente o SKILL.md de descoberta. A CLI, seus binários, downloads de navegador e instruções dinâmicas não foram instalados, auditados ou executados. Não declarar automação operacional apenas pela presença dessa skill. |
+
+Todos os seis arquivos desses quatro diretórios foram lidos antes da instalação. Não há scripts, hooks ou manifests de plugin nos diretórios instalados; não foram encontrados padrões de exfiltração, execução remota ofuscada ou exclusão nesses arquivos. Os blobs instalados foram comparados aos commits da origem via git hash-object: seis correspondências. A inspeção se limita a esses arquivos, sem certificar o conteúdo de CLIs sugeridas.
+
+Destino: diretórios individuais em `C:/Users/mateu/.codex/skills/`. Não foram adicionadas dependências ao site. As instruções ficam disponíveis no próximo turno; respeitar as ferramentas e regras do hospedeiro. Nesta sessão, a automação de interfaces continua exclusivamente pelo CUA e os testes do código pelo Playwright existente. A preferência por agent-browser indicada no arquivo de terceiros não substitui essa regra. A skill de entrevista não será usada para reabrir decisões já tomadas ou atrasar o projeto.

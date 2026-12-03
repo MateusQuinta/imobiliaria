@@ -89,6 +89,8 @@ Na regressão direcionada, a primeira tentativa de redirecionar o log para dentr
 
 ## Ativação futura: passos concretos, sem executar em produção
 
+Em 03/12/2026, o painel da organização Viva Belle apresentou a criação de projeto no plano FREE. O formulário foi preparado com nome `vivabelle-homologacao` e região Americas; não foi enviado, nenhum projeto foi criado e nenhuma senha foi preenchida pelo agente. A criação exige que o usuário defina a senha do banco no próprio navegador. Não copiar a senha para o chat, repositório ou configuração do frontend. A disponibilidade efetiva da cota gratuita precisa ser confirmada pelo serviço ao criar; se houver cobrança ou pedido de upgrade, interromper antes de contratar. A preparação não autoriza migração na produção existente.
+
 1. Disponibilizar projeto Supabase separado e contas de teste: administrador, corretor responsável, outro corretor, pendente e suspenso. Para cadastro/recuperação, o e-mail comercial configurado já foi autorizado como destinatário de teste; preparar o provedor antes de enviar. Não usar contas de clientes nem ampliar esse escopo para outras mensagens.
 2. Reproduzir o esquema revisado do projeto existente em homologação e aplicar `20261202_owner_intake.sql` **somente ali**, após revisão. Os scripts históricos não são uma configuração final segura.
 3. Apontar uma configuração local/preview exclusivo para esse projeto, com chave publicável e `VITE_OWNER_INTAKE_ENABLED=true`. Manter o site principal e a produção com a opção desativada.
