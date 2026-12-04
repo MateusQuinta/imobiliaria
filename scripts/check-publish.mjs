@@ -1,6 +1,7 @@
 import { loadEnv } from 'vite'
 import { readFile } from 'node:fs/promises'
 import { assertSafeFrontendEnv, isPublicSupabaseKey, isSupabaseUrl, publicSiteOrigin } from '../src/lib/config.js'
+import { agencyPublicationChecks } from '../src/lib/agencyValidation.js'
 
 const env = loadEnv('production',process.cwd(),'VITE_')
 const failures = []
@@ -32,9 +33,8 @@ if (connected) {
     check(result.ok,'Dados públicos da imobiliária disponíveis')
     if (result.ok) {
       const agency = await result.json()
-      for (const [field,label] of [['company_name','nome'],['company_creci','CRECI'],['company_cnpj','CNPJ'],['company_email','e-mail'],['company_phone','telefone'],['company_address','endereço'],['privacy_retention','critérios de conservação de dados']]) {
-        check(Boolean(agency?.[field]?.trim()) && !/example|teste|12345-J|12\.345\.678|placeholder|yourdomain/i.test(agency[field]),'Imobiliária: ' + label + ' preenchido sem exemplo conhecido')
-      }
+      for (const item of agencyPublicationChecks(agency)) check(item.passed,item.message)
+      console.log('REVISÃO MANUAL Divulgação do nome/marca, identificação profissional e privacidade precisam de conferência antes da publicação.')
     }
     for (const [table,fields] of [['properties','id,category,tour_url,gallery,moderation_status'],['leads','id,history,broker_id'],['visits','id,scheduled_date'],['commissions','id,commission_amount'],['audit_logs','id,action'],['agency_settings','id,privacy_retention']]) {
       const response = await request('/rest/v1/' + table + '?select=' + fields + '&limit=0')
@@ -70,4 +70,4 @@ try {
 if (failures.length) {
   console.error('\nPublicação bloqueada por ' + failures.length + ' pendência(s). Nenhum dado foi alterado.')
   process.exitCode = 1
-} else console.log('\nChecagens automáticas de publicação aprovadas. Confira também os testes autenticados e a validação operacional documentada.')
+} else console.log('\nChecagens técnicas automáticas aprovadas. A divulgação, privacidade, testes autenticados e operação ainda exigem a conferência documentada antes de publicar.')

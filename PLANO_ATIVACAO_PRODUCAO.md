@@ -10,7 +10,7 @@ Origem de homologação: `gbdhtzofzycpfqbaokdy`, porta 5175. Produção existent
 
 1. Concluir login por senha e conferir acesso de duas contas distintas em homologação, sem trocar papéis para representar pessoas diferentes. Usar somente registros e destinatários fictícios autorizados.
 2. Aplicar e homologar `20261203_public_lead_intake.sql` no projeto separado; ainda não aplicado remotamente. Testar contato e interesse no navegador, reenvio, falha e leitura do CRM; confirmar que INSERT direto e tabelas antigas são recusados. Testar também a captação de proprietários após fechar INSERT direto.
-3. Conferir identidade pública com a responsável, conservação de dados e uso da marca com CRECISP. Não inventar CNPJ/escritório; o verificador ainda contém dois requisitos legados que precisam refletir o enquadramento revisado.
+3. Conferir identidade pública com a responsável, conservação de dados e uso da marca com CRECISP. O verificador agora aceita o cadastro F sem CNPJ/escritório, mas não aprova registro profissional, marca ou enquadramento. A consulta está pronta em `CONSULTA_CRECISP_RASCUNHO.md`, ainda não enviada. Não inventar dados.
 4. Definir proteção contra abuso no gateway/servidor, monitoramento e limites operacionais. Cota por telefone e honeypot reduzem abuso, mas não impedem alguém de alternar telefones nem substituem proteção contra volume de tráfego.
 5. Preparar SMTP de operação, confirmação obrigatória e remetente/destinatário autorizado. Validar entrega e recuperação depois da mudança. Não enviar mensagens a clientes para testar.
 6. Preparar backup e comprovar restauração, conforme a próxima seção. Só então apresentar os arquivos finais, efeitos e plano de ativação para **aprovação específica** da responsável.

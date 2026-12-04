@@ -2,6 +2,8 @@
 
 ## Estado atual — auditoria de segurança de 03/12/2026
 
+Última revisão: verificador e configurações aceitam o cadastro de pessoa física sem CNPJ ou escritório; check:publish ainda bloqueia por 11 alertas. Não representa aprovação de marca/CRECI. Consulta pronta em [CONSULTA_CRECISP_RASCUNHO.md](CONSULTA_CRECISP_RASCUNHO.md), não enviada. 22 unitários e quatro E2E direcionados aprovados; demais resultados e limites no relatório. Continua o handoff de senha: nenhum retorno manual recebido, não retomar CUA.
+
 Continuação local a partir de `e70cc4f`: nova RPC de contato/interesse com validação, reenvio idempotente, cota e bloqueio de INSERT direto preparada em `20261203_public_lead_intake.sql`, **não aplicada a nenhum banco remoto**. Habilitar `VITE_PUBLIC_LEAD_RPC_ENABLED` só depois de migrar e homologar. O navegador está em handoff para senha de homologação: não retomá-lo até a titular devolver o controle. Roteiro de backup/mudança em [PLANO_ATIVACAO_PRODUCAO.md](PLANO_ATIVACAO_PRODUCAO.md). Resultados atuais no relatório de auditoria.
 
 Leia primeiro [AUDITORIA_SEGURANCA_20261203.md](AUDITORIA_SEGURANCA_20261203.md) e [validação real da homologação](supabase/staging/VALIDACAO_20261203.md). As contagens e pendências antigas abaixo são históricas. Homologação real existente, captação exercitada e conta comercial admin/active por autorização. As migrações de identidade e catálogo público foram aplicadas e testadas **somente em homologação**. Produção permanece sem owner_intake e sem essas correções de banco; exige aprovação específica, assim como deploy. A recuperação de senha de homologação chegou à tela Nova senha; entrada/confirmação/envio de nova senha são manuais. Não confundir com a recuperação anterior concluída na produção.

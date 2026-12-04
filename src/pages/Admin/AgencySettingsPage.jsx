@@ -7,12 +7,13 @@ import { getAgencySettings, logAuditEvent } from '../../lib/api'
 import { DEMO_AGENCY, EMPTY_AGENCY, normalizeAgency, safeHttpsUrl } from '../../lib/agency'
 import { ownerIntakeEnabled } from '../../lib/ownerIntakeApi'
 import { getMockBrokers } from '../../lib/localAuth'
+import { isCnpjFormat } from '../../lib/agencyValidation'
 
 const CONTACT_FIELDS = [
-  ['company_name','Nome / razão social','text'], ['company_creci','CRECI jurídico','text'],
-  ['company_cnpj','CNPJ','text'], ['company_phone','Telefone principal','tel'],
+  ['company_name','Nome de divulgação','text'], ['company_creci','CRECI do responsável / empresa','text'],
+  ['company_cnpj','CNPJ (se houver)','text'], ['company_phone','Telefone principal','tel'],
   ['company_whatsapp','WhatsApp oficial','tel'], ['company_email','E-mail institucional','email'],
-  ['company_address','Endereço da sede','text'], ['office_hours','Horário de atendimento','text'],
+  ['company_address','Endereço de atendimento (se houver)','text'], ['office_hours','Horário de atendimento','text'],
 ]
 const SOCIAL_FIELDS = [['instagram_url','Instagram'],['facebook_url','Facebook'],['linkedin_url','LinkedIn'],['youtube_url','YouTube']]
 export default function AgencySettingsPage() {
@@ -46,6 +47,9 @@ export default function AgencySettingsPage() {
   async function save(event) {
     event.preventDefault()
     if (saving) return
+    if (settings.company_cnpj?.trim() && !isCnpjFormat(settings.company_cnpj)) {
+      toast.error('Informe um CNPJ no formato de 14 posições ou deixe o campo em branco. Não use CPF.'); return
+    }
     for (const [key,label] of SOCIAL_FIELDS) {
       if (settings[key] && !safeHttpsUrl(settings[key])) { toast.error('Use um endereço HTTPS válido para ' + label + '.'); return }
     }

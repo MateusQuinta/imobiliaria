@@ -6,6 +6,22 @@
 
 Revisão iniciada em `master`, commit `723ed5f`, com duas alterações de testes ainda locais. A base de implementação anterior desta mesma auditoria está nesse commit; a referência original `3375aeb` do pedido é histórica. Não houve reset de histórico ou troca para cópia alternativa.
 
+## Continuação mais recente — cadastro de pessoa física
+
+Revisão partiu de `master` em `a251a19`, sem alterações locais. O endpoint público confirmou o CRECI informado `339376-F/SP`, CNPJ vazio e endereço de atendimento vazio. Foram somente consultas de leitura; não foi utilizado identificador fiscal pessoal, alterada a produção ou retomado o navegador entregue à titular.
+
+- `src/lib/agencyValidation.js:17` separa campos técnicos obrigatórios dos opcionais. Para a identificação F informada, não exige CNPJ nem escritório. Para J, mantém CNPJ obrigatório. Se CNPJ/endereço forem preenchidos, são conferidos; o formato do CNPJ aceita também letras nas primeiras 12 posições e números nas duas últimas.
+- `src/pages/Admin/AgencySettingsPage.jsx:13` identifica CRECI do responsável/empresa e campos opcionais. O painel recusa identificador pessoal digitado por engano em CNPJ antes de enviar e mantém os campos. Essa é uma validação da interface, não uma restrição nova para gravações administrativas diretas na API.
+- `scripts/check-publish.mjs:36` usa a checagem ajustada e apresenta revisão manual de divulgação/privacidade separadamente. Interpretar F/J ou conferir formato **não equivale a consultar o cadastro, conferir dígitos verificadores ou aprovar registro/marca**. Um resultado técnico positivo não libera divulgação ou deploy automaticamente.
+
+Resultados: **22 unitários aprovados**, quatro testes de navegador direcionados aprovados (duas regressões existentes e dois novos casos de PF/CNPJ), build aprovado e lint saída 0 com 74 avisos. Os demais casos da última suíte completa de 86 não foram repetidos por esta alteração restrita a configurações/verificador. A suíte possui agora 88 casos cobertos: 86 anteriores e dois novos, com os casos afetados repetidos. SQL/permissões não mudou; os 45 testes anteriores permanecem como evidência da revisão de banco, sem nova execução nesta etapa.
+
+`check:publish` continua **bloqueado por 11 alertas**, todos conferidos no resultado da execução de leitura atual. A redução de 13 para 11 corrige exigências técnicas indevidas de CNPJ/endereço para o cadastro informado; não representa conclusão da consulta profissional ou da privacidade.
+
+O [manual do CRECISP](https://www.crecisp.gov.br/Media/Requerimentos/MANUAL%20DE%20DIVULGA%C3%87%C3%83O-REV00-20230721041255.pdf) diferencia F/J e restringe nome fantasia para autônomos, com condições próprias para empresário. A decisão já tomada pelo usuário permanece: VivaBelle somente na prévia enquanto consulta o Conselho. A [Receita Federal](https://www.gov.br/receitafederal/pt-br/acesso-a-informacao/acoes-e-programas/programas-e-atividades/cnpj-alfanumerico) passou a adotar o formato alfanumérico; o código confere somente sua estrutura, sem afirmar validade de inscrição. Consulta preparada em [CONSULTA_CRECISP_RASCUNHO.md](CONSULTA_CRECISP_RASCUNHO.md), **não enviada**.
+
+A próxima validação real continua dependendo da titular concluir a definição da senha e devolver o controle do navegador. A nova RPC de contatos ainda não foi migrada remotamente; SMTP, contas distintas, backups/restore e aprovação específica de mudanças de produção permanecem pendentes. Nenhum teste local foi apresentado como prova dessas etapas externas.
+
 ## Continuação — proteção dos formulários públicos
 
 Foi preparada `supabase/migrations/20261203_public_lead_intake.sql`, **ainda não aplicada em nenhum banco remoto**. A revisão desta continuação partiu de `master` em `e70cc4f`, árvore limpa. O navegador conectado permanece entregue à titular para definir a senha; nenhum acesso ao navegador ou alteração remota foi realizado durante esse handoff. Os navegadores automatizados abaixo são processos isolados de testes locais.
@@ -22,7 +38,7 @@ Resultados desta continuação: **18 unitários e 45 testes de permissões aprov
 
 A primeira rodada de navegador desta continuação teve 85 aprovados e uma falha no novo teste de compatibilidade: o helper esperava o botão de consentimento Analytics, mas esse servidor deliberadamente não configura Analytics. O teste passou a preencher o contato sem esperar um controle que não deve existir; nenhuma mudança da aplicação foi feita para contornar essa falha de fixture. A suíte completa foi repetida e aprovada com 86 casos.
 
-`check:publish` agora bloqueia por **13 alertas**, em consulta de leitura: os dez anteriores, nova opção/RPC de contatos e exigência de habilitar a captação estruturada do pedido. Os requisitos legados de CNPJ/endereço continuam precisando de revisão para pessoa física sem escritório. O cenário novo de banco/HTTP é **isolado**, não validação remota desta migração. Permanece necessário homologá-la de verdade depois que a titular devolver o controle do navegador.
+`check:publish` agora bloqueia por **13 alertas**, em consulta de leitura: os dez anteriores, nova opção/RPC de contatos e exigência de habilitar a captação estruturada do pedido. Esses dois requisitos foram corrigidos na continuação mais recente acima; a contagem de 13 é histórica. O cenário novo de banco/HTTP é **isolado**, não validação remota desta migração. Permanece necessário homologá-la de verdade depois que a titular devolver o controle do navegador.
 
 ## Achados confirmados e tratamento
 
@@ -62,7 +78,7 @@ Suíte consolidada final: **81 testes de navegador aprovados em 3,1 minutos** (`
 - `npm run build`: aprovado.
 - `npm audit`: zero vulnerabilidades conhecidas reportadas para a árvore atual de 186 dependências. Isso não detecta falhas de lógica ou configurações do provedor.
 - Varredura delimitada de padrões de chaves secretas/chaves privadas em código/saída: nenhuma correspondência de segredo real; somente `.env.example` versionado. Não equivale a auditoria completa de todos os segredos históricos.
-- `npm run check:publish`: **falhou, 10 alertas**, sem alterar dados. Domínio/robots/sitemap, confirmação de e-mail, conservação, três verificações da nova projeção pública e dois requisitos legados de CNPJ/endereço. Estes dois últimos não são uma conclusão de obrigação jurídica para a pessoa física sem escritório; o verificador ainda precisa representar o enquadramento revisado. Não inventar dados para passar.
+- `npm run check:publish`: **falhou, 10 alertas**, sem alterar dados. Domínio/robots/sitemap, confirmação de e-mail, conservação, três verificações da nova projeção pública e dois requisitos legados de CNPJ/endereço. Os dois requisitos legados foram corrigidos na continuação mais recente; esta contagem é histórica. Não inventar dados para passar.
 
 A suíte de navegador cobre demo, preview sem backend e contratos HTTP interceptados, com bloqueio a escrita em backends reais, exceções JS, acessibilidade automatizada, formulários, catálogo/favoritos, painel, uploads e falhas. O viewport padrão é 1280×800 e há casos de celular/teclado. Acessibilidade automática não substitui teste assistivo completo. Não afirmar homologação de hospedagem/CSP/rotas públicas definitivas com base no Vite local.
 
