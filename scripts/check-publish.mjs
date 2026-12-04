@@ -2,6 +2,7 @@ import { loadEnv } from 'vite'
 import { readFile } from 'node:fs/promises'
 import { assertSafeFrontendEnv, isPublicSupabaseKey, isSupabaseUrl, publicSiteOrigin } from '../src/lib/config.js'
 import { agencyPublicationChecks } from '../src/lib/agencyValidation.js'
+import { privateAccessChecks } from './lib/private-access-checks.mjs'
 
 const env = loadEnv('production',process.cwd(),'VITE_')
 const failures = []
@@ -36,18 +37,11 @@ if (connected) {
       for (const item of agencyPublicationChecks(agency)) check(item.passed,item.message)
       console.log('REVISÃO MANUAL Divulgação do nome/marca, identificação profissional e privacidade precisam de conferência antes da publicação.')
     }
-    for (const [table,fields] of [['properties','id,category,tour_url,gallery,moderation_status'],['leads','id,history,broker_id'],['visits','id,scheduled_date'],['commissions','id,commission_amount'],['audit_logs','id,action'],['agency_settings','id,privacy_retention']]) {
-      const response = await request('/rest/v1/' + table + '?select=' + fields + '&limit=0')
-      // Tabelas privadas devem negar a leitura anônima; 401/403 também provam
-      // exposição controlada, mas a estrutura privada requer teste autenticado.
-      check(response.ok || [401,403].includes(response.status),'Esquema acessível ou protegido: ' + table)
-    }
+    for (const result of await privateAccessChecks(request)) check(result.passed,result.message)
     const brokers = await request('/rest/v1/public_brokers?select=id&limit=0')
     check(brokers.ok,'Visão pública de corretores sem documentos ou credenciais')
     const catalog=await request('/rest/v1/property_catalog?select=id,title&limit=0')
     check(catalog.ok,'Projeção pública do catálogo disponível')
-    const privateProperties=await request('/rest/v1/properties?select=number,complement,cep&limit=0')
-    check([401,403].includes(privateProperties.status),'Consulta anônima à tabela completa de imóveis negada')
     const intake=await request('/rest/v1/rpc/public_lead_intake_status',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})
     check(intake.ok,'Esquema protegido de contatos disponível')
     if(intake.ok){const status=await intake.json();check(status?.version===1 && status.direct_insert_blocked===true,'Gravação direta de contatos públicos desabilitada')}

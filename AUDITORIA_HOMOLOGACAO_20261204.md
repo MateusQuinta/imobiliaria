@@ -8,6 +8,10 @@ O usuário concluiu a senha manualmente e devolveu o controle. O login por senha
 
 ## Achados e alterações
 
+Continuação local a partir de `085cebc`, árvore limpa: o verificador aceitava `response.ok` nas checagens de tabelas privadas, mesmo com HTTP 200. `scripts/check-publish.mjs:37` agora usa `scripts/lib/private-access-checks.mjs`, exigindo HTTP 401/403 com código PostgreSQL 42501 para nove tabelas da arquitetura revisada. Todas as consultas usam `limit=0`; não leem valores de registros nem fazem escritas. Chave inválida, tabela ausente, corpo inválido e HTTP 200 vazio não são confundidos com negação correta. Isso não demonstra vazamento novo, nem trata um retorno vazio como prova de exposição de dados: corrige um critério insuficiente de aprovação.
+
+Três testes de regressão novos passaram; total unitário atual **25**. As nove checagens também passaram na API real de homologação. Na produção, `check:publish` agora bloqueia por **13 pendências**, incluindo a ausência das duas tabelas estruturadas de proprietários. Nenhuma configuração ou migração de produção foi alterada. Lint saída 0, 74 avisos; SQL/aplicação não mudaram nesta continuação, portanto os testes de permissões/navegador e build anteriores não foram repetidos sem motivo.
+
 | Evidência confirmada | Tratamento |
 | --- | --- |
 | `PropertyFormPage.jsx:125`: editar anúncio mostrava o profissional da sessão, embora a gravação preservasse o profissional salvo; ausência de CRECI aparecia como `CRECI-SP SP`. | Exibição e payload usam a mesma identificação do anúncio; ausência aparece como “Não informado”. Sem alegar validação legal do registro. |
@@ -42,12 +46,12 @@ Conta de homologação restaurada `admin/active`, CRECI não preenchido. Os dois
 
 | Execução | Resultado / escopo |
 | --- | --- |
-| `test:unit` | 22 aprovados na rodada consolidada, sem mudança posterior nas funções unitárias. |
+| `test:unit` | 25 aprovados na execução mais recente, incluindo três regressões do verificador de acesso privado. |
 | `test:security` | 47 aprovados na última execução, PostgreSQL/PGlite isolado. Inclui reprodução dos grants explícitos remotos, política legada de Storage, preservação e reaplicação. Não simula entrega de e-mail. |
 | `test:e2e` completo | 91 aprovados em 3,3 minutos, após identificação do anúncio, zero banheiros e watcher. Contratos interceptados, demo e preview sem backend; não substitui homologação real. Após o texto CRECI no seletor, cinco testes direcionados do proprietário passaram em 27 segundos. Não somar essas execuções como 96 casos únicos. |
 | `test:staging -- --negative-write-probes` | 25 verificações reais aprovadas com a foto pública e frente documental: oito tabelas privadas negadas, projeção pública, coluna privada inexistente, Auth, listagem oculta, duas ACLs, três INSERTs diretos negados, entradas inválidas recusadas, duas rotas documentais negadas e foto HTTP 200. Verso: outras duas recusas reais em rodada de leitura. Não somar rodadas como casos únicos. |
 | Lint e build | Build aprovado; lint saída 0, com 74 avisos existentes. |
-| `check:publish` | Bloqueado por 11 pendências da produção na execução final; consulta de leitura não constitui aprovação operacional. Domínio/SEO, opções e novas estruturas, acesso à tabela inteira, confirmação de e-mail e conservação continuam pendentes. |
+| `check:publish` | Bloqueado por 13 pendências na execução mais recente, após ampliar a checagem privada (11 na rodada anterior). Consulta de leitura não constitui aprovação operacional. Domínio/SEO, opções e novas estruturas, acesso à tabela inteira, confirmação de e-mail e conservação continuam pendentes. |
 | Dependências | Sem alterações desde npm audit com zero vulnerabilidades conhecidas na árvore de 186 dependências. Não é prova de segurança absoluta. |
 
 Logs `audit-*.log` são locais/ignorados. O script `scripts/check-staging-security.mjs` usa somente chave pública, recusa qualquer URL diferente da homologação e não imprime credenciais, sessões ou respostas privadas. Por padrão faz leitura; a opção de tentativas negativas pode deixar somente fixtures identificáveis se encontrar uma regressão inesperada. Não executá-lo contra produção.
