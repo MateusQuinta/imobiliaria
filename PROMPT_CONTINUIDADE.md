@@ -2,13 +2,13 @@
 
 ## Estado atual — rodada após senha, 04/12/2026
 
-Leia [AUDITORIA_HOMOLOGACAO_20261204.md](AUDITORIA_HOMOLOGACAO_20261204.md) para evidências, arquivos, testes e limites atuais. Login por senha, contato/interesse via RPC, proprietário idempotente até atendimento, upload, visita, comissão/CSV, papéis, documentos privados e saída foram exercitados na homologação real. Conta restaurada admin/active, sessão encerrada. Não há handoff de senha pendente.
+Leia [AUDITORIA_HOMOLOGACAO_20261204.md](AUDITORIA_HOMOLOGACAO_20261204.md) para evidências, arquivos, testes e limites atuais. Login por senha, contato/interesse via RPC, proprietário idempotente até atendimento, upload, visita, comissão/CSV, papéis, documentos privados e saída foram exercitados na homologação real. Conta comercial restaurada admin/active, sessão encerrada. Há handoff manual da segunda conta para aceite do convite/credencial; não usar CUA até a devolução do controle.
 
 Homologação exclusiva gbdhtzofzycpfqbaokdy: seis leads fictícios, dois avisos/atendimentos, dois imóveis rascunho/inativo e zero ativos. Vínculos documentais fictícios NULL; dois arquivos privados preservados. Nova RPC pública e correções de identidade, catálogo, ACL interna e listagem de fotos aplicadas somente ali. Produção kgmbdsamqczrkcphopbd não recebeu migrações novas ou deploy.
 
 Testes consolidados: 29 unitários, 49 de permissões e 97 de navegador aprovados; 25 verificações reais anteriores da API com tentativas negativas/arquivos e recusas do verso; a leitura atual passou nas 15 verificações após aplicar a RPC de status somente na homologação. Build aprovado; lint saída 0 com 71 avisos. Testes locais/interceptados e reais têm escopos distintos. Check:publish continua bloqueado por 13 pendências após exigir negação explícita nas nove tabelas privadas; não alegar 100% de segurança ou que falta só domínio.
 
-O usuário retomou o painel; o Supabase confirmou envio do convite à segunda conta autorizada. Perfil confirmado corretor/pending, sem CRECI/documentos e sem acesso ao CRM. Recebimento, aceite e login ainda pendentes; não confundir envio com entrega. Pendências: teste com duas contas reais e papéis autorizados; aprovação específica das migrações/deploy, backup/restore, SMTP/confirmar e-mail em produção, proteção contra abuso além da cota, conservação/arquivos, consulta CRECISP, hospedagem comercial e domínio/HTTPS/configuração final. VivaBelle permanece prévia. Plano: [PLANO_ATIVACAO_PRODUCAO.md](PLANO_ATIVACAO_PRODUCAO.md).
+O usuário retomou o painel; o Supabase confirmou envio do convite à segunda conta autorizada. Perfil confirmado corretor/pending, sem CRECI/documentos e sem acesso ao CRM. Recebimento confirmado no Gmail; aceite e login ainda pendentes. Pendências: teste com duas contas reais e papéis autorizados; aprovação específica das migrações/deploy, backup/restore, SMTP/confirmar e-mail em produção, proteção contra abuso além da cota, conservação/arquivos, consulta CRECISP, hospedagem comercial e domínio/HTTPS/configuração final. VivaBelle permanece prévia. Plano: [PLANO_ATIVACAO_PRODUCAO.md](PLANO_ATIVACAO_PRODUCAO.md).
 
 ## Histórico das rodadas anteriores
 
