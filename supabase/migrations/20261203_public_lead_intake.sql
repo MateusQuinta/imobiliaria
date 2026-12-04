@@ -1,4 +1,4 @@
--- Proposta: não aplicada à produção nem à homologação remota nesta revisão.
+-- Homologada no projeto separado. Produção exige aprovação específica.
 -- Requer CRM. Preserva registros; fecha INSERT direto dos formulários antigos.
 -- Habilitar VITE_PUBLIC_LEAD_RPC_ENABLED somente após aplicar no ambiente.
 begin;

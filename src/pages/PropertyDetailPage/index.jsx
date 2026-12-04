@@ -431,7 +431,7 @@ export default function PropertyDetailPage() {
                   </div>
                   <div className="bg-white rounded-xl p-4 flex flex-col items-center gap-1 text-center border border-warm-100 shadow-sm">
                     <Bath size={24} className="text-gold-500 mb-1" />
-                    <span className="font-semibold text-navy-900 text-lg">{property.baths || 1}</span>
+                    <span className="font-semibold text-navy-900 text-lg">{property.baths}</span>
                     <span className="text-xs text-warm-400">Banheiros sociais</span>
                   </div>
                   <div className="bg-white rounded-xl p-4 flex flex-col items-center gap-1 text-center border border-warm-100 shadow-sm">

@@ -2,9 +2,9 @@
 
 Site imobiliário profissional desenvolvido com React + Vite + Tailwind CSS.
 
-**Estado atual:** implementação operacional e testes locais ampliados; migração aplicada no Supabase real, com dados empresariais, domínio e validação autenticada/e-mail ainda pendentes. Veja [PREPARACAO_PUBLICACAO.md](./PREPARACAO_PUBLICACAO.md) para o que foi validado e o que falta antes de atender clientes. O modo de demonstração fica restrito ao desenvolvimento sem backend configurado.
+**Estado atual:** homologação real avançada, ainda sem liberação para clientes. Leia [a auditoria atual](./AUDITORIA_HOMOLOGACAO_20261204.md) para separar testes reais, testes isolados e pendências. Login, captação/CRM, uploads, visitas, comissões e permissões foram exercitados no projeto separado; as novas migrações não foram aplicadas à produção. Aprovação específica e verificações operacionais continuam necessárias.
 
-O novo fluxo de proprietários está implementado e testado isoladamente, com responsável, prazo, rascunho e autorizações separadas. Sua migração ainda não foi aplicada ao Supabase real e a opção `VITE_OWNER_INTAKE_ENABLED` começa desativada. Veja [CAPTACAO_PROPRIETARIOS.md](./CAPTACAO_PROPRIETARIOS.md) para resultados e ativação em homologação. Não há envio automático de mensagens nem publicação de anúncios por esse fluxo.
+O fluxo de proprietários gera atendimento com responsável, prazo, rascunho e autorizações separadas; não envia mensagens nem publica anúncios automaticamente. Consulte [CAPTACAO_PROPRIETARIOS.md](./CAPTACAO_PROPRIETARIOS.md) e [PREPARACAO_PUBLICACAO.md](./PREPARACAO_PUBLICACAO.md). Demonstração restrita ao desenvolvimento sem backend configurado.
 
 ## 🚀 Tecnologias
 

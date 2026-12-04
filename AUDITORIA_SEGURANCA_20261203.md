@@ -1,3 +1,5 @@
+> Atualização após senha: veja [AUDITORIA_HOMOLOGACAO_20261204.md](AUDITORIA_HOMOLOGACAO_20261204.md). Login, RPC remota, papéis, arquivos e saída concluídos na homologação. Conta admin/active, seis leads, dois avisos, zero imóveis ativos; documentos fictícios desvinculados e preservados. As etapas e contagens anteriores abaixo são históricas. Produção e deploy continuam sem autorização específica.
+
 # Auditoria de segurança e operação — 03/12/2026
 
 ## Conclusão atual

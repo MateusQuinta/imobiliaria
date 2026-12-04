@@ -9,6 +9,9 @@ export default defineConfig(({ mode }) => {
   assertSafeFrontendEnv(env)
   return {
   plugins: [react(),seoAssets(env)],
+  // O preview dos testes é independente; seu build não deve recarregar
+  // formulários abertos no servidor de desenvolvimento/homologação.
+  server: { watch: { ignored: ['**/dist-e2e/**'] } },
   build: {
     rolldownOptions: {
       output: {

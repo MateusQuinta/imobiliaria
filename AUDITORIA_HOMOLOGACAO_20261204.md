@@ -1,0 +1,65 @@
+# VivaBelle — rodada após definição da senha
+
+## Situação
+
+Revisão na pasta principal `D:/Imobiliaria`, branch `master`, partindo de `85a94d5`. As alterações locais anteriores desta rodada foram preservadas. **Ainda não liberado para clientes.** Produção `kgmbdsamqczrkcphopbd` não recebeu migração ou deploy nesta rodada. Somente a homologação separada `gbdhtzofzycpfqbaokdy` recebeu mudanças.
+
+O usuário concluiu a senha manualmente e devolveu o controle. O login por senha funcionou no site real, sem ler/copiar a credencial. Não há handoff pendente. Ao terminar os testes autenticados, o encerramento de sessão voltou ao login e tentar abrir `/admin/leads` novamente exigiu autenticação.
+
+## Achados e alterações
+
+| Evidência confirmada | Tratamento |
+| --- | --- |
+| `PropertyFormPage.jsx:125`: editar anúncio mostrava o profissional da sessão, embora a gravação preservasse o profissional salvo; ausência de CRECI aparecia como `CRECI-SP SP`. | Exibição e payload usam a mesma identificação do anúncio; ausência aparece como “Não informado”. Sem alegar validação legal do registro. |
+| `PropertyDetailPage/index.jsx:434`: imóvel fictício com zero banheiros mostrava um. | Preserva o zero. Regressão de navegador aprovada. |
+| `LeadsPage.jsx:477`: responsável sem CRECI aparecia como `CRECI ` vazio. | Texto “CRECI não informado”, sem mudar atribuição ou permissões. |
+| ACL remota das duas RPCs internas do CRM concedia EXECUTE diretamente a anon, apesar de REVOKE FROM PUBLIC no SQL original. | `20261204_private_crm_rpc.sql:7` revoga os grants de PUBLIC/anon. As guardas internas já recusavam visitantes; não foi demonstrada alteração indevida de dados. Autenticados continuam autorizados conforme papel/responsável. |
+| Storage real devolvia pastas do bucket de fotos para visitante. | `20261204_photo_listing.sql:8` restringe listagem à administração/equipe ativa na própria pasta, inclusive contra política permissiva legada. Foto pública por URL continua HTTP 200. Fotos enviadas a esse bucket continuam públicas; isso não cria sigilo para fotos de rascunhos. |
+| Build do preview E2E podia disparar recarga do servidor de desenvolvimento com formulários abertos. | `vite.config.js:14` ignora `dist-e2e` no watcher. |
+
+As duas novas migrações foram aplicadas **somente à homologação**, após testes isolados. Não alteram registros, identidades, comissões, uploads ou buckets legados. A migração `20261203_public_lead_intake.sql` do commit `85a94d5` também foi aplicada e exercitada nesse projeto, com as três opções públicas habilitadas no env local ignorado.
+
+## Fluxos reais exercitados
+
+- Contato anônimo, confirmação e CRM: reenvio com mesma chave/payload gerou exatamente um lead, um recibo e uma unidade de cota. “Enviar outra mensagem” criou nova solicitação legítima. Atribuição e nota persistiram após recarga.
+- Cota temporária de dois envios: terceiro foi recusado, os campos e consentimento permaneceram preenchidos, sem confirmação falsa e sem lead. Cota restaurada para seis; repetir o formulário preservado gravou exatamente um.
+- Interesse no imóvel fictício #6: entrou no CRM com título e responsável derivados do servidor. A fixture foi pausada pelo painel; recarga pública passou a mostrar imóvel indisponível. Nunca foi um imóvel real ofertado.
+- Proprietário após a nova RPC: reenvio devolveu o mesmo protocolo; SQL confirmou um lead, um registro estruturado e um aviso. Rascunho e atendimento persistiram, lembrete cancelado e autorizações de anúncio/fotos falsas. Nenhuma comissão, anúncio ou mensagem foi gerado automaticamente.
+- Upload de PNG técnico e rascunho #5: gravação, edição de valor para 2345,67 e recarga passaram. Visitante não abriu o rascunho. Tabela `/admin/properties` conferida em viewport real de 1280: página 1274px, ações até 1241px; sem corte horizontal. Override de viewport removido.
+- Comissão fictícia: 1000,50 × 6,25% = 62,53, situação processando, edição/recarga e CSV conferidos. O site não realizou pagamento. Visita fictícia criada, cancelada e conferida após recarga; nenhum aviso externo enviado.
+- Corretor ativo: navegador e SQL com RLS real mostraram somente quatro dos seis leads. Lead sem responsável oculto; leitura de CPF negada; INSERT de comissão negado; UPDATE de comissão/configurações não alterou linhas. SQL em transação revertida.
+- Pendente: CRM redirecionou para análise. Suspenso: redirecionou para conta suspensa. Controle SQL real confirmou INSERT documental negado para suspenso e permitido para pendente; ambas as transações revertidas. Não foi necessário enfraquecer ou recriar essa proteção.
+- Dois PNGs privados fictícios de 68 bytes foram enviados pelo titular pendente, persistiram e abriram como imagens de 1×1. O link da frente recarregado após 131 segundos expirou e recusou a imagem. Ambas as rotas, privada e pública, dos dois objetos recusaram visitante com HTTP 400. Nenhuma carteirinha real usada ou aprovada.
+- Após a nova ACL, SQL autenticado executou ambas as RPCs internas em transação revertida. Consulta posterior comprovou rascunho anterior e ausência da nota transitória. O navegador também salvou novamente o mesmo rascunho e registrou a revisão no histórico, sem envio.
+
+Uma única conta autorizada alternou de papel; isso **não equivale a duas contas autenticadas simultaneamente**. Convite e recuperação chegaram ao destinatário comercial autorizado na rodada anterior; o login após a senha manual foi concluído nesta rodada. SMTP operacional continua pendente.
+
+## Estado preservado ao final
+
+Conta de homologação restaurada `admin/active`, CRECI não preenchido. Os dois vínculos documentais fictícios voltaram a NULL, como antes do teste; os dois objetos permanecem privados, sem exclusão definitiva. Seis leads fictícios, dois registros/avisos de proprietário, ambos atendidos e com lembrete cancelado. Dois imóveis fictícios: #5 rascunho e #6 inativo, **zero ativos**. Uma foto pública compartilhada entre os dois, uma visita cancelada e uma comissão processando de 62,53. Inventário exato em `validacao-homologacao.local`, ignorado pelo Git. Não excluir foto compartilhada ou documentos sem conferir referências e autorização aplicável.
+
+## Testes e limites
+
+| Execução | Resultado / escopo |
+| --- | --- |
+| `test:unit` | 22 aprovados na rodada consolidada, sem mudança posterior nas funções unitárias. |
+| `test:security` | 47 aprovados na última execução, PostgreSQL/PGlite isolado. Inclui reprodução dos grants explícitos remotos, política legada de Storage, preservação e reaplicação. Não simula entrega de e-mail. |
+| `test:e2e` completo | 91 aprovados em 3,3 minutos, após identificação do anúncio, zero banheiros e watcher. Contratos interceptados, demo e preview sem backend; não substitui homologação real. Após o texto CRECI no seletor, cinco testes direcionados do proprietário passaram em 27 segundos. Não somar essas execuções como 96 casos únicos. |
+| `test:staging -- --negative-write-probes` | 25 verificações reais aprovadas com a foto pública e frente documental: oito tabelas privadas negadas, projeção pública, coluna privada inexistente, Auth, listagem oculta, duas ACLs, três INSERTs diretos negados, entradas inválidas recusadas, duas rotas documentais negadas e foto HTTP 200. Verso: outras duas recusas reais em rodada de leitura. Não somar rodadas como casos únicos. |
+| Lint e build | Build aprovado; lint saída 0, com 74 avisos existentes. |
+| `check:publish` | Bloqueado por 11 pendências da produção na execução final; consulta de leitura não constitui aprovação operacional. Domínio/SEO, opções e novas estruturas, acesso à tabela inteira, confirmação de e-mail e conservação continuam pendentes. |
+| Dependências | Sem alterações desde npm audit com zero vulnerabilidades conhecidas na árvore de 186 dependências. Não é prova de segurança absoluta. |
+
+Logs `audit-*.log` são locais/ignorados. O script `scripts/check-staging-security.mjs` usa somente chave pública, recusa qualquer URL diferente da homologação e não imprime credenciais, sessões ou respostas privadas. Por padrão faz leitura; a opção de tentativas negativas pode deixar somente fixtures identificáveis se encontrar uma regressão inesperada. Não executá-lo contra produção.
+
+## Alertas do provedor e bloqueios
+
+O Advisor real apresentou duas views SECURITY DEFINER (`public_brokers`, `property_catalog`) e 16 avisos antes das correções desta rodada. As views são projeções públicas explícitas com filtros/colunas revisados e testes de ausência de dados privados; trocar para SECURITY INVOKER sem rever a arquitetura impediria o acesso público sob RLS privada. RPCs públicas de disponibilidade/captação são intencionais e validam entrada; as duas RPCs internas tiveram o EXECUTE anônimo removido. Listagem de fotos também foi corrigida. Não declarar o Advisor sem alertas apenas pelos testes da aplicação.
+
+Reabertura do Advisor após as duas migrações confirmou **duas views sinalizadas e 13 avisos**: 12 sobre funções SECURITY DEFINER intencionalmente disponíveis aos papéis correspondentes e um sobre proteção contra senhas vazadas desligada. Os três avisos tratados desapareceram. No provedor Email, o painel informa que a proteção de senhas vazadas está disponível somente a partir do Pro; nenhum plano foi contratado. CAPTCHA do Auth, troca de senha com reautenticação e exigência de senha atual também estavam desligados; não foram alterados nesta inspeção. Reavaliar a política de Auth e seus fluxos antes do lançamento. CAPTCHA do Auth não protege automaticamente as RPCs dos formulários de contato.
+
+Consulta de metadados da produção confirmou dez tabelas com RLS; `profiles` legado permite SELECT do próprio UID, contatos históricos têm leitura administrativa. Não foram lidos dados pessoais. A produção ainda apresenta permissões antigas do catálogo e INSERT público legado: aplicar a pilha revisada somente após autorização específica e backup utilizável.
+
+O painel de backups confirmou: **Free Plan does not include project backups**. Não foi contratado plano, exportado banco de produção ou restaurado dados. CSV de comissão não é backup. O disco C: estava com cerca de 6 MB livres e impediu o npm; as execuções seguintes usaram cache/temporários locais ignorados em D:, sem apagar arquivos pessoais. Não contar a tentativa interrompida como teste aprovado.
+
+Pendências materiais: aprovação específica das seis migrações de produção e deploy; backup protegido de banco/Storage e ensaio de restauração; duas contas reais distintas; SMTP/remetente operacional e confirmação de e-mail em produção; proteção/monitoramento contra abuso além de cota por telefone; política de conservação e limpeza de arquivos sem referência; consulta da marca ao CRECISP; domínio, hospedagem comercial, HTTPS, callbacks, SEO e headers no ambiente final. A prévia permanece VivaBelle conforme decisão do usuário. Nada nesta auditoria prova segurança absoluta ou que só falta o domínio.

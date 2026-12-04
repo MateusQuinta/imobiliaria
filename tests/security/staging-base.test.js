@@ -72,3 +72,54 @@ test('base nova recebe migrações e percorre captação idempotente até atendi
   assert.equal((await db.query('select count(*)::int n from public.properties')).rows[0].n,0)
   assert.equal((await db.query('select count(*)::int n from public.commissions')).rows[0].n,0)
 })
+
+test('RPCs internas retiram EXECUTE anônimo herdado sem interromper atendimento autenticado',async()=>{
+  await session('postgres')
+  // Reproduz grants explícitos encontrados no Supabase remoto, ausentes do
+  // PostgreSQL vazio. REVOKE ... FROM PUBLIC sozinho não os remove.
+  await db.exec('grant execute on function public.update_owner_crm(uuid,jsonb),public.update_owner_followup(uuid,text,text,boolean) to anon')
+  const acl=async()=> (await db.query("select has_function_privilege('anon','public.update_owner_crm(uuid,jsonb)','execute') crm,has_function_privilege('anon','public.update_owner_followup(uuid,text,text,boolean)','execute') followup")).rows[0]
+  assert.deepEqual(await acl(),{crm:true,followup:true})
+  const lead=(await db.query('select id from public.leads')).rows[0].id
+  const migration=await sql('supabase/migrations/20261204_private_crm_rpc.sql')
+  await db.exec(migration)
+  assert.deepEqual(await acl(),{crm:false,followup:false})
+  await session('anon')
+  await assert.rejects(db.query('select public.update_owner_crm($1,$2)',[lead,{note:'Visitante não deve gravar'}]),e=>e.code==='42501'&&/permission denied for function/.test(e.message))
+  await assert.rejects(db.query("select public.update_owner_followup($1,'draft',$2,null)",[lead,'Visitante não deve gravar']),e=>e.code==='42501'&&/permission denied for function/.test(e.message))
+  assert.equal((await db.query('select public.owner_intake_status() s')).rows[0].s.ready,true)
+  await session('authenticated',admin)
+  await db.query('select public.update_owner_crm($1,$2)',[lead,{note:'Atendimento autenticado preservado'}])
+  await db.query("select public.update_owner_followup($1,'draft',$2,null)",[lead,'Rascunho autenticado preservado, sem envio.'])
+  const state=(await db.query('select reminder_status,response_draft from public.owner_requests where lead_id=$1',[lead])).rows[0]
+  assert.deepEqual(state,{reminder_status:'cancelled',response_draft:'Rascunho autenticado preservado, sem envio.'})
+  assert.equal((await db.query('select history from public.leads where id=$1',[lead])).rows[0].history.some(item=>item.note==='Atendimento autenticado preservado'),true)
+  await session('postgres');await db.exec(migration)
+  assert.deepEqual(await acl(),{crm:false,followup:false})
+  assert.equal((await db.query('select count(*)::int n from public.leads')).rows[0].n,1)
+})
+
+test('listagem de fotos fica restrita sem mudar bucket público, upload ou anexos privados',async()=>{
+  await session('postgres')
+  const broker='20000000-0000-4000-8000-000000000002'
+  await db.query('insert into auth.users(id,email) values($1,$2)',[broker,'broker@example.test'])
+  await db.query("update public.admin_users set status='active' where id=$1",[broker])
+  await db.exec('create policy legacy_listing on storage.objects for select to anon,authenticated using(true)')
+  const own='properties/'+broker+'/new/own.png',other='avatars/'+admin+'/other.png'
+  await db.query("insert into storage.objects(bucket_id,name) values('property-photos',$1),('property-photos',$2),('broker-documents',$3)",[own,other,admin+'/creci/front-fixture.png'])
+  const migration=await sql('supabase/migrations/20261204_photo_listing.sql')
+  await db.exec(migration)
+  await session('anon')
+  assert.equal((await db.query("select count(*)::int n from storage.objects where bucket_id='property-photos'")).rows[0].n,0)
+  assert.equal((await db.query("select count(*)::int n from storage.objects where bucket_id='broker-documents'")).rows[0].n,0)
+  await session('authenticated',broker)
+  assert.deepEqual((await db.query("select name from storage.objects where bucket_id='property-photos'")).rows,[{name:own}])
+  await db.query("insert into storage.objects(bucket_id,name) values('property-photos',$1)",['avatars/'+broker+'/new.png'])
+  await assert.rejects(db.query("insert into storage.objects(bucket_id,name) values('property-photos',$1)",['avatars/'+admin+'/forged.png']),e=>e.code==='42501')
+  await session('authenticated',admin)
+  assert.equal((await db.query("select count(*)::int n from storage.objects where bucket_id='property-photos'")).rows[0].n,3)
+  assert.equal((await db.query("select count(*)::int n from storage.objects where bucket_id='broker-documents'")).rows[0].n,1)
+  await session('postgres');await db.exec(migration)
+  assert.equal((await db.query("select public from storage.buckets where id='property-photos'")).rows[0].public,true)
+  assert.equal((await db.query("select count(*)::int n from storage.objects where bucket_id='property-photos'")).rows[0].n,3)
+})

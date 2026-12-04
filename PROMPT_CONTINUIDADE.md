@@ -1,14 +1,18 @@
 # Prompt de Continuidade — Viva Belle Imobiliária
 
-## Estado atual — auditoria de segurança de 03/12/2026
+## Estado atual — rodada após senha, 04/12/2026
 
-Última revisão: verificador e configurações aceitam o cadastro de pessoa física sem CNPJ ou escritório; check:publish ainda bloqueia por 11 alertas. Não representa aprovação de marca/CRECI. Consulta pronta em [CONSULTA_CRECISP_RASCUNHO.md](CONSULTA_CRECISP_RASCUNHO.md), não enviada. 22 unitários e quatro E2E direcionados aprovados; demais resultados e limites no relatório. Continua o handoff de senha: nenhum retorno manual recebido, não retomar CUA.
+Leia [AUDITORIA_HOMOLOGACAO_20261204.md](AUDITORIA_HOMOLOGACAO_20261204.md) para evidências, arquivos, testes e limites atuais. Login por senha, contato/interesse via RPC, proprietário idempotente até atendimento, upload, visita, comissão/CSV, papéis, documentos privados e saída foram exercitados na homologação real. Conta restaurada admin/active, sessão encerrada. Não há handoff de senha pendente.
 
-Continuação local a partir de `e70cc4f`: nova RPC de contato/interesse com validação, reenvio idempotente, cota e bloqueio de INSERT direto preparada em `20261203_public_lead_intake.sql`, **não aplicada a nenhum banco remoto**. Habilitar `VITE_PUBLIC_LEAD_RPC_ENABLED` só depois de migrar e homologar. O navegador está em handoff para senha de homologação: não retomá-lo até a titular devolver o controle. Roteiro de backup/mudança em [PLANO_ATIVACAO_PRODUCAO.md](PLANO_ATIVACAO_PRODUCAO.md). Resultados atuais no relatório de auditoria.
+Homologação exclusiva gbdhtzofzycpfqbaokdy: seis leads fictícios, dois avisos/atendimentos, dois imóveis rascunho/inativo e zero ativos. Vínculos documentais fictícios NULL; dois arquivos privados preservados. Nova RPC pública e correções de identidade, catálogo, ACL interna e listagem de fotos aplicadas somente ali. Produção kgmbdsamqczrkcphopbd não recebeu migrações novas ou deploy.
 
-Leia primeiro [AUDITORIA_SEGURANCA_20261203.md](AUDITORIA_SEGURANCA_20261203.md) e [validação real da homologação](supabase/staging/VALIDACAO_20261203.md). As contagens e pendências antigas abaixo são históricas. Homologação real existente, captação exercitada e conta comercial admin/active por autorização. As migrações de identidade e catálogo público foram aplicadas e testadas **somente em homologação**. Produção permanece sem owner_intake e sem essas correções de banco; exige aprovação específica, assim como deploy. A recuperação de senha de homologação chegou à tela Nova senha; entrada/confirmação/envio de nova senha são manuais. Não confundir com a recuperação anterior concluída na produção.
+Testes consolidados: 22 unitários, 47 de permissões e 91 de navegador aprovados; 25 verificações reais da API com tentativas negativas e arquivos, além das recusas do verso documental. Build aprovado; lint saída 0 com 74 avisos. Testes locais/interceptados e reais têm escopos distintos. Check:publish continua bloqueado; não alegar 100% de segurança ou que falta só domínio.
 
-Não afirmar que falta somente comprar domínio: SMTP/confirmar e-mail, migrações aprovadas, contas distintas, abuso, arquivos/backups e divulgação/privacidade ainda exigem fechamento. Não inventar CNPJ/endereço para satisfazer requisitos legados do verificador. Resultados atuais e limites estão no relatório, que prevalece sobre as notas históricas abaixo.
+Pendências: aprovação específica das migrações/deploy, backup/restore, duas contas reais distintas, SMTP/confirmar e-mail em produção, proteção contra abuso além da cota, conservação/arquivos, consulta CRECISP, hospedagem comercial e domínio/HTTPS/configuração final. VivaBelle permanece prévia. Plano: [PLANO_ATIVACAO_PRODUCAO.md](PLANO_ATIVACAO_PRODUCAO.md).
+
+## Histórico das rodadas anteriores
+
+As notas abaixo descrevem etapas anteriores; o estado acima e o relatório atual prevalecem, incluindo a devolução do controle, conclusão da senha e restauração do papel administrativo.
 
 ## Rodada real mais recente — e-mail e documentos
 

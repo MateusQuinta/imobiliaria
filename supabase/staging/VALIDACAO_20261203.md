@@ -1,3 +1,5 @@
+> Atualização após senha: veja [AUDITORIA_HOMOLOGACAO_20261204.md](../../AUDITORIA_HOMOLOGACAO_20261204.md). Login, RPC remota, papéis, arquivos e saída concluídos na homologação. Conta admin/active, seis leads, dois avisos, zero imóveis ativos; documentos fictícios desvinculados e preservados. As etapas e contagens anteriores abaixo são históricas. Produção e deploy continuam sem autorização específica.
+
 # Validação real de homologação — 03/12/2026
 
 Projeto exclusivo `gbdhtzofzycpfqbaokdy`, site em 127.0.0.1:5175 e entrada pública em localhost:5175. O usuário autorizou criar a conta comercial e alternar seus papéis, deixando-a administradora ao final. Não foi alterada a conta correspondente da produção.

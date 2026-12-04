@@ -122,6 +122,8 @@ export default function PropertyFormPage() {
 
   const [images, setImages] = useState([])
   const [existingProperty, setExistingProperty] = useState(null)
+  const announcementBrokerName = isEdit ? existingProperty?.broker_name || '' : profile?.name || ''
+  const announcementBrokerCreci = isEdit ? existingProperty?.broker_creci || '' : profile?.creci ? `${profile.creci}-${profile.creci_uf || 'SP'}` : ''
   const [loading, setLoading] = useState(false)
   const [uploadingImages, setUploadingImages] = useState(false)
   const [moderationRequired, setModerationRequired] = useState(false)
@@ -247,8 +249,8 @@ export default function PropertyFormPage() {
         moderationStatus = 'em_revisao'
       }
 
-      const brokerName = isEdit ? existingProperty?.broker_name || '' : profile?.name || ''
-      const brokerCreci = isEdit ? existingProperty?.broker_creci || '' : profile?.creci ? `${profile.creci}-${profile.creci_uf || 'SP'}` : ''
+      const brokerName = announcementBrokerName
+      const brokerCreci = announcementBrokerCreci
 
       const propertyData = {
         title: formData.title,
@@ -370,7 +372,7 @@ export default function PropertyFormPage() {
             {isEdit ? 'Editar Anúncio de Imóvel' : 'Cadastrar Novo Imóvel'}
           </h1>
           <p className="text-warm-500 text-sm mt-0.5">
-            Cadastre os dados, fotos e valores do imóvel no Vale do Paraíba com vinculação legal ao seu CRECI.
+            Cadastre os dados, fotos e valores do imóvel. Confira a identificação profissional e revise as informações antes de publicar.
           </p>
         </div>
       </div>
@@ -708,16 +710,16 @@ export default function PropertyFormPage() {
         </div>
 
         {/* Bloco 5: Corretor Responsável & Publicação */}
-        <div className="bg-warm-50 rounded-3xl p-6 sm:p-8 border border-warm-200 space-y-4">
+        <div role="group" aria-label="Identificação profissional do anúncio" className="bg-warm-50 rounded-3xl p-6 sm:p-8 border border-warm-200 space-y-4">
           <div className="flex items-center gap-2.5 text-navy-900 font-semibold text-sm">
             <ShieldCheck size={18} className="text-gold-500" />
-            <span>Corretor Responsável Legal pelo Anúncio</span>
+            <span>Identificação profissional do anúncio</span>
           </div>
 
           <p className="text-xs text-warm-600">
-            Este anúncio será registrado e exibido publicamente sob a responsabilidade de:
+            Nome e registro profissional vinculados ao anúncio:
             <br />
-            <strong>{profile?.name || 'Corretor'}</strong> &middot; CRECI-{profile?.creci_uf || 'SP'} {profile?.creci || 'SP'}
+            <strong>{announcementBrokerName || 'Não informado'}</strong> &middot; CRECI: {announcementBrokerCreci || 'Não informado'}
           </p>
 
           <div className="pt-2 flex items-center gap-6">

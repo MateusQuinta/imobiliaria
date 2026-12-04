@@ -1,6 +1,33 @@
 import {test,expect} from './fixtures'
 import {mockSupabase,essentials,demoProperty} from './mockSupabase'
 
+test('detalhe preserva zero banheiros em vez de inventar uma unidade',async({page})=>{
+  await mockSupabase(page,{properties:[{...demoProperty,baths:0}]})
+  await page.goto('/imoveis/99');await essentials(page)
+  await expect(page.getByText('Banheiros sociais',{exact:true}).locator('..')).toHaveText(/^0\s*Banheiros sociais$/)
+})
+
+test('anúncio novo informa CRECI ausente sem inventar registro ou validação legal',async({page})=>{
+  await mockSupabase(page,{profile:{role:'admin',status:'active',creci:null}})
+  await page.goto('/admin/properties/new');await essentials(page)
+  const identity=page.getByRole('group',{name:'Identificação profissional do anúncio',exact:true})
+  await expect(identity).toContainText('CRECI: Não informado')
+  await expect(page.getByText('CRECI-SP SP',{exact:false})).toHaveCount(0)
+})
+
+test('edição exibe o profissional gravado no anúncio em vez do administrador revisor',async({page})=>{
+  await mockSupabase(page,{profile:{role:'admin',status:'active',name:'Administrador revisor',creci:'QA-ADMIN'}})
+  await page.route('https://e2e.supabase.co/rest/v1/properties?*',route=>{
+    if(route.request().method()==='GET' && new URL(route.request().url()).searchParams.get('id')==='eq.99')return route.fulfill({json:{...demoProperty,broker_name:'Responsável do anúncio fictício',broker_creci:'QA-ANUNCIO/SP'}})
+    return route.fallback()
+  })
+  await page.goto('/admin/properties/99/edit');await essentials(page)
+  const identity=page.getByRole('group',{name:'Identificação profissional do anúncio',exact:true})
+  await expect(identity).toContainText('Responsável do anúncio fictício')
+  await expect(identity).toContainText('QA-ANUNCIO/SP')
+  await expect(identity).not.toContainText('Administrador revisor')
+})
+
 test('links públicos de mídia descartam protocolos ativos e URLs com credenciais',async({page})=>{
   await mockSupabase(page,{properties:[{...demoProperty,video_url:'data:text/html,unsafe',tour_url:'https://user:password@example.test/tour'}]})
   await page.goto('/imoveis/99');await essentials(page)

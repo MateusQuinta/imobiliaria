@@ -1,5 +1,7 @@
 # Captação de proprietários — revisão e implantação
 
+Estado atual após a senha: [AUDITORIA_HOMOLOGACAO_20261204.md](AUDITORIA_HOMOLOGACAO_20261204.md). O fluxo foi novamente exercitado após fechar INSERT direto, com um lead/aviso por reenvio, rascunho, atendimento e lembrete cancelado. As RPCs internas exigem execução autenticada; novas migrações e deploy continuam sem aplicação/aprovação na produção. As contagens anteriores abaixo são históricas.
+
 ## Atualização: fluxo real exercitado em homologação
 
 Após autorização para a conta de teste, a rodada de 03/12/2026 percorreu formulário anônimo → confirmação → CRM → responsável/prazo → rascunho → atendimento/lembrete cancelado. Reenvio manteve um lead e um aviso; falha real preservou campos. Pendente/corretor/admin/suspenso foram exercitados na mesma conta, restaurada admin/active ao final. Autorizações fictícias separadas foram testadas e revogadas; não houve anúncio salvo/publicado nem comissão. O relatório com evidências, estado final e limites está em [supabase/staging/VALIDACAO_20261203.md](supabase/staging/VALIDACAO_20261203.md). Os relatos abaixo de conta e fluxo ainda pendentes são anteriores a essa rodada. Testes entre contas/sessões diferentes, SMTP e preparação final de publicação ainda não estão concluídos.

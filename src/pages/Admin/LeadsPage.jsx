@@ -474,7 +474,7 @@ export default function LeadsPage() {
                     {selectedLead.origin!=='owner' && <option value="">Não atribuído (Disponível)</option>}
                     {selectedLead.broker_id && !brokers.some(b=>b.id===selectedLead.broker_id) && <option value={selectedLead.broker_id}>Responsável atual</option>}
                     {brokers.map(b => (
-                      <option key={b.id} value={b.id}>{b.name} (CRECI {b.creci})</option>
+                      <option key={b.id} value={b.id}>{b.name} ({b.creci ? `CRECI ${b.creci}` : 'CRECI não informado'})</option>
                     ))}
                   </select>
                 </div>

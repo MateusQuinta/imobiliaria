@@ -2,22 +2,22 @@
 
 ## Estado e limites
 
-Roteiro preparado em 03/12/2026. **Não executado em produção.** Não constitui aprovação de migração, compra, contratação, acesso adicional ou deploy. A definição manual da senha de homologação continua pendente; não retomar o navegador conectado durante o controle da titular.
+Roteiro preparado em 03/12/2026 e atualizado após a rodada de senha. **Não executado em produção.** Não constitui aprovação de migração, compra, contratação, acesso adicional ou deploy. A titular concluiu a senha, devolveu o controle e o login real passou. Não há handoff pendente. Evidências em [AUDITORIA_HOMOLOGACAO_20261204.md](AUDITORIA_HOMOLOGACAO_20261204.md).
 
 Origem de homologação: `gbdhtzofzycpfqbaokdy`, porta 5175. Produção existente: `kgmbdsamqczrkcphopbd`. Conferir nome e referência antes de cada operação. Nunca executar `empty-project-base.sql` no projeto existente.
 
 ## Antes de aprovar a mudança de produção
 
-1. Concluir login por senha e conferir acesso de duas contas distintas em homologação, sem trocar papéis para representar pessoas diferentes. Usar somente registros e destinatários fictícios autorizados.
-2. Aplicar e homologar `20261203_public_lead_intake.sql` no projeto separado; ainda não aplicado remotamente. Testar contato e interesse no navegador, reenvio, falha e leitura do CRM; confirmar que INSERT direto e tabelas antigas são recusados. Testar também a captação de proprietários após fechar INSERT direto.
+1. Conferir acesso de duas contas distintas em homologação, sem trocar papéis para representar pessoas diferentes. Login por senha e restrições de uma conta alternada já passaram. Usar somente registros e destinatários fictícios autorizados.
+2. Revisar as evidências da pilha já aplicada em homologação: contato/interesse, reenvio/falha, CRM, captação de proprietários após fechar INSERT direto, ACL das RPCs internas e listagem de fotos. `20261203_public_lead_intake.sql`, `20261204_private_crm_rpc.sql` e `20261204_photo_listing.sql` passaram no serviço real. Não repetir sem alteração, falha ou preocupação nova.
 3. Conferir identidade pública com a responsável, conservação de dados e uso da marca com CRECISP. O verificador agora aceita o cadastro F sem CNPJ/escritório, mas não aprova registro profissional, marca ou enquadramento. A consulta está pronta em `CONSULTA_CRECISP_RASCUNHO.md`, ainda não enviada. Não inventar dados.
 4. Definir proteção contra abuso no gateway/servidor, monitoramento e limites operacionais. Cota por telefone e honeypot reduzem abuso, mas não impedem alguém de alternar telefones nem substituem proteção contra volume de tráfego.
-5. Preparar SMTP de operação, confirmação obrigatória e remetente/destinatário autorizado. Validar entrega e recuperação depois da mudança. Não enviar mensagens a clientes para testar.
+5. Preparar SMTP de operação, confirmação obrigatória e remetente/destinatário autorizado. Revisar política de senhas/reautenticação, proteção contra senhas vazadas (painel indica Pro ou superior) e abuso de Auth, testando compatibilidade com recuperação. Não ativar CAPTCHA sem integração/chaves próprias nem confundir sua proteção com as RPCs públicas. Validar entrega e recuperação depois da mudança. Não enviar mensagens a clientes para testar.
 6. Preparar backup e comprovar restauração, conforme a próxima seção. Só então apresentar os arquivos finais, efeitos e plano de ativação para **aprovação específica** da responsável.
 
 ## Backup e restauração a comprovar
 
-O plano Free precisa de uma estratégia própria de exportação e cópia externa; o provedor oferece backups diários nos planos pagos indicados na sua [documentação de backups](https://supabase.com/docs/guides/platform/backups). O backup do banco não contém os arquivos de fotos/documentos: copiar e testar o Storage separadamente. Exportação CSV de contatos não é backup da operação.
+O painel real da homologação confirmou que Free não inclui backups. Esse plano precisa de uma estratégia própria de exportação e cópia externa; o provedor oferece backups diários nos planos pagos indicados na sua [documentação de backups](https://supabase.com/docs/guides/platform/backups). O backup do banco não contém os arquivos de fotos/documentos: copiar e testar o Storage separadamente. Exportação CSV de contatos/comissões não é backup da operação.
 
 Seguir o procedimento oficial de [backup e restauração](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore), incluindo dados, papéis e personalizações necessárias. Um `db dump` padrão isolado não comprova cópia dos dados, papéis, Auth ou Storage; conferir os limites da [referência da CLI](https://supabase.com/docs/reference/cli/introduction). Não executar comandos de restauração com destino presumido.
 
@@ -38,6 +38,8 @@ Evidências que ainda precisam existir:
    - `supabase/migrations/20261203_property_identity_guard.sql`
    - `supabase/migrations/20261203_public_catalog.sql`
    - `supabase/migrations/20261203_public_lead_intake.sql`
+   - `supabase/migrations/20261204_private_crm_rpc.sql`
+   - `supabase/migrations/20261204_photo_listing.sql`
 4. Não reaplicar a migração CRM antiga por cima das novas: ela recria a guarda e permissões anteriores. Não concatenar arquivos com BEGIN/COMMIT supondo uma única transação externa.
 5. Conferir RLS, documentos privados, view pública, bloqueio de INSERT direto e dados preservados. Configurar responsável/prazo/cota de proprietários; habilitar o serviço somente quando houver equipe ativa.
 6. Configurar o frontend do mesmo projeto com `VITE_OWNER_INTAKE_ENABLED=true`, `VITE_PUBLIC_CATALOG_VIEW_ENABLED=true` e `VITE_PUBLIC_LEAD_RPC_ENABLED=true`, além de URL/chave **publicável** corretas. Nenhuma chave administrativa ou segredo SMTP pode entrar em VITE_*.
