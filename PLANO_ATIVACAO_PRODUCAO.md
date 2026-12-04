@@ -2,13 +2,13 @@
 
 ## Estado e limites
 
-Roteiro preparado em 03/12/2026 e atualizado após a rodada de senha. **Não executado em produção.** Não constitui aprovação de migração, compra, contratação, acesso adicional ou deploy. O login comercial real passou; segunda conta confirmou o convite e foi ativada como corretor de teste na homologação com autorização específica. Isolamento e histórico passaram no SQL real; falta login dessa conta na sessão separada de navegador para validar ambas simultaneamente. Evidências em [AUDITORIA_HOMOLOGACAO_20261204.md](AUDITORIA_HOMOLOGACAO_20261204.md).
+Roteiro preparado em 03/12/2026 e atualizado após a rodada de senha. **Não executado em produção.** Não constitui aprovação de migração, compra, contratação, acesso adicional ou deploy. Duas contas distintas, com acesso autorizado na homologação, concluíram login por senha, isolamento e conflito de edição no navegador real após definição manual da senha. Ambas as sessões foram encerradas, sem handoff pendente. Evidências em [AUDITORIA_HOMOLOGACAO_20261204.md](AUDITORIA_HOMOLOGACAO_20261204.md).
 
 Origem de homologação: `gbdhtzofzycpfqbaokdy`, porta 5175. Produção existente: `kgmbdsamqczrkcphopbd`. Conferir nome e referência antes de cada operação. Nunca executar `empty-project-base.sql` no projeto existente.
 
 ## Antes de aprovar a mudança de produção
 
-1. Conferir acesso de duas contas distintas em homologação, sem trocar papéis para representar pessoas diferentes. Login por senha e restrições de uma conta alternada já passaram. Usar somente registros e destinatários fictícios autorizados.
+1. Acesso de duas contas distintas **concluído em homologação**: administração6leads/corretor1, recarga, conflito com texto preservado, revisão e histórico persistente; rotas privadas e logout conferidos. Isso complementa a rodada anterior com papéis alternados. Usar somente registros e destinatários fictícios autorizados nas verificações posteriores; não repetir sem mudança/falha/preocupação nova.
 2. Revisar as evidências da pilha já aplicada em homologação: contato/interesse, reenvio/falha, CRM, captação de proprietários após fechar INSERT direto, ACL das RPCs internas e listagem de fotos. `20261203_public_lead_intake.sql`, `20261204_private_crm_rpc.sql` e `20261204_photo_listing.sql` passaram no serviço real. Não repetir sem alteração, falha ou preocupação nova.
 3. Conferir identidade pública com a responsável, conservação de dados e uso da marca com CRECISP. O verificador agora aceita o cadastro F sem CNPJ/escritório, mas não aprova registro profissional, marca ou enquadramento. A consulta está pronta em `CONSULTA_CRECISP_RASCUNHO.md`, ainda não enviada. Não inventar dados.
 4. Definir proteção contra abuso no gateway/servidor, monitoramento e limites operacionais. Cota por telefone e honeypot reduzem abuso, mas não impedem alguém de alternar telefones nem substituem proteção contra volume de tráfego.
