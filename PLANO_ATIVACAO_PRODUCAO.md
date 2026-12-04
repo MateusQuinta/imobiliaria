@@ -2,7 +2,7 @@
 
 ## Estado e limites
 
-Roteiro preparado em 03/12/2026 e atualizado após a rodada de senha. **Não executado em produção.** Não constitui aprovação de migração, compra, contratação, acesso adicional ou deploy. Duas contas distintas, com acesso autorizado na homologação, concluíram login por senha, isolamento e conflito de edição no navegador real após definição manual da senha. Ambas as sessões foram encerradas, sem handoff pendente. Evidências em [AUDITORIA_HOMOLOGACAO_20261204.md](AUDITORIA_HOMOLOGACAO_20261204.md).
+Roteiro preparado em 03/12/2026 e atualizado após a rodada de senha. **Não executado em produção.** Não constitui aprovação de migração, compra, contratação, acesso adicional ou deploy. Duas contas distintas, com acesso autorizado na homologação, concluíram login por senha, isolamento e conflito de edição no navegador real após definição manual da senha. Ambas as sessões foram encerradas. A etapa seguinte de backup aguarda retorno do acesso manual ao dashboard Supabase; não é novo login do site. Evidências em [AUDITORIA_HOMOLOGACAO_20261204.md](AUDITORIA_HOMOLOGACAO_20261204.md).
 
 Origem de homologação: `gbdhtzofzycpfqbaokdy`, porta 5175. Produção existente: `kgmbdsamqczrkcphopbd`. Conferir nome e referência antes de cada operação. Nunca executar `empty-project-base.sql` no projeto existente.
 
@@ -20,6 +20,18 @@ Origem de homologação: `gbdhtzofzycpfqbaokdy`, porta 5175. Produção existent
 O painel real da homologação confirmou que Free não inclui backups. Esse plano precisa de uma estratégia própria de exportação e cópia externa; o provedor oferece backups diários nos planos pagos indicados na sua [documentação de backups](https://supabase.com/docs/guides/platform/backups). O backup do banco não contém os arquivos de fotos/documentos: copiar e testar o Storage separadamente. Exportação CSV de contatos/comissões não é backup da operação.
 
 Seguir o procedimento oficial de [backup e restauração](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore), incluindo dados, papéis e personalizações necessárias. Um `db dump` padrão isolado não comprova cópia dos dados, papéis, Auth ou Storage; conferir os limites da [referência da CLI](https://supabase.com/docs/reference/cli/introduction). Não executar comandos de restauração com destino presumido.
+
+### Conferência documental de 04/12/2026 — ainda sem execução
+
+O [guia oficial](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore) separa papéis, estrutura e dados; também exige reconstrução das configurações e transferência dos objetos Storage. O caminho via CLI documentado depende de Docker. Nesta máquina, `supabase`, `docker`, `psql` e `pg_dump` não foram encontrados no PATH; nenhuma ferramenta foi instalada nesta conferência.
+
+A [referência atual da CLI](https://supabase.com/docs/reference/cli/supabase-db-dump) usa `--remote` para escolher o alvo; `--db-url` e outros seletores antigos estão depreciados na v3 e removidos na v4. Registrar a versão instalada e conferir sua ajuda antes de adaptar comandos. O dump padrão não contém dados nem papéis personalizados e exclui schemas gerenciados. Não declarar cobertura de Auth/Storage apenas porque o comando terminou.
+
+Antes do ensaio, conferir:
+
+- Estrutura de `public` e `app_private`, dados, papéis/grants, sequências e vínculos de contas, separadamente. Registrar o escopo efetivo de cada arquivo.
+- Customizações em Auth/Storage: o guia pede tratamento separado de triggers e RLS. Comparar a restauração com `crm_provision_broker`, guardas do CRM e políticas privadas de documentos/fotos das migrações revisadas. O resultado do diff depende do motor da CLI; não substituir as migrações por um diff não revisado.
+- Arquivos Storage e metadados, configurações Auth/retornos e permissões após restaurar. Testar acesso autorizado e recusas antes de tornar o ambiente acessível. Não executar restauração ou sobrescrita no banco operacional.
 
 Evidências que ainda precisam existir:
 
