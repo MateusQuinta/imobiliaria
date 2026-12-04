@@ -8,6 +8,12 @@ O usuário concluiu a senha manualmente e devolveu o controle. O login por senha
 
 ## Achados e alterações
 
+### Segunda conta — aceite confirmado
+
+Após o usuário informar que concluiu o convite, consulta administrativa somente de leitura no projeto de homologação confirmou `email_confirmed=true`, `signed_in=true`, `role=corretor` e `status=pending`. Isso comprova confirmação e entrada registrada pelo Auth; não comprova senha definida nem login por senha no navegador controlado. Abrir `/admin/leads` nesse navegador voltou a `/admin/login`, sem sessão local.
+
+Teste SQL no serviço real, em transação revertida, usou o papel authenticated e as identidades exatas das duas contas existentes: administração viu seis leads; a segunda conta pendente viu zero. A consulta não filtrou responsável no cliente. Resultado `passed=true`, sem alterar dados ou permissões. Isso verifica RLS com as duas identidades; não equivale a duas sessões reais de navegador. Foi solicitada autorização específica para ativar somente a conta de teste como corretor na homologação; nenhuma ativação foi executada até aqui. O handoff anterior foi encerrado pelo retorno do usuário.
+
 ### Continuação atual — histórico e edição concorrente
 
 Partindo de `be6d1ec`, árvore limpa, a revisão confirmou que o CRM comum enviava todo o histórico de uma cópia antiga do lead. Reprodução em PostgreSQL isolado: salvar A e depois B, ambos baseados no mesmo histórico original, apagava A. O fluxo estruturado de proprietário já usava RPC atômica; não foi confundido com esse caminho comum.
