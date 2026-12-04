@@ -12,7 +12,15 @@ O usuário concluiu a senha manualmente e devolveu o controle. O login por senha
 
 Após o usuário informar que concluiu o convite, consulta administrativa somente de leitura no projeto de homologação confirmou `email_confirmed=true`, `signed_in=true`, `role=corretor` e `status=pending`. Isso comprova confirmação e entrada registrada pelo Auth; não comprova senha definida nem login por senha no navegador controlado. Abrir `/admin/leads` nesse navegador voltou a `/admin/login`, sem sessão local.
 
-Teste SQL no serviço real, em transação revertida, usou o papel authenticated e as identidades exatas das duas contas existentes: administração viu seis leads; a segunda conta pendente viu zero. A consulta não filtrou responsável no cliente. Resultado `passed=true`, sem alterar dados ou permissões. Isso verifica RLS com as duas identidades; não equivale a duas sessões reais de navegador. Foi solicitada autorização específica para ativar somente a conta de teste como corretor na homologação; nenhuma ativação foi executada até aqui. O handoff anterior foi encerrado pelo retorno do usuário.
+Teste SQL inicial no serviço real, em transação revertida, usou o papel authenticated e as identidades exatas das duas contas existentes: administração viu seis leads; a segunda conta ainda pendente viu zero. A consulta não filtrou responsável no cliente. Resultado `passed=true`. O handoff anterior foi encerrado pelo retorno do usuário.
+
+O usuário autorizou a ativação descrita. Somente `status` da segunda conta mudou de pending para active no projeto de homologação, preservando corretor, CRECI/documentos e data de aprovação ausentes. É acesso técnico a fixtures; não constitui aprovação profissional. Foi atribuído a ela exatamente o contato fictício já inventariado, antes sem responsável. Os demais dados foram preservados.
+
+Novo teste SQL real com as duas identidades: administração vê seis leads; novo corretor vê um, exclusivamente o atribuído; não vê lead alheio nem sem responsável; UPDATE alheio altera zero linhas; autopromoção e leitura da coluna CPF recebem 42501. Todas as verificações passaram dentro de transação revertida. Consulta posterior confirmou os dois perfis corretos, seis leads, dois avisos e zero anúncios ativos.
+
+Outro teste SQL real confirmou gravação no próprio atendimento pelo corretor, recusa da gravação administrativa com versão antiga (zero linhas), recusa do cliente antigo que substitui histórico (40001) e preservação das duas interações ao atualizar a cópia. Transação revertida; consulta posterior confirmou notas e histórico temporários ausentes e atribuição preservada. Testes SQL sequenciais com duas identidades não equivalem a duas sessões simultâneas de navegador.
+
+No navegador, a conta comercial entrou com o preenchimento de credenciais já disponível, sem ler/copiar senha. Dashboard confirmou administração, seis leads e zero imóveis ativos; CRM carregou os seis registros. Preparada uma sessão separada em localhost:5175 para a segunda conta, enquanto a administração usa 127.0.0.1:5175. O e-mail foi preenchido, mas não havia preenchimento de senha disponível para essa conta. Falta o login dela nesse navegador e a validação conjunta das duas sessões. Não acessar armazenamento de sessão/tokens para contornar essa etapa.
 
 ### Continuação atual — histórico e edição concorrente
 

@@ -2,7 +2,7 @@
 
 ## Estado e limites
 
-Roteiro preparado em 03/12/2026 e atualizado após a rodada de senha. **Não executado em produção.** Não constitui aprovação de migração, compra, contratação, acesso adicional ou deploy. A titular concluiu a senha e o login comercial real passou. A segunda conta autorizada recebeu o convite; há handoff manual para aceite/credencial, sem liberação de acesso ativo. Evidências em [AUDITORIA_HOMOLOGACAO_20261204.md](AUDITORIA_HOMOLOGACAO_20261204.md).
+Roteiro preparado em 03/12/2026 e atualizado após a rodada de senha. **Não executado em produção.** Não constitui aprovação de migração, compra, contratação, acesso adicional ou deploy. O login comercial real passou; segunda conta confirmou o convite e foi ativada como corretor de teste na homologação com autorização específica. Isolamento e histórico passaram no SQL real; falta login dessa conta na sessão separada de navegador para validar ambas simultaneamente. Evidências em [AUDITORIA_HOMOLOGACAO_20261204.md](AUDITORIA_HOMOLOGACAO_20261204.md).
 
 Origem de homologação: `gbdhtzofzycpfqbaokdy`, porta 5175. Produção existente: `kgmbdsamqczrkcphopbd`. Conferir nome e referência antes de cada operação. Nunca executar `empty-project-base.sql` no projeto existente.
 
