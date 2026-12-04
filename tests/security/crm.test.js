@@ -60,6 +60,7 @@ before(async () => {
   migration = await sqlFile('supabase/migrations/20261201_existing_project_crm.sql')
   await db.exec(migration)
   await db.exec(await sqlFile('supabase/migrations/20261203_property_identity_guard.sql'))
+  await db.exec(await sqlFile('supabase/migrations/20261203_public_catalog.sql'))
   await db.query("update public.admin_users set status='suspended' where id=$1",[ids.suspended])
   await insertProperty('Anúncio público',ids.a)
   await insertProperty('Rascunho privado',ids.b,'rascunho')
@@ -79,6 +80,7 @@ test('migração roda novamente sem perder anúncios, contas ou contatos histór
   await owner()
   await db.exec(migration)
   await db.exec(await sqlFile('supabase/migrations/20261203_property_identity_guard.sql'))
+  await db.exec(await sqlFile('supabase/migrations/20261203_public_catalog.sql'))
   assert.equal(await count('select count(*) from public.properties'),2)
   assert.equal(await count('select count(*) from public.contact_forms'),1)
   assert.equal(await count('select count(*) from public.admin_users'),5)
@@ -87,7 +89,8 @@ test('migração roda novamente sem perder anúncios, contas ou contatos histór
 
 test('anônimo vê só anúncios ativos e não lê perfis ou contatos privados', async () => {
   await as('anon')
-  assert.equal(await count('select count(*) from public.properties'),1)
+  assert.equal(await count('select count(*) from public.property_catalog'),1)
+  await denied('select * from public.properties')
   await denied('select * from public.admin_users')
   await denied('select * from public.leads')
   assert.equal(await count('select count(*) from public.contact_forms'),0)
@@ -280,4 +283,36 @@ test('corretor não falsifica a identidade profissional exibida no anúncio',asy
   assert.equal(property.broker_creci,'QA-IDENTIDADE-SP')
   const forged=(await db.query("update public.properties set broker_name='Outra pessoa',broker_creci='REGISTRO-FORJADO' where id=$1 returning broker_name,broker_creci",[property.id])).rows[0]
   assert.deepEqual(forged,{broker_name:'Corretor responsável',broker_creci:'QA-IDENTIDADE-SP'})
+})
+
+test('catálogo público não expõe unidade, CEP ou dados internos do cadastro',async()=>{
+  await owner()
+  await db.exec('create policy legacy_global_read_test on public.properties for select to authenticated using (true)')
+  await db.query("update public.properties set number='731',complement='UNIDADE PRIVADA DE TESTE',cep='12000-000' where id=1")
+  await as('anon')
+  await denied('select number,complement,cep from public.properties where id=1')
+  const published=(await db.query('select * from public.property_catalog where id=1')).rows[0]
+  assert.equal(published.title,'Anúncio público')
+  for(const field of ['number','complement','cep','updated_by','owner_lead_id','created_by']) assert.equal(Object.hasOwn(published,field),false)
+  await as('authenticated',ids.pending)
+  assert.equal(await count('select count(*) from public.properties where id=1'),0)
+  assert.equal(await count('select count(*) from public.property_catalog where id=1'),1)
+  await as('authenticated',ids.b)
+  assert.equal(await count('select count(*) from public.properties where id=1'),0)
+  assert.equal(await count('select count(*) from public.property_catalog where id=1'),1)
+  await as('authenticated',ids.a)
+  assert.equal((await db.query('select complement from public.properties where id=1')).rows[0].complement,'UNIDADE PRIVADA DE TESTE')
+  await owner()
+  await db.exec('drop policy legacy_global_read_test on public.properties')
+})
+
+test('projeção pública não divulga rascunhos nem anúncios ainda em revisão',async()=>{
+  await owner()
+  const review=await insertProperty('Ainda em revisão',ids.a)
+  await db.query("update public.properties set moderation_status='em_revisao' where id=$1",[review.id])
+  await as('anon')
+  assert.equal(await count('select count(*) from public.property_catalog where id=2'),0)
+  assert.equal((await db.query('select count(*) from public.property_catalog where id=$1',[review.id])).rows[0].count,0)
+  await as('authenticated',ids.admin)
+  assert.equal((await db.query('select title from public.properties where id=$1',[review.id])).rows[0].title,'Ainda em revisão')
 })

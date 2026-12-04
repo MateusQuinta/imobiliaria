@@ -10,6 +10,7 @@ const site = publicSiteOrigin(env.VITE_SITE_URL)
 check(Boolean(site),'Domínio público HTTPS configurado')
 const connected = isSupabaseUrl(env.VITE_SUPABASE_URL) && isPublicSupabaseKey(env.VITE_SUPABASE_ANON_KEY)
 check(connected,'Conexão Supabase usa chave publicável/anon')
+check(env.VITE_PUBLIC_CATALOG_VIEW_ENABLED==='true','Catálogo usa a projeção pública sem dados internos')
 async function request(path,options = {}) {
   return fetch(env.VITE_SUPABASE_URL + path,{ ...options,headers:{ apikey:env.VITE_SUPABASE_ANON_KEY,...options.headers },signal:AbortSignal.timeout(10000) })
 }
@@ -41,6 +42,10 @@ if (connected) {
     }
     const brokers = await request('/rest/v1/public_brokers?select=id&limit=0')
     check(brokers.ok,'Visão pública de corretores sem documentos ou credenciais')
+    const catalog=await request('/rest/v1/property_catalog?select=id,title&limit=0')
+    check(catalog.ok,'Projeção pública do catálogo disponível')
+    const privateProperties=await request('/rest/v1/properties?select=number,complement,cep&limit=0')
+    check([401,403].includes(privateProperties.status),'Consulta anônima à tabela completa de imóveis negada')
     if(env.VITE_OWNER_INTAKE_ENABLED==='true') {
       const ownerStatus=await request('/rest/v1/rpc/owner_intake_status',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})
       check(ownerStatus.ok,'Esquema do fluxo de proprietários disponível')

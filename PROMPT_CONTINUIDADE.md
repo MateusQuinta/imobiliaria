@@ -1,5 +1,11 @@
 # Prompt de Continuidade — Viva Belle Imobiliária
 
+## Estado atual — auditoria de segurança de 03/12/2026
+
+Leia primeiro [AUDITORIA_SEGURANCA_20261203.md](AUDITORIA_SEGURANCA_20261203.md) e [validação real da homologação](supabase/staging/VALIDACAO_20261203.md). As contagens e pendências antigas abaixo são históricas. Homologação real existente, captação exercitada e conta comercial admin/active por autorização. As migrações de identidade e catálogo público foram aplicadas e testadas **somente em homologação**. Produção permanece sem owner_intake e sem essas correções de banco; exige aprovação específica, assim como deploy. A recuperação de senha de homologação chegou à tela Nova senha; entrada/confirmação/envio de nova senha são manuais. Não confundir com a recuperação anterior concluída na produção.
+
+Não afirmar que falta somente comprar domínio: SMTP/confirmar e-mail, migrações aprovadas, contas distintas, abuso, arquivos/backups e divulgação/privacidade ainda exigem fechamento. Não inventar CNPJ/endereço para satisfazer requisitos legados do verificador. Resultados atuais e limites estão no relatório, que prevalece sobre as notas históricas abaixo.
+
 ## Rodada real mais recente — e-mail e documentos
 
 Em 03/12/2026, o usuário abriu o Gmail comercial autorizado e pediu todos os testes necessários. Foi enviado um convite pelo Supabase ao endereço comercial ainda sem conta; criou uma quinta conta Auth com perfil pendente, sem promover ninguém. Convite chegou à caixa de entrada; o link voltou ao site; CRM ficou bloqueado na análise. Saída real funcionou. O formulário de recuperação enviou a segunda mensagem, recebida na caixa de entrada, cujo link abriu `/admin/redefinir-senha`. Definição de senha é manual da titular no navegador; não preencher senha, pedir em chat ou concluir essa etapa automaticamente. Seguir o handoff atual quando houver.

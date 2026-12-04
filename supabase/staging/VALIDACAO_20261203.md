@@ -33,11 +33,21 @@ Projeto exclusivo `gbdhtzofzycpfqbaokdy`, site em 127.0.0.1:5175 e entrada públ
 
 ## Limites e próximos testes
 
-- Não confundir uma conta alternando papéis com duas contas autenticadas simultaneamente. Corretor não responsável, reatribuição entre pessoas e disputas concorrentes ainda exigem essa rodada multissessão.
+- Não confundir uma conta alternando papéis com duas pessoas autenticadas simultaneamente. Corretor não responsável e reatribuição entre pessoas ainda exigem essa rodada. A concorrência SQL real entre duas conexões foi verificada na auditoria posterior abaixo.
 - Uma tentativa de retirar o responsável via SQL foi recusada pelo servidor (“Escolha um responsável ativo para a solicitação”), sem alterar a atribuição. Não contá-la como teste de corretor não atribuído.
 - Falha por serviço desativado foi real; rollback após falha de escrita intermediária e resposta perdida continuam comprovados nos testes isolados, sem injeção remota nesta rodada.
-- Pausa automática de um anúncio ativo após revogação, concorrência publicação/revogação e upload/documentos no projeto novo ainda não foram exercitados pelo navegador. Os testes isolados e os testes de arquivos anteriores no projeto operacional têm seus próprios limites documentados.
+- Pausa automática de um anúncio ativo após revogação e upload/documentos no projeto novo ainda não foram exercitados pelo navegador. A concorrência publicação/revogação foi exercitada em duas conexões SQL reais, conforme atualização abaixo. Os testes isolados e os testes de arquivos anteriores no projeto operacional têm seus próprios limites documentados.
 - Convite entregue e aceito não substitui credenciamento público completo, recuperação por senha nesse ambiente ou SMTP de produção. O serviço padrão ainda não é configuração de envio para operar com clientes.
 - Permanecem as decisões de divulgação/CRECISP, domínio, hospedagem comercial, revisão de privacidade/conservação e backup/restauração. Nada nesta rodada autoriza deploy ou migração de produção.
 
 Não houve mudança de código da aplicação nesta rodada. As suítes anteriores não foram repetidas por ações de teste e documentação; os resultados reais acima foram conferidos na interface e em consultas SQL/API do ambiente separado.
+
+## Auditoria posterior de segurança
+
+- `20261203_property_identity_guard.sql` aplicada somente neste projeto. Inserção e alteração de nome/CRECI forjados em anúncio foram canonicalizadas a partir do perfil responsável, usando authenticated em transação revertida. Conta final admin/active; nenhum anúncio persistido.
+- Duas conexões PostgreSQL reais (PIDs 12041 e 12043) disputaram revogação e publicação. A primeira revogou anúncio e manteve o bloqueio por 20 segundos; a segunda aguardou 19,811688 segundos, recebeu a recusa 23514 esperada e reverteu a inserção. Não é teste de duas contas no navegador. Depois, fotos também revogadas por RPC; ambas as autorizações terminaram falsas, com histórico.
+- Recuperação enviada pelo formulário real: mensagem chegou ao Gmail comercial autorizado às 18:14, link abriu a tela Nova senha em 5175. A definição de nova senha deve ser feita manualmente pela titular; não contar como recuperação concluída ou login por senha na homologação.
+- `20261203_public_catalog.sql` aplicada somente em homologação. Fixture publicada transitória com número/complemento/CEP: visitante leu a projeção sem essas colunas, tabela completa negou acesso e administrador manteve os campos privados. Transação revertida. API sem sessão: catálogo 200, tabela privada 401, coluna privada inexistente na projeção 400.
+- Consulta final confirmou zero imóveis, um lead, um aviso e a conta admin/active. Produção recebeu somente consultas de leitura nesta auditoria; lá, owner_intake e as duas novas migrações de segurança ainda estão ausentes.
+
+A auditoria consolidada e os testes automatizados atuais estão em [AUDITORIA_SEGURANCA_20261203.md](../../AUDITORIA_SEGURANCA_20261203.md). Nenhuma dessas validações autoriza publicação, aprovação de registro profissional ou migração de produção.

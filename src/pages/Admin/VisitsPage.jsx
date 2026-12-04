@@ -21,6 +21,7 @@ import {
 import toast from 'react-hot-toast'
 import Modal from '../../components/Modal'
 import { whatsappLink } from '../../lib/agency'
+import { publicCatalogSource } from '../../lib/publicCatalog'
 
 export default function VisitsPage() {
   const { user, profile, isAdmin, isLocalMode } = useAuth()
@@ -56,7 +57,7 @@ export default function VisitsPage() {
 
       // 1. Buscar imóveis disponíveis para agendamento
       const { data: propsData,error:propsError } = await supabase
-        .from('properties')
+        .from(isAdmin ? 'properties' : publicCatalogSource)
         .select('id, title, address, neighborhood, city')
         .order('title')
       if (propsError) throw propsError

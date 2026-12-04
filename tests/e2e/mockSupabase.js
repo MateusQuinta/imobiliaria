@@ -27,7 +27,7 @@ export async function mockSupabase(page, { profile = null, seedSession = true, p
     if (path === '/rest/v1/rpc/public_agency_info') return json(state.agency)
     if (path === '/rest/v1/rpc/owner_intake_status') return json({version:1,enabled:true,ready:true})
     if (path === '/rest/v1/public_brokers') return json(publicBrokers)
-    if (path === '/rest/v1/properties') return json(properties)
+    if (path === '/rest/v1/properties' || path === '/rest/v1/property_catalog') return json(properties)
     if (path === '/rest/v1/admin_users') {
       if (request.method() === 'PATCH') { state.profile = { ...state.profile,...body }; return json({ id:userId }) }
       if (url.searchParams.has('id') || url.searchParams.has('email')) return json(state.profile ? [state.profile] : [])

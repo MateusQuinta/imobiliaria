@@ -11,6 +11,7 @@ if(!/^sb_publishable_[A-Za-z0-9_-]+$/.test(env.VITE_SUPABASE_ANON_KEY||'')) {
   throw new Error('Homologação exige a chave publicável do projeto separado.')
 }
 if(env.VITE_OWNER_INTAKE_ENABLED!=='true') throw new Error('Defina a opção do fluxo estruturado na configuração de homologação.')
+if(env.VITE_PUBLIC_CATALOG_VIEW_ENABLED!=='true') throw new Error('Homologação exige a projeção pública do catálogo migrada e habilitada.')
 const server=await createServer({root,mode:'homologacao',server:{host:'127.0.0.1',port:5175,strictPort:true}})
 await server.listen()
 server.printUrls()

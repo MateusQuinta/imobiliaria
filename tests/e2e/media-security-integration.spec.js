@@ -31,3 +31,44 @@ test('edição recusa mídia sem HTTPS antes de gravar e preserva o formulário'
   await expect(page.locator('#property-tour-url')).toHaveValue('data:text/html,unsafe')
   expect(state.requests.filter(r=>r.path==='/rest/v1/properties'&&r.method==='PATCH')).toHaveLength(0)
 })
+
+const htmlPayload='<img src=x onerror="document.documentElement.dataset.qaXss=\'executed\'">'
+
+test('catálogo consulta a projeção pública e mantém o detalhe do imóvel',async({page})=>{
+  const state=await mockSupabase(page)
+  await page.goto('/imoveis/99');await essentials(page)
+  await expect(page.getByRole('heading',{name:'Casa de teste',exact:true})).toBeVisible()
+  expect(state.requests.some(r=>r.path==='/rest/v1/property_catalog')).toBe(true)
+  expect(state.requests.some(r=>r.path==='/rest/v1/properties')).toBe(false)
+})
+
+test('falha da projeção pública não tenta recuperar a tabela privada',async({page})=>{
+  const state=await mockSupabase(page)
+  await page.route('https://e2e.supabase.co/rest/v1/property_catalog?*',route=>route.fulfill({status:503,json:{message:'Indisponibilidade fictícia'}}))
+  await page.goto('/imoveis/99');await essentials(page)
+  // A SDK tenta novamente erros 503; o hook encerra o pedido após oito segundos.
+  await expect(page.getByText('Não foi possível carregar os imóveis. Tente novamente.',{exact:true})).toBeVisible({timeout:12000})
+  expect(state.requests.some(r=>r.path==='/rest/v1/properties')).toBe(false)
+  await expect(page.getByRole('heading',{name:'Casa de teste',exact:true})).toHaveCount(0)
+})
+test('HTML recebido no título do anúncio é texto, sem executar código',async({page})=>{
+  await mockSupabase(page,{properties:[{...demoProperty,title:htmlPayload,description:htmlPayload}]})
+  await page.goto('/imoveis/99');await essentials(page)
+  await expect(page.getByRole('heading',{name:htmlPayload,exact:true})).toBeVisible()
+  await expect(page.locator('[onerror]')).toHaveCount(0)
+  expect(await page.evaluate(()=>document.documentElement.dataset.qaXss)).toBeUndefined()
+})
+
+test('HTML recebido na mensagem e histórico do CRM não executa código',async({page})=>{
+  await mockSupabase(page,{profile:{role:'admin',status:'active'}})
+  await page.route('https://e2e.supabase.co/rest/v1/leads?*',route=>route.fulfill({json:[{
+    id:'22222222-2222-4222-8222-222222222222',name:'Contato fictício XSS',phone:'12999990000',
+    status:'novo',message:htmlPayload,created_at:'2026-01-01T00:00:00Z',
+    history:[{by:'Teste',note:htmlPayload,date:'2026-01-01T00:00:00Z'}]
+  }]}))
+  await page.goto('/admin/leads');await essentials(page)
+  await page.getByRole('heading',{name:'Contato fictício XSS',exact:true}).click()
+  await expect(page.getByRole('dialog',{name:'Ficha do lead'}).getByText(htmlPayload,{exact:true})).toHaveCount(2)
+  await expect(page.locator('[onerror]')).toHaveCount(0)
+  expect(await page.evaluate(()=>document.documentElement.dataset.qaXss)).toBeUndefined()
+})

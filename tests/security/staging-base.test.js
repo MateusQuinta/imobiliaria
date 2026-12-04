@@ -44,6 +44,7 @@ test('base de homologação começa fechada e recusa banco já inicializado',asy
 test('base nova recebe migrações e percorre captação idempotente até atendimento',async()=>{
   await db.exec(await sql('supabase/migrations/20261201_existing_project_crm.sql'))
   await db.exec(await sql('supabase/migrations/20261203_property_identity_guard.sql'))
+  await db.exec(await sql('supabase/migrations/20261203_public_catalog.sql'))
   await db.exec(await sql('supabase/migrations/20261202_owner_intake.sql'))
   await db.query('insert into auth.users(id,email,raw_user_meta_data) values($1,$2,$3)',[admin,'staging@example.test',{role:'admin',status:'active',name:'Admin fictício'}])
   const pending=(await db.query('select role,status from public.admin_users where id=$1',[admin])).rows[0]
