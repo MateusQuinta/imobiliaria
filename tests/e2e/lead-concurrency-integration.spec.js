@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright'
 import {test,expect} from './fixtures'
 import {mockSupabase,essentials,userId} from './mockSupabase'
 
@@ -42,6 +43,8 @@ test('duas abas não perdem histórico; conflito preserva texto e atualização 
     await second.getByRole('button',{name:'Salvar',exact:true}).click()
     await expect(second.getByRole('alert')).toContainText('O texto digitado foi mantido.')
     await expect(note).toHaveValue('Texto ainda não salvo da aba B')
+    const a11y=await new AxeBuilder({page:other}).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze()
+    expect(a11y.violations.map(rule=>rule.id)).toEqual([])
     expect(row.history.map(item=>item.note)).toEqual(['Origem preservada','Primeira interação da aba A','Segunda interação da aba A'])
     await second.getByRole('button',{name:'Atualizar dados do funil',exact:true}).click()
     await expect(second.getByRole('alert')).toHaveCount(0)
