@@ -20,11 +20,13 @@ import {
   Award
 } from 'lucide-react'
 import toast from 'react-hot-toast'
+import LoadError from '../../components/Admin/LoadError'
 
 export default function PropertiesPage() {
   const { user, profile, isAdmin, isLocalMode } = useAuth()
   const [properties, setProperties] = useState([])
   const [loading, setLoading] = useState(true)
+  const [loadError,setLoadError] = useState('')
   const [filter, setFilter] = useState('all')
   const [search, setSearch] = useState('')
 
@@ -34,6 +36,7 @@ export default function PropertiesPage() {
 
   async function fetchProperties() {
     setLoading(true)
+    setLoadError('')
     try {
       if (isLocalMode) {
         const brokerId = isAdmin ? null : profile?.id
@@ -49,7 +52,7 @@ export default function PropertiesPage() {
         setProperties(data || [])
       }
     } catch {
-      setProperties([])
+      setLoadError('Não foi possível carregar os imóveis. Tente novamente.')
       toast.error('Não foi possível carregar os imóveis. Tente novamente.')
     } finally {
       setLoading(false)
@@ -190,6 +193,7 @@ export default function PropertiesPage() {
         <div className="flex items-center gap-3 w-full sm:w-auto">
           <span className="text-xs text-warm-500 font-medium">Status:</span>
           <select
+            aria-label="Filtrar imóveis por situação"
             value={filter}
             onChange={e => setFilter(e.target.value)}
             className="input-field text-xs py-2 bg-warm-50"
@@ -208,6 +212,8 @@ export default function PropertiesPage() {
       <div className="bg-white rounded-2xl shadow-sm border border-warm-200 overflow-hidden">
         {loading ? (
           <div className="p-16 text-center text-warm-500">Carregando imóveis...</div>
+        ) : loadError ? (
+          <LoadError message={loadError} onRetry={fetchProperties} />
         ) : filtered.length === 0 ? (
           <div className="p-16 text-center text-warm-500 space-y-3">
             <Building2 size={40} className="mx-auto text-warm-300" />

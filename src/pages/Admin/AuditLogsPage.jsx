@@ -16,11 +16,13 @@ import {
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { downloadCSV as saveCSV } from '../../lib/csv'
+import LoadError from '../../components/Admin/LoadError'
 
 export default function AuditLogsPage() {
   const { user, isLocalMode } = useAuth()
   const [logs, setLogs] = useState([])
   const [loading, setLoading] = useState(true)
+  const [loadError,setLoadError] = useState('')
 
   useEffect(() => {
     fetchLogs()
@@ -28,6 +30,7 @@ export default function AuditLogsPage() {
 
   async function fetchLogs() {
     setLoading(true)
+    setLoadError('')
     try {
       if (isLocalMode) {
         setLogs(getMockAuditLogs())
@@ -44,6 +47,7 @@ export default function AuditLogsPage() {
       setLogs(data || [])
     } catch (err) {
       console.error(err)
+      setLoadError('Não foi possível carregar o histórico de auditoria. Tente novamente.')
       toast.error('Não foi possível carregar o histórico de auditoria.')
     } finally {
       setLoading(false)
@@ -111,6 +115,7 @@ export default function AuditLogsPage() {
 
   // Exportar Logs de Auditoria
   function handleExportAuditLogs() {
+    if (loading || loadError) return
     downloadCSV(`auditoria-vivabelle-${Date.now()}.csv`, logs)
   }
 
@@ -161,6 +166,7 @@ export default function AuditLogsPage() {
 
           <button
             onClick={handleExportAuditLogs}
+            disabled={loading || Boolean(loadError)}
             className="btn btn-secondary justify-center gap-2 text-xs py-3 px-4 border-warm-300 hover:border-gold-500 hover:bg-gold-50 transition"
           >
             <Download size={16} className="text-gold-600 shrink-0" />
@@ -178,6 +184,8 @@ export default function AuditLogsPage() {
 
         {loading ? (
           <div className="p-16 text-center text-warm-500">Carregando auditoria...</div>
+        ) : loadError ? (
+          <LoadError message={loadError} onRetry={fetchLogs} />
         ) : logs.length === 0 ? (
           <div className="p-16 text-center text-warm-500">Nenhum evento registrado ainda.</div>
         ) : (

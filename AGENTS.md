@@ -34,8 +34,9 @@ npm run lint
 - Homologação separada gbdhtzofzycpfqbaokdy: owner_intake, identity_guard, public_catalog, public_lead_intake, private_crm_rpc e photo_listing aplicadas/testadas. As três opções públicas estão true no env ignorado. Usar npm run dev:staging (5175), que recusa URL operacional. A base empty-project-base.sql é EXCLUSIVA para projeto vazio; schema.sql e scripts históricos não são configuração final.
 - Estado remoto final: seis leads fictícios, dois registros/avisos de proprietário atendidos com lembrete cancelado; imóveis #5 rascunho e #6 inativo (zero ativos); uma foto compartilhada, uma visita cancelada, comissão fictícia 62.53 processando, sem pagamento. Dois PNGs documentais técnicos permanecem privados; somente seus vínculos voltaram a NULL, como antes. Inventário exato em validacao-homologacao.local ignorado; não excluir arquivos/registros definitivamente sem a confirmação aplicável. Abas antigas 24/25 foram fechadas; não imprimir URLs assinadas/tokens.
 - Fluxos reais: contato/reenvio um lead e recibo; nova mensagem explícita cria nova solicitação; falha por cota mantém campos sem falso sucesso; proprietário um lead/aviso, responsável/prazo, rascunho, atendimento e cancelamento; interesse, upload, edição, visita, comissão/CSV e logout. Corretor vê 4/6 leads por RLS, alterações administrativas negadas; pendente/suspenso bloqueados. Uma conta alternando papéis não prova duas contas simultâneas. Convite/recuperação entregues ao e-mail autorizado; senha foi preenchida manualmente, sem copiar credenciais.
+- Falhas de carregamento em aprovações, equipe, imóveis, auditoria e CRM mostram erro persistente e nova tentativa; não apresentar lista vazia/zero como sucesso. CSV de auditoria exige eventos carregados. Testes novos cobrem erro/recuperação e acessibilidade; nenhum backend real é acessado por essa suíte.
 - Segurança: documentos privados com links temporários, ACLs do CRM limitadas a autenticados, listagem de fotos limitada à equipe/administrador; fotos do bucket público continuam públicas por URL. Catálogo usa projeção explícita; falha não retorna à tabela privada. Reenvios idempotentes, servidor valida entrada/cota e cancela lembrete após atendimento. Autorizações de anúncio/fotos são separadas; comissão/publicação exigem revisão humana. Aviso interno não é e-mail/push entregue.
-- Testes atuais: 25 unitários, 47 PostgreSQL/PGlite isolados, 91 navegador na suíte completa (último seletor recebeu ajuste de texto posterior). API real 25 verificações aprovadas na rodada com foto/frente e tentativas negativas; verso teve duas recusas reais separadas. Build passou, lint 0 com 74 avisos, check:publish bloqueado por 13 pendências; nove checagens privadas exigem HTTP401/403+42501 e passaram na homologação real. Não repetir suítes sem mudança/falha/preocupação nova. Não confundir HTTP interceptado com serviço real.
+- Testes atuais: 25 unitários, 47 PostgreSQL/PGlite isolados, 96 navegador na suíte completa final. API real 25 verificações aprovadas na rodada com foto/frente e tentativas negativas; verso teve duas recusas reais separadas. Build passou, lint 0 com 73 avisos, check:publish bloqueado por 13 pendências; nove checagens privadas exigem HTTP401/403+42501 e passaram na homologação real. Não repetir suítes sem mudança/falha/preocupação nova. Não confundir HTTP interceptado com serviço real.
 - Pendências de lançamento: migrações/deploy aprovados, backup e restauração de banco/Storage (Free não inclui backups no painel), duas contas reais, SMTP/remetente e confirmação de e-mail em produção, abuso/monitoramento, conservação/arquivos, CRECISP, domínio/hospedagem comercial/HTTPS/callbacks/headers. Dados de contato e CRECI F/SP informados; não há CNPJ nem sede física. Nunca usar identificador fiscal pessoal no site/Git. Sem promessa de segurança absoluta.
 - PostgreSQL + Auth + Storage + Edge Functions; tabelas operacionais properties, admin_users, leads, visits, commissions, audit_logs, agency_settings. Contatos antigos e histórico preservados. Exclusão de anúncio não limpa automaticamente Storage.
 - Demonstração local somente em desenvolvimento sem backend. Em produção, falha de gravação apresenta erro e preserva campos, sem simular sucesso. Renovar a mesma sessão preserva edições e revalida papel/status. Uploads de perfil/documentos têm proteção contra gravações concorrentes/respostas atrasadas.
@@ -90,16 +91,14 @@ npm run lint
 ## Known Issues / TODOs
 
 ### Critical (Before Production)
-- [ ] Substituir todos os dados fictícios:
-  - Endereço real da empresa
-  - Telefone real
-  - Email real
-  - CRECI real
-  - CNPJ real
-- [ ] Substituir imagens do Unsplash por fotos reais
+- [x] Salvar nome de divulgação, contato comercial e CRECI informado. Não equivale a validar a inscrição ou a marca; não há CNPJ/escritório informados e não se deve inventar dados.
+- [ ] Confirmar divulgação da marca/nome profissional com a responsável e CRECISP; VivaBelle permanece somente prévia.
+- [ ] Revisar fotos/dados/autorização de cada anúncio antes da publicação; preservar o catálogo existente durante testes.
 - [x] Reconectar Supabase existente e aplicar migração CRM revisada, com confirmação.
-- [ ] Validar login, e-mail, arquivos e sessões reais do site após a migração.
-- [ ] Atualizar VITE_SITE_URL com domínio real
+- [x] Exercitar login por senha, uploads, recuperação/e-mail padrão, CRM, visita, comissão e saída na homologação, com limites documentados.
+- [ ] Fechar SMTP, duas contas distintas, backup/restauração, conservação e proteção contra abuso; relatório atual contém o escopo exato do que já passou.
+- [ ] Aprovação específica para migrações novas e deploy em produção.
+- [ ] Atualizar VITE_SITE_URL com domínio real e validar hospedagem comercial/HTTPS/SEO/retornos.
 
 ### Important
 - [x] Restringir StyleGuide ao desenvolvimento
@@ -110,9 +109,9 @@ npm run lint
 
 ### Nice to Have
 - [ ] Migrar dados de src/data/index.js para Supabase
-- [ ] Adicionar página de Login para admin
-- [ ] Painel admin para gerenciar imóveis
-- [ ] Upload de imagens via Supabase Storage
+- [x] Adicionar página de Login para admin
+- [x] Painel admin para gerenciar imóveis
+- [x] Upload de imagens via Supabase Storage
 - [ ] Email real via Resend (integrado no Supabase)
 - [x] Testes E2E com Playwright para os fluxos locais e produção sem backend (`npm run test:e2e`)
 - [x] Testes unitários com Node e de permissões com PostgreSQL isolado (`test:unit`, `test:security`)

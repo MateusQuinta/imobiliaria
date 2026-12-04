@@ -21,11 +21,13 @@ import {
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import Modal from '../../components/Modal'
+import LoadError from '../../components/Admin/LoadError'
 
 export default function BrokersManagementPage() {
   const { user, profile, isLocalMode } = useAuth()
   const [brokers, setBrokers] = useState([])
   const [loading, setLoading] = useState(true)
+  const [loadError,setLoadError] = useState('')
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
 
@@ -40,6 +42,7 @@ export default function BrokersManagementPage() {
 
   async function fetchBrokers() {
     setLoading(true)
+    setLoadError('')
     try {
       if (isLocalMode) {
         setBrokers(getMockBrokers())
@@ -53,6 +56,7 @@ export default function BrokersManagementPage() {
       if (error) throw error
       setBrokers(data || [])
     } catch (err) {
+      setLoadError('Não foi possível carregar a equipe. Tente novamente.')
       toast.error('Erro ao carregar lista de corretores.')
     } finally {
       setLoading(false)
@@ -179,9 +183,9 @@ export default function BrokersManagementPage() {
           </p>
         </div>
 
-        <div className="text-xs text-warm-500 bg-white px-4 py-2 rounded-xl border border-warm-200">
+        {!loading && !loadError && <div className="text-xs text-warm-500 bg-white px-4 py-2 rounded-xl border border-warm-200">
           Total: <strong>{brokers.length}</strong> profissionais cadastrados
-        </div>
+        </div>}
       </div>
 
       {/* Barra de Filtros e Busca */}
@@ -218,6 +222,8 @@ export default function BrokersManagementPage() {
       <div className="bg-white rounded-2xl shadow-sm border border-warm-200 overflow-hidden">
         {loading ? (
           <div className="p-16 text-center text-warm-500">Carregando corretores...</div>
+        ) : loadError ? (
+          <LoadError message={loadError} onRetry={fetchBrokers} />
         ) : filteredBrokers.length === 0 ? (
           <div className="p-16 text-center text-warm-500">Nenhum corretor encontrado com os filtros aplicados.</div>
         ) : (

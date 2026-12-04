@@ -17,6 +17,7 @@ import {
 import toast from 'react-hot-toast'
 import Modal from '../../components/Modal'
 import OwnerLeadWorkflow,{OwnerLeadBadge} from '../../components/Admin/OwnerLeadWorkflow'
+import LoadError from '../../components/Admin/LoadError'
 import { getOwnerSummaries,updateOwnerCrm } from '../../lib/ownerIntakeApi'
 
 const KANBAN_COLUMNS = [
@@ -38,6 +39,7 @@ export default function LeadsPage() {
   const [clock,setClock] = useState(()=>Date.now())
   useEffect(()=>{const timer=setInterval(()=>setClock(Date.now()),60000);return()=>clearInterval(timer)},[])
   const [loading, setLoading] = useState(true)
+  const [loadError,setLoadError] = useState('')
   const [viewMode, setViewMode] = useState('kanban') // 'kanban' | 'list'
 
   // Modais de ação
@@ -59,6 +61,7 @@ export default function LeadsPage() {
 
   const fetchLeadsAndBrokers = useCallback(async () => {
     setLoading(true)
+    setLoadError('')
     try {
       if (isLocalMode) {
         // Dados locais de demonstração
@@ -95,6 +98,7 @@ export default function LeadsPage() {
       setSelectedLead(previous=>previous ? (data || []).find(row=>row.id===previous.id) || null : null)
     } catch (err) {
       console.error('Error fetching leads:', err)
+      setLoadError('Não foi possível carregar o funil de leads. Tente novamente.')
       toast.error('Erro ao carregar leads.')
     } finally {
       setLoading(false)
@@ -253,13 +257,15 @@ export default function LeadsPage() {
         </div>
       </div>
 
-      {ownerSummaries.some(summary=>summary && summary.reminder_status==='scheduled' && !summary.attended_at && new Date(summary.due_at).getTime()<=clock) && <p role="status" className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-sm">Há proprietários aguardando o primeiro atendimento após o prazo. Abra a ficha para revisar a resposta e registrar o contato realizado.</p>}
+      {!loading && !loadError && ownerSummaries.some(summary=>summary && summary.reminder_status==='scheduled' && !summary.attended_at && new Date(summary.due_at).getTime()<=clock) && <p role="status" className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-sm">Há proprietários aguardando o primeiro atendimento após o prazo. Abra a ficha para revisar a resposta e registrar o contato realizado.</p>}
       {/* Conteúdo Principal: Visualização Kanban */}
       {loading ? (
         <div className="p-16 text-center text-warm-500 bg-white rounded-2xl border border-warm-200">
           <div className="w-8 h-8 border-4 border-gold-500 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
           Carregando funil de oportunidades...
         </div>
+      ) : loadError ? (
+        <LoadError message={loadError} onRetry={fetchLeadsAndBrokers} />
       ) : viewMode === 'kanban' ? (
         <div className="grid grid-flow-col auto-cols-[280px] gap-4 items-start overflow-x-auto pb-4">
           {KANBAN_COLUMNS.map(col => {

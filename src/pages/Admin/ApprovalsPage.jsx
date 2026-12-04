@@ -5,6 +5,7 @@ import { useAuth } from '../../hooks/useAuth'
 import { logAuditEvent, updateManagedRecord } from '../../lib/api'
 import { getMockBrokers } from '../../lib/localAuth'
 import PrivateDocumentButton from '../../components/Admin/PrivateDocumentButton'
+import LoadError from '../../components/Admin/LoadError'
 import { isPrivateDocumentPath } from '../../lib/documentValidation'
 import { 
   UserCheck, 
@@ -30,6 +31,7 @@ export default function ApprovalsPage() {
   const { user, profile, isLocalMode } = useAuth()
   const [pendingBrokers, setPendingBrokers] = useState([])
   const [loading, setLoading] = useState(true)
+  const [loadError,setLoadError] = useState('')
 
   // Modais de ação
   const [selectedBroker, setSelectedBroker] = useState(null)
@@ -43,6 +45,7 @@ export default function ApprovalsPage() {
 
   async function fetchPendingBrokers() {
     setLoading(true)
+    setLoadError('')
     try {
       if (isLocalMode) {
         setPendingBrokers(getMockBrokers().filter(b => b.status === 'pending'))
@@ -58,6 +61,7 @@ export default function ApprovalsPage() {
       setPendingBrokers(data || [])
     } catch (err) {
       console.error(err)
+      setLoadError('Não foi possível carregar a fila de aprovação. Tente novamente.')
       toast.error('Erro ao carregar fila de aprovação.')
     } finally {
       setLoading(false)
@@ -211,11 +215,13 @@ export default function ApprovalsPage() {
         <div className="p-16 text-center text-warm-500 bg-white rounded-2xl border border-warm-200">
           Carregando fila de solicitações...
         </div>
+      ) : loadError ? (
+        <LoadError message={loadError} onRetry={fetchPendingBrokers} />
       ) : pendingBrokers.length === 0 ? (
         <div className="p-16 text-center text-warm-500 bg-white rounded-2xl border border-warm-200">
           <CheckCircle2 size={44} className="mx-auto text-emerald-500 mb-3" />
           <h3 className="font-semibold text-navy-900 text-base">Fila limpa! Nenhuma aprovação pendente.</h3>
-          <p className="text-xs text-warm-400 mt-1">Todos os corretores cadastrados já foram revisados pela diretoria.</p>
+          <p className="text-xs text-warm-400 mt-1">Novos pedidos de análise aparecerão aqui.</p>
         </div>
       ) : (
         <div className="space-y-6">

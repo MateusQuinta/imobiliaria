@@ -6,7 +6,7 @@ Leia [AUDITORIA_HOMOLOGACAO_20261204.md](AUDITORIA_HOMOLOGACAO_20261204.md) para
 
 Homologação exclusiva gbdhtzofzycpfqbaokdy: seis leads fictícios, dois avisos/atendimentos, dois imóveis rascunho/inativo e zero ativos. Vínculos documentais fictícios NULL; dois arquivos privados preservados. Nova RPC pública e correções de identidade, catálogo, ACL interna e listagem de fotos aplicadas somente ali. Produção kgmbdsamqczrkcphopbd não recebeu migrações novas ou deploy.
 
-Testes consolidados: 25 unitários, 47 de permissões e 91 de navegador aprovados; 25 verificações reais da API com tentativas negativas e arquivos, além das recusas do verso documental. Build aprovado; lint saída 0 com 74 avisos. Testes locais/interceptados e reais têm escopos distintos. Check:publish continua bloqueado por 13 pendências após exigir negação explícita nas nove tabelas privadas; não alegar 100% de segurança ou que falta só domínio.
+Testes consolidados: 25 unitários, 47 de permissões e 96 de navegador aprovados; 25 verificações reais da API com tentativas negativas e arquivos, além das recusas do verso documental. Build aprovado; lint saída 0 com 73 avisos. Testes locais/interceptados e reais têm escopos distintos. Check:publish continua bloqueado por 13 pendências após exigir negação explícita nas nove tabelas privadas; não alegar 100% de segurança ou que falta só domínio.
 
 Pendências: aprovação específica das migrações/deploy, backup/restore, duas contas reais distintas, SMTP/confirmar e-mail em produção, proteção contra abuso além da cota, conservação/arquivos, consulta CRECISP, hospedagem comercial e domínio/HTTPS/configuração final. VivaBelle permanece prévia. Plano: [PLANO_ATIVACAO_PRODUCAO.md](PLANO_ATIVACAO_PRODUCAO.md).
 
