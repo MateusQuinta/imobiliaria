@@ -100,6 +100,7 @@ export default function PropertyDetailPage() {
 
   const handleInterestSubmit = async (e) => {
     e.preventDefault()
+    if (isSubmitting) return
     setIsSubmitting(true)
 
     try {
@@ -645,6 +646,7 @@ export default function PropertyDetailPage() {
                   </div>
                 ) : (
                   <form onSubmit={handleInterestSubmit} className="space-y-3">
+                    <div hidden aria-hidden="true"><label>Website<input name="website" tabIndex={-1} autoComplete="off" value={interestForm.website || ''} onChange={e=>setInterestForm({...interestForm,website:e.target.value})} /></label></div>
                     <div>
                       <input
                         type="text"
@@ -665,6 +667,7 @@ export default function PropertyDetailPage() {
                         placeholder="Seu e-mail"
                         aria-label="E-mail para interesse"
                         autoComplete="email"
+                        maxLength={320}
                         value={interestForm.email}
                         onChange={e => setInterestForm({ ...interestForm, email: e.target.value })}
                         className="input-field text-xs py-2.5 px-3"

@@ -11,6 +11,8 @@ check(Boolean(site),'Domínio público HTTPS configurado')
 const connected = isSupabaseUrl(env.VITE_SUPABASE_URL) && isPublicSupabaseKey(env.VITE_SUPABASE_ANON_KEY)
 check(connected,'Conexão Supabase usa chave publicável/anon')
 check(env.VITE_PUBLIC_CATALOG_VIEW_ENABLED==='true','Catálogo usa a projeção pública sem dados internos')
+check(env.VITE_PUBLIC_LEAD_RPC_ENABLED==='true','Contatos usam validação e reenvio idempotente no servidor')
+check(env.VITE_OWNER_INTAKE_ENABLED==='true','Captação estruturada de proprietários habilitada no frontend')
 async function request(path,options = {}) {
   return fetch(env.VITE_SUPABASE_URL + path,{ ...options,headers:{ apikey:env.VITE_SUPABASE_ANON_KEY,...options.headers },signal:AbortSignal.timeout(10000) })
 }
@@ -46,6 +48,9 @@ if (connected) {
     check(catalog.ok,'Projeção pública do catálogo disponível')
     const privateProperties=await request('/rest/v1/properties?select=number,complement,cep&limit=0')
     check([401,403].includes(privateProperties.status),'Consulta anônima à tabela completa de imóveis negada')
+    const intake=await request('/rest/v1/rpc/public_lead_intake_status',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})
+    check(intake.ok,'Esquema protegido de contatos disponível')
+    if(intake.ok){const status=await intake.json();check(status?.version===1 && status.direct_insert_blocked===true,'Gravação direta de contatos públicos desabilitada')}
     if(env.VITE_OWNER_INTAKE_ENABLED==='true') {
       const ownerStatus=await request('/rest/v1/rpc/owner_intake_status',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})
       check(ownerStatus.ok,'Esquema do fluxo de proprietários disponível')

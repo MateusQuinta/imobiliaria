@@ -13,6 +13,7 @@ Ordem de aplicação:
 3. `../migrations/20261202_owner_intake.sql` adiciona a captação estruturada, desativada por padrão.
 4. `../migrations/20261203_property_identity_guard.sql` vincula a identidade profissional ao responsável.
 5. `../migrations/20261203_public_catalog.sql` separa a projeção pública da tabela privada de imóveis.
+6. `../migrations/20261203_public_lead_intake.sql` fecha INSERT direto dos contatos e cria RPC validada/idempotente. **Ainda não aplicada remotamente**. Só depois de homologá-la, habilitar `VITE_PUBLIC_LEAD_RPC_ENABLED=true` e conferir contatos/interesse e owner RPC pelo navegador.
 
 Não executar os scripts históricos como setup final. Esta base não importa dados de produção nem cria contas, senhas ou administradores. Contas e promoção de acesso são etapas separadas, com autorização apropriada. Configurar responsável, prazo e cota antes de habilitar o fluxo.
 

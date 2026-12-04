@@ -6,6 +6,24 @@
 
 Revisão iniciada em `master`, commit `723ed5f`, com duas alterações de testes ainda locais. A base de implementação anterior desta mesma auditoria está nesse commit; a referência original `3375aeb` do pedido é histórica. Não houve reset de histórico ou troca para cópia alternativa.
 
+## Continuação — proteção dos formulários públicos
+
+Foi preparada `supabase/migrations/20261203_public_lead_intake.sql`, **ainda não aplicada em nenhum banco remoto**. A revisão desta continuação partiu de `master` em `e70cc4f`, árvore limpa. O navegador conectado permanece entregue à titular para definir a senha; nenhum acesso ao navegador ou alteração remota foi realizado durante esse handoff. Os navegadores automatizados abaixo são processos isolados de testes locais.
+
+- `src/lib/api.js:25`: contato e interesse passam pela RPC somente com `VITE_PUBLIC_LEAD_RPC_ENABLED=true`; falha/recibo inválido não usa INSERT antigo como substituição. No modo anterior à migração, o payload continua compatível e não envia a coluna inexistente website.
+- `src/lib/publicLead.js:23`: chave de reenvio normalizada, guardando apenas hash/chave/prazo na sessão, com fallback em memória se o navegador bloquear esse armazenamento. Validade de 24 horas; “Enviar outra mensagem” reinicia a chave para permitir nova solicitação igual intencionalmente.
+- `supabase/migrations/20261203_public_lead_intake.sql:39`: RPC com validação de tipos/tamanho/formato no servidor, lista fechada de campos, honeypot, recibo sem ID privado do lead e trava transacional da chave. Campos de papel/responsável/status/histórico não são aceitos na entrada.
+- Interesse só aceita imóvel publicado; título e responsável vêm do servidor, sem confiar na identificação enviada pelo cliente. Um recibo já existente continua recuperável se o anúncio sair do catálogo depois.
+- Cota privada de seis novas solicitações por telefone normalizado por hora, configurável no banco entre 1 e 60. Reenvio idêntico não consome cota; chave reutilizada com outros dados é recusada. Falha intermediária reverte lead/recibo/cota juntos. Isso reduz gravações abusivas, **não impede rotação de telefones nem representa proteção completa contra DoS**.
+- INSERT direto foi revogado para anon/authenticated em leads e nas duas tabelas históricas; políticas restritivas também impedem contorno por uma política permissiva legada. Registros antigos, leitura/edição do CRM e RPC de proprietários foram preservados nos testes da pilha atual.
+- A opção permanece desligada nos ambientes remotos até migrar e validar o mesmo projeto. A migração fecha o caminho usado pelo frontend anterior: coordenar banco/frontend em manutenção, conforme [plano de ativação](PLANO_ATIVACAO_PRODUCAO.md). Produção segue sem qualquer migração nova desta auditoria.
+
+Resultados desta continuação: **18 unitários e 45 testes de permissões aprovados**, build aprovado e lint saída 0 com 74 avisos. Sem mudança de dependências desde a auditoria com zero vulnerabilidades conhecidas. A suíte completa final de navegador passou nos **86 casos em 3,2 minutos** (`audit-public-lead-browser-final.log`), incluindo contrato RPC, resposta perdida, nova solicitação, quota/recibo inválido, interesse e compatibilidade anterior à migração.
+
+A primeira rodada de navegador desta continuação teve 85 aprovados e uma falha no novo teste de compatibilidade: o helper esperava o botão de consentimento Analytics, mas esse servidor deliberadamente não configura Analytics. O teste passou a preencher o contato sem esperar um controle que não deve existir; nenhuma mudança da aplicação foi feita para contornar essa falha de fixture. A suíte completa foi repetida e aprovada com 86 casos.
+
+`check:publish` agora bloqueia por **13 alertas**, em consulta de leitura: os dez anteriores, nova opção/RPC de contatos e exigência de habilitar a captação estruturada do pedido. Os requisitos legados de CNPJ/endereço continuam precisando de revisão para pessoa física sem escritório. O cenário novo de banco/HTTP é **isolado**, não validação remota desta migração. Permanece necessário homologá-la de verdade depois que a titular devolver o controle do navegador.
+
 ## Achados confirmados e tratamento
 
 | Prioridade | Evidência e impacto | Mudança / situação |
@@ -33,7 +51,7 @@ Projeto de homologação: `gbdhtzofzycpfqbaokdy`. Produção: `kgmbdsamqczrkcpho
 - Rodadas anteriores de produção: login/saída, rascunho com foto, CRM, visita e comissão fictícios passaram e foram limpos com autorização. Documentos PNG fictícios privados foram lidos pelo titular; expiração e acesso público negado conferidos. Esses arquivos foram removidos com confirmação. Não representam aprovação de CRECI nem teste de arquivos na nova homologação.
 - Auditoria de produção desta rodada foi somente leitura: sete tabelas centrais com RLS, bucket documental privado, um anúncio ativo original, owner_intake ausente e guarda nova de identidade ausente. Nenhuma migração ou deploy novo ali.
 
-## Testes automatizados desta revisão
+## Rodada anterior — testes automatizados de identidade e catálogo
 
 Suíte consolidada final: **81 testes de navegador aprovados em 3,1 minutos** (`audit-browser-release.log`). A primeira execução desta mudança teve 80 aprovados e um teste novo com espera insuficiente para as tentativas automáticas de resposta 503 da SDK. A espera foi alinhada ao timeout de oito segundos do hook e a suíte inteira foi repetida e aprovada, sem alterar o comportamento da aplicação para esse caso. Logs locais são ignorados pelo Git.
 
@@ -50,10 +68,10 @@ A suíte de navegador cobre demo, preview sem backend e contratos HTTP intercept
 
 ## Bloqueios e riscos restantes antes do lançamento
 
-1. **Produção:** aprovação específica para as migrações de captação, identidade e catálogo, seguidas de aplicação controlada e validação real. Reaplicar o CRM antigo depois delas recria políticas/guarda antigas: manter ordem e não executar scripts históricos avulsos. Habilitar `VITE_PUBLIC_CATALOG_VIEW_ENABLED=true` somente com a migração instalada; o modo de compatibilidade anterior continua até a aprovação, mas o verificador bloqueia seu lançamento. Não há fallback da projeção para a tabela após falha.
-2. **Contas:** titular concluir recuperação/login na homologação; conferir segregação com duas contas reais distintas e arquivos privados pelo corretor. Testes isolados cobrem outro responsável, mas não contar como sessão de outra pessoa no serviço.
+1. **Produção:** aprovação específica para as migrações de captação, identidade, catálogo e contatos públicos, seguidas de aplicação controlada e validação real. Reaplicar o CRM antigo depois delas recria políticas/guarda antigas: manter ordem e não executar scripts históricos avulsos. Habilitar `VITE_PUBLIC_CATALOG_VIEW_ENABLED=true` somente com a migração instalada; o modo de compatibilidade anterior continua até a aprovação, mas o verificador bloqueia seu lançamento. Não há fallback da projeção para a tabela após falha.
+2. **Contas e nova RPC:** homologar a nova migração pública de contatos; titular concluir recuperação/login na homologação; conferir segregação com duas contas reais distintas e arquivos privados pelo corretor. Testes isolados cobrem outro responsável, mas não contar como sessão de outra pessoa no serviço.
 3. **E-mail:** SMTP próprio, destinatários externos e confirmação obrigatória ainda não prontos. Serviço padrão entregou mensagens autorizadas, mas não é capacidade de envio operacional. Validar entrega com remetente/domínio definitivo e destinatário autorizado; nunca enviar testes a clientes.
-4. **Abuso:** captação estruturada tem validação/cota por contato/reenvio, mas alternar telefones pode contornar a cota. O formulário genérico ainda insere diretamente em leads (`src/lib/api.js:26`), com limites de tamanho no banco, sem limite robusto por origem ou idempotência. Definir proteção no servidor/gateway, monitoramento e quotas antes de expor amplamente; honeypot sozinho não resolve. Não foi feito teste destrutivo de carga nos serviços.
+4. **Abuso:** a continuação acima preparou validação/cota/idempotência também para contatos/interesses e fechamento de INSERT direto, mas essa migração ainda não foi aplicada remotamente. A produção continua no caminho antigo até aprovação. Alternar telefones contorna cotas por contato; definir proteção no servidor/gateway, monitoramento e quotas antes de expor amplamente. Honeypot sozinho não resolve. Não foi feito teste destrutivo de carga nos serviços.
 5. **Arquivos:** privado/público e limites individuais existentes foram verificados; limpeza automática de uploads abandonados e arquivos sem referência, limites totais e restauração não estão resolvidos integralmente. Não excluir fotos legadas/compartilhadas por suposição.
 6. **Recuperação operacional:** confirmar backups, armazenamento das cópias, acesso restrito e ensaio real de restauração em ambiente separado. Não contar existência de tabelas ou exportação CSV do painel como backup completo de Auth/Storage.
 7. **Divulgação/privacidade:** VivaBelle permanece prévia enquanto o responsável consulta CRECISP sobre uso da marca por pessoa física. Nome profissional/CRECI e contatos foram informados; não há CNPJ nem escritório. Revisar textos legais, finalidade/conservação e tratamento de solicitações com a responsável. Não publicar identificador fiscal pessoal.

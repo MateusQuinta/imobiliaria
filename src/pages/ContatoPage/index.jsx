@@ -10,6 +10,7 @@ import { emailLink, phoneLink, whatsappLink } from '../../lib/agency'
 import { submitContactForm } from '../../lib/api'
 import OwnerIntakeForm from '../../components/OwnerIntakeForm'
 import { ownerIntakeEnabled } from '../../lib/ownerIntakeApi'
+import { resetPublicLeadRequest } from '../../lib/publicLead'
 
 export default function ContatoPage({ownerIntake=false}) {
   const { agency } = useAgency()
@@ -57,8 +58,9 @@ export default function ContatoPage({ownerIntake=false}) {
               <CheckCircle2 size={44} className="text-emerald-600 mx-auto mb-5" />
               <h2 className="font-serif text-2xl text-navy-900">{receipt.local ? 'Contato salvo na demonstração' : 'Mensagem enviada com sucesso!'}</h2>
               <p className="text-warm-600 mt-4 leading-relaxed">{receipt.local ? 'A solicitação ficou apenas neste navegador e está disponível no painel de leads. Nenhum envio externo ocorreu.' : 'Sua solicitação foi registrada para atendimento pela equipe.'}</p>
-              <button onClick={() => { setReceipt(null); setFormData({ nome:'', email:'', telefone:'', assunto:'Comprar um imóvel', mensagem:'', aceite:false }) }} className="btn btn-secondary mt-6">Enviar outra mensagem</button>
+              <button onClick={() => { resetPublicLeadRequest(); setReceipt(null); setFormData({ nome:'', email:'', telefone:'', assunto:'Comprar um imóvel', mensagem:'', aceite:false }) }} className="btn btn-secondary mt-6">Enviar outra mensagem</button>
             </div> : <form onSubmit={submit} className="space-y-5">
+              <div hidden aria-hidden="true"><label>Website<input name="website" tabIndex={-1} autoComplete="off" value={formData.website || ''} onChange={set('website')} /></label></div>
               <h2 className="font-serif text-2xl text-navy-900">Como podemos ajudar?</h2>
               <div><label htmlFor="contact-name" className="block text-sm font-medium text-navy-900 mb-2">Nome completo</label><input id="contact-name" name="name" autoComplete="name" className="input-field" required maxLength={200} value={formData.nome} onChange={set('nome')} /></div>
               <div className="grid sm:grid-cols-2 gap-5">

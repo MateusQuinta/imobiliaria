@@ -182,7 +182,7 @@ test('contato usa dados públicos do servidor e registra lead sem leitura privad
 
 test('falha real do envio mantém os campos e não confirma mensagem recebida',async ({ page }) => {
   await mockSupabase(page)
-  await page.route('https://e2e.supabase.co/rest/v1/leads',route => route.fulfill({ status:503,contentType:'application/json',body:JSON.stringify({ message:'Falha de teste' }) }))
+  await page.route('https://e2e.supabase.co/rest/v1/rpc/submit_public_lead',route => route.fulfill({ status:503,contentType:'application/json',body:JSON.stringify({ message:'Falha de teste' }) }))
   await page.goto('/contato')
   await essentials(page)
   await page.getByLabel('Nome completo',{ exact:true }).fill('Contato sem recibo falso')

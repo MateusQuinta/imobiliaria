@@ -3,7 +3,7 @@ export const demoProperty = { id:99,title:'Casa de teste',status:'ativo',type:'V
 const agency = { id:'00000000-0000-0000-0000-000000000001',company_name:'Imobiliária de Teste',company_phone:'(12) 98888-0000',company_whatsapp:'5512988880000',company_email:'equipe@example.test',company_address:'Endereço comercial de teste',company_creci:'TESTE-J',company_cnpj:'',office_hours:'Dias úteis',require_property_moderation:true,default_commission_rate:6,lead_distribution_rule:'manual' }
 
 export async function mockSupabase(page, { profile = null, seedSession = true, publicAgency = agency, publicBrokers = [], properties = [demoProperty] } = {}) {
-  const state = { profile:profile ? { id:userId,name:'Profissional de Teste',email:'broker@example.test',role:'corretor',status:'pending',creci:'TESTE-F',creci_uf:'SP',city:'Taubaté',phone:'12988880000',...profile } : null,agency:{ ...publicAgency },leads:[],requests:[],gaRequests:0 }
+  const state = { profile:profile ? { id:userId,name:'Profissional de Teste',email:'broker@example.test',role:'corretor',status:'pending',creci:'TESTE-F',creci_uf:'SP',city:'Taubaté',phone:'12988880000',...profile } : null,agency:{ ...publicAgency },leads:[],requests:[],gaRequests:0,leadReceipts:new Map() }
   const user = { id:userId,email:'broker@example.test',aud:'authenticated',role:'authenticated',app_metadata:{ provider:'email',providers:['email'] },user_metadata:{ name:'Profissional de Teste' },created_at:'2026-01-01T00:00:00Z' }
   const accessToken = Buffer.from(JSON.stringify({ alg:'HS256',typ:'JWT' })).toString('base64url') + '.' + Buffer.from(JSON.stringify({ sub:userId,aud:'authenticated',role:'authenticated',exp:4102444800 })).toString('base64url') + '.test-signature'
   const session = { user,access_token:accessToken,refresh_token:'fixture-refresh',expires_at:4102444800,expires_in:3600,token_type:'bearer' }
@@ -26,6 +26,14 @@ export async function mockSupabase(page, { profile = null, seedSession = true, p
     if (path === '/auth/v1/user') return json(user)
     if (path === '/rest/v1/rpc/public_agency_info') return json(state.agency)
     if (path === '/rest/v1/rpc/owner_intake_status') return json({version:1,enabled:true,ready:true})
+    if (path === '/rest/v1/rpc/submit_public_lead') {
+      const previous=state.leadReceipts.get(body.p_request_id)
+      if(previous)return json(previous)
+      state.leads.push(body.p_data)
+      const receipt={accepted:true,receipt:crypto.randomUUID()}
+      state.leadReceipts.set(body.p_request_id,receipt)
+      return json(receipt)
+    }
     if (path === '/rest/v1/public_brokers') return json(publicBrokers)
     if (path === '/rest/v1/properties' || path === '/rest/v1/property_catalog') return json(properties)
     if (path === '/rest/v1/admin_users') {

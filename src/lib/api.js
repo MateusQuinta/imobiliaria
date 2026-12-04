@@ -1,6 +1,7 @@
 import { supabase, isDemoMode, isSupabaseConfigured } from './supabase'
 import { createLocalLead } from './localAuth'
 import { updateLocalRecord } from './localRecords'
+import { normalizePublicLead,publicLeadRequestKey } from './publicLead'
 export { submitOwnerRequest } from './ownerIntakeApi'
 
 export async function updateManagedRecord(table, id, changes, local) {
@@ -13,12 +14,25 @@ async function submitLead(data) {
   const phoneDigits = data.phone.replace(/\D/g, '')
   if (phoneDigits.length < 10 || phoneDigits.length > 15) throw new Error('Informe um telefone válido com DDD.')
   if (data.name.trim().length > 200 || (data.message || '').length > 10000) throw new Error('Revise o tamanho dos campos antes de enviar.')
-  const lead = { ...data, name: data.name.trim(), status: 'novo', history: [{ date: new Date().toISOString(), status: 'novo', note: data.subject }] }
+  if (data.website) throw new Error('Revise os dados da solicitação.')
+  const lead = { name:data.name.trim(),phone:data.phone,email:data.email,subject:data.subject,message:data.message,
+    property_id:data.property_id,property_title:data.property_title,status:'novo',history:[{date:new Date().toISOString(),status:'novo',note:data.subject}] }
   if (isDemoMode) {
     createLocalLead(lead)
     return { success: true, local: true }
   }
   if (!isSupabaseConfigured) throw new Error('O envio está temporariamente indisponível. Tente novamente mais tarde.')
+  if (import.meta.env.VITE_PUBLIC_LEAD_RPC_ENABLED === 'true') {
+    const payload = normalizePublicLead(data)
+    const key = await publicLeadRequestKey(payload)
+    const {data:receipt,error} = await supabase.rpc('submit_public_lead',{p_request_id:key,p_data:payload}).abortSignal(AbortSignal.timeout(15000))
+    if (error || receipt?.accepted !== true || typeof receipt.receipt !== 'string') {
+      throw new Error(error?.code === 'P0001' && error.details === 'public_lead_rate_limit'
+        ? 'Muitas solicitações deste contato. Aguarde antes de enviar uma nova.'
+        : 'Não foi possível enviar sua solicitação. Tente novamente.')
+    }
+    return {success:true,local:false,receipt:receipt.receipt}
+  }
   const controller = new AbortController()
   const timeout = setTimeout(() => controller.abort(), 10000)
   try {
@@ -35,6 +49,7 @@ export async function submitContactForm(formData) {
       phone: formData.telefone,
       subject: formData.assunto || 'Contato pelo Site',
       message: formData.mensagem,
+      website: formData.website || '',
   })
 }
 
@@ -47,6 +62,7 @@ export async function submitPropertyInquiry(propertyId, formData, propertyTitle 
       message: formData.mensagem,
       subject: `Interesse no imóvel #${propertyId}`,
       property_title: propertyTitle,
+      website: formData.website || '',
   })
 }
 
