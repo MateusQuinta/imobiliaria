@@ -20,7 +20,13 @@ Novo teste SQL real com as duas identidades: administração vê seis leads; nov
 
 Outro teste SQL real confirmou gravação no próprio atendimento pelo corretor, recusa da gravação administrativa com versão antiga (zero linhas), recusa do cliente antigo que substitui histórico (40001) e preservação das duas interações ao atualizar a cópia. Transação revertida; consulta posterior confirmou notas e histórico temporários ausentes e atribuição preservada. Testes SQL sequenciais com duas identidades não equivalem a duas sessões simultâneas de navegador.
 
-No navegador, a conta comercial entrou com o preenchimento de credenciais já disponível, sem ler/copiar senha. Dashboard confirmou administração, seis leads e zero imóveis ativos; CRM carregou os seis registros. Preparada uma sessão separada em localhost:5175 para a segunda conta, enquanto a administração usa 127.0.0.1:5175. O e-mail foi preenchido, mas não havia preenchimento de senha disponível para essa conta. Falta o login dela nesse navegador e a validação conjunta das duas sessões. Não acessar armazenamento de sessão/tokens para contornar essa etapa.
+No navegador, a conta comercial entrou com o preenchimento de credenciais já disponível, sem ler/copiar senha. Dashboard confirmou administração, seis leads e zero imóveis ativos; CRM carregou os seis registros. Foi preparada uma sessão separada em localhost:5175 para a segunda conta. Não havia preenchimento de senha disponível para ela; o usuário informou não saber a senha.
+
+Recuperação da segunda conta: formulário real em 127.0.0.1:5175 aceitou a solicitação; mensagem do Supabase Auth chegou ao destinatário autorizado às 19:06. O botão da mensagem mais recente apontava para o projeto de homologação e o retorno exato `/admin/redefinir-senha`; somente host/caminho do destino foram conferidos, sem copiar links/tokens. A página “Nova senha” abriu. Nenhuma nova credencial foi preenchida ou submetida pelo agente; etapa deixada para a titular.
+
+Abrir a recuperação autenticou a segunda conta em 127.0.0.1 e substituiu a sessão comercial nessa origem. A aba já aberta do CRM passou a mostrar somente o contato atribuído, sem link de Configurações. É uma sessão real obtida por recuperação, não um login por senha nem duas contas simultâneas. Após a definição manual, restabelecer a administração e entrar com o corretor na origem separada antes de concluir o teste conjunto. Não extrair sessões/tokens para transferir acesso.
+
+O dashboard Supabase voltou ao login durante a consulta dos callbacks; não houve repetição de OAuth ou alteração de configuração. A recuperação usou o retorno 127.0.0.1 já validado; o retorno localhost:5175 não foi confirmado nesta consulta. Abas intermediárias duplicadas foram fechadas.
 
 ### Continuação atual — histórico e edição concorrente
 
