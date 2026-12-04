@@ -1,5 +1,5 @@
 -- Após public_lead_intake e lead_history_guard. Produção exige aprovação.
--- Ainda não aplicada remotamente: depende de retomar a sessão do painel.
+-- Aplicada/verificada somente em homologação em 04/12/2026.
 begin;
 set local lock_timeout='5s';
 do $$ begin
