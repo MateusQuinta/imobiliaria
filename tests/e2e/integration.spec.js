@@ -227,7 +227,7 @@ test('gravação recusada mantém aberto o motivo de perda para nova tentativa',
   const modal = page.getByRole('dialog',{ name:'Motivo da perda do lead' })
   await modal.getByLabel('Descrição do motivo de perda').fill('Teste de gravação recusada.')
   await modal.getByRole('button',{ name:'Confirmar Perda' }).click()
-  await expect(page.getByText('Erro ao atualizar status do lead.',{ exact:true })).toBeVisible()
+  await expect(modal.getByRole('alert')).toContainText('O lead mudou ou não está mais disponível.')
   await expect(modal).toBeVisible()
   await expect(modal.getByLabel('Descrição do motivo de perda')).toHaveValue('Teste de gravação recusada.')
 })

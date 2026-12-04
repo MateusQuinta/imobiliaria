@@ -44,7 +44,11 @@ if (connected) {
     check(catalog.ok,'Projeção pública do catálogo disponível')
     const intake=await request('/rest/v1/rpc/public_lead_intake_status',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})
     check(intake.ok,'Esquema protegido de contatos disponível')
-    if(intake.ok){const status=await intake.json();check(status?.version===1 && status.direct_insert_blocked===true,'Gravação direta de contatos públicos desabilitada')}
+    if(intake.ok){
+      const status=await intake.json()
+      check(status?.version===1 && status.direct_insert_blocked===true,'Gravação direta de contatos públicos desabilitada')
+      check(status.history_guarded===true,'RPC confirma guarda de preservação do histórico instalada e habilitada')
+    }
     if(env.VITE_OWNER_INTAKE_ENABLED==='true') {
       const ownerStatus=await request('/rest/v1/rpc/owner_intake_status',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})
       check(ownerStatus.ok,'Esquema do fluxo de proprietários disponível')

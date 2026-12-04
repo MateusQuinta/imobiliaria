@@ -123,3 +123,57 @@ test('listagem de fotos fica restrita sem mudar bucket público, upload ou anexo
   assert.equal((await db.query("select public from storage.buckets where id='property-photos'")).rows[0].public,true)
   assert.equal((await db.query("select count(*)::int n from storage.objects where bucket_id='property-photos'")).rows[0].n,3)
 })
+
+test('histórico antigo é preservado e clientes desatualizados não sobrescrevem interações',async()=>{
+  await session('postgres')
+  await db.exec(await sql('supabase/migrations/20261203_public_lead_intake.sql'))
+  await assert.rejects(db.exec(await sql('supabase/migrations/20261204_lead_history_status.sql')),e=>e.code==='55000')
+  await db.exec('rollback')
+  assert.equal((await db.query('select public.public_lead_intake_status() s')).rows[0].s.history_guarded,undefined)
+  const original=[{date:'2026-01-01T00:00:00Z',note:'Origem preservada'}]
+  const id=(await db.query("insert into public.leads(name,phone,history,broker_id) values('Contato de concorrência','12999990001',$1,$2) returning id",[original,admin])).rows[0].id
+  const a=[...original,{note:'Interação A'}],b=[...original,{note:'Interação B'}]
+  await session('authenticated',admin)
+  await db.query('update public.leads set history=$1 where id=$2',[a,id])
+  await db.query('update public.leads set history=$1 where id=$2',[b,id])
+  // Reprodução anterior: B substituiu A sem erro.
+  assert.deepEqual((await db.query('select history from public.leads where id=$1',[id])).rows[0].history,b)
+  await session('postgres');await db.query('update public.leads set history=$1 where id=$2',[original,id])
+  const migration=await sql('supabase/migrations/20261204_lead_history_guard.sql')
+  await db.exec(migration)
+  await db.exec(await sql('supabase/migrations/20261204_lead_history_status.sql'))
+  await session('authenticated',admin)
+  const version=(await db.query('select updated_at::text version from public.leads where id=$1',[id])).rows[0].version
+  const saved=await db.query('update public.leads set history=$1 where id=$2 and updated_at=$3 returning updated_at::text version',[a,id,version])
+  assert.equal(saved.rows.length,1);assert.notEqual(saved.rows[0].version,version)
+  assert.equal((await db.query('update public.leads set history=$1 where id=$2 and updated_at=$3 returning id',[b,id,version])).rows.length,0)
+  // Mesmo sem CAS, um cliente antigo não pode apagar a interação A.
+  await assert.rejects(db.query('update public.leads set history=$1 where id=$2',[b,id]),e=>e.code==='40001')
+  await assert.rejects(db.query("update public.leads set history='[]' where id=$1",[id]),e=>e.code==='40001')
+  await assert.rejects(db.query('update public.leads set history=$1 where id=$2',[[{...original[0],note:'Origem alterada'},a[1]],id]),e=>e.code==='40001')
+  await db.query('update public.leads set history=$1 where id=$2',[[...a,{note:'Interação B revisada'}],id])
+  assert.deepEqual((await db.query('select history from public.leads where id=$1',[id])).rows[0].history,[...a,{note:'Interação B revisada'}])
+  await session('postgres');await db.exec(migration)
+})
+
+test('guarda de histórico preserva RPCs de proprietário, permissões e versão de atribuição',async()=>{
+  await session('authenticated',admin)
+  const lead=(await db.query("select id,updated_at::text version from public.leads where origin='owner'")).rows[0]
+  await db.query('update public.leads set broker_id=$1 where id=$2',[admin,lead.id])
+  assert.notEqual((await db.query('select updated_at::text version from public.leads where id=$1',[lead.id])).rows[0].version,lead.version)
+  await db.query('select public.update_owner_crm($1,$2)',[lead.id,{note:'Nota owner após guarda'}])
+  await db.query("select public.update_owner_followup($1,'draft',$2,null)",[lead.id,'Rascunho após guarda, sem envio'])
+  const history=(await db.query('select history from public.leads where id=$1',[lead.id])).rows[0].history
+  assert.equal(history.some(item=>item.note==='Nota owner após guarda'),true)
+  assert.equal((await db.query('select reminder_status from public.owner_requests where lead_id=$1',[lead.id])).rows[0].reminder_status,'cancelled')
+  await session('authenticated','20000000-0000-4000-8000-000000000002')
+  assert.equal((await db.query('update public.leads set status=$1 where id=$2 returning id',['fechado',lead.id])).rows.length,0)
+  await session('anon');await assert.rejects(db.query('update public.leads set status=$1 where id=$2',['fechado',lead.id]),e=>e.code==='42501')
+  assert.deepEqual((await db.query('select public.public_lead_intake_status() s')).rows[0].s,{version:1,direct_insert_blocked:true,history_guarded:true})
+  await session('postgres');await db.exec('alter table public.leads disable trigger crm_preserve_lead_history')
+  await session('anon');assert.equal((await db.query('select public.public_lead_intake_status() s')).rows[0].s.history_guarded,false)
+  await session('postgres');await db.exec('alter table public.leads enable trigger crm_preserve_lead_history')
+  await db.exec('grant insert on public.contact_forms to authenticated')
+  await session('anon');assert.equal((await db.query('select public.public_lead_intake_status() s')).rows[0].s.direct_insert_blocked,false)
+  await session('postgres');await db.exec('revoke insert on public.contact_forms from authenticated')
+})

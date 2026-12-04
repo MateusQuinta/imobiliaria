@@ -30,6 +30,7 @@ async function deniedTable(table){
 }
 const status=await request('/rest/v1/rpc/public_lead_intake_status',{})
 const ready=record(status.ok&&status.data?.version===1&&status.data?.direct_insert_blocked===true,'RPC atual e INSERT direto desabilitado','HTTP '+status.status)
+record(status.ok&&status.data?.history_guarded===true,'RPC confirma guarda de preservação do histórico instalada e habilitada')
 await Promise.all(['leads','owner_requests','owner_notices','admin_users','visits','commissions','audit_logs','properties'].map(deniedTable))
 const catalog=await request('/rest/v1/property_catalog?select=id,title&limit=1')
 record(catalog.ok&&Array.isArray(catalog.data),'Projeção pública disponível','HTTP '+catalog.status)

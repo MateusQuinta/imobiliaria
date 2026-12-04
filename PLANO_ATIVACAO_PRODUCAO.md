@@ -40,6 +40,8 @@ Evidências que ainda precisam existir:
    - `supabase/migrations/20261203_public_lead_intake.sql`
    - `supabase/migrations/20261204_private_crm_rpc.sql`
    - `supabase/migrations/20261204_photo_listing.sql`
+   - `supabase/migrations/20261204_lead_history_guard.sql`
+   - `supabase/migrations/20261204_lead_history_status.sql`
 4. Não reaplicar a migração CRM antiga por cima das novas: ela recria a guarda e permissões anteriores. Não concatenar arquivos com BEGIN/COMMIT supondo uma única transação externa.
 5. Conferir RLS, documentos privados, view pública, bloqueio de INSERT direto e dados preservados. Configurar responsável/prazo/cota de proprietários; habilitar o serviço somente quando houver equipe ativa.
 6. Configurar o frontend do mesmo projeto com `VITE_OWNER_INTAKE_ENABLED=true`, `VITE_PUBLIC_CATALOG_VIEW_ENABLED=true` e `VITE_PUBLIC_LEAD_RPC_ENABLED=true`, além de URL/chave **publicável** corretas. Nenhuma chave administrativa ou segredo SMTP pode entrar em VITE_*.

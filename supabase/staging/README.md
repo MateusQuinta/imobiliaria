@@ -18,6 +18,8 @@ Ordem de aplicação:
 6. `../migrations/20261203_public_lead_intake.sql` fecha INSERT direto dos contatos e cria RPC validada/idempotente. Aplicada e homologada somente neste projeto separado; `VITE_PUBLIC_LEAD_RPC_ENABLED=true` no env ignorado. Contatos/interesse e owner RPC exercitados pelo navegador.
 7. `../migrations/20261204_private_crm_rpc.sql` remove EXECUTE anônimo herdado das duas funções internas de atendimento, preservando as guardas e atendimento autenticado.
 8. `../migrations/20261204_photo_listing.sql` restringe listagem de fotos à administração/equipe na própria pasta, preservando imagens públicas por URL, uploads e documentos privados. Aplicada e conferida na API real.
+9. `../migrations/20261204_lead_history_guard.sql` preserva interações anteriores e atualiza a versão no servidor; aplicada somente na homologação, com teste SQL real revertido e dados preservados.
+10. `../migrations/20261204_lead_history_status.sql` adiciona o sinal público `history_guarded`. **Preparada/testada isoladamente; não aplicada remotamente**, pois a sessão do painel precisa ser retomada. `test:staging` detecta essa pendência (14 checagens aprovadas, uma falha de confirmação), sem confundir ausência do sinal com ausência da guarda já testada.
 
 Não executar os scripts históricos como setup final. Esta base não importa dados de produção nem cria contas, senhas ou administradores. Contas e promoção de acesso são etapas separadas, com autorização apropriada. Configurar responsável, prazo e cota antes de habilitar o fluxo.
 

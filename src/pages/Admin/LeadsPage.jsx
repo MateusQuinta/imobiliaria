@@ -19,6 +19,7 @@ import Modal from '../../components/Modal'
 import OwnerLeadWorkflow,{OwnerLeadBadge} from '../../components/Admin/OwnerLeadWorkflow'
 import LoadError from '../../components/Admin/LoadError'
 import { getOwnerSummaries,updateOwnerCrm } from '../../lib/ownerIntakeApi'
+import {LeadConflictError,updateLeadRecord} from '../../lib/leadUpdates'
 
 const KANBAN_COLUMNS = [
   { id: 'novo', title: 'Novo', color: 'border-blue-500 bg-blue-50 text-blue-900' },
@@ -40,6 +41,7 @@ export default function LeadsPage() {
   useEffect(()=>{const timer=setInterval(()=>setClock(Date.now()),60000);return()=>clearInterval(timer)},[])
   const [loading, setLoading] = useState(true)
   const [loadError,setLoadError] = useState('')
+  const [conflict,setConflict] = useState(false)
   const [viewMode, setViewMode] = useState('kanban') // 'kanban' | 'list'
 
   // Modais de ação
@@ -55,8 +57,13 @@ export default function LeadsPage() {
       updateLocalLead(leadId, changes)
       return
     }
-    const { error } = await supabase.from('leads').update(changes).eq('id', leadId).select('id').single()
-    if (error) throw error
+    if(conflict)throw new LeadConflictError()
+    return updateLeadRecord(supabase,current,changes)
+  }
+
+  function reportSaveError(error,message) {
+    if(error instanceof LeadConflictError){setConflict(true);toast.error(error.message)}
+    else toast.error(message)
   }
 
   const fetchLeadsAndBrokers = useCallback(async () => {
@@ -71,6 +78,7 @@ export default function LeadsPage() {
         setOwnerSummaries(await getOwnerSummaries(rows))
         setSelectedLead(previous=>previous ? rows.find(row=>row.id===previous.id) || null : null)
         if (isAdmin) setBrokers(getMockBrokers().filter(b => b.status === 'active'))
+        setConflict(false)
         return
       }
 
@@ -96,6 +104,7 @@ export default function LeadsPage() {
       setLeads(data || [])
       setOwnerSummaries(await getOwnerSummaries(data || []))
       setSelectedLead(previous=>previous ? (data || []).find(row=>row.id===previous.id) || null : null)
+      setConflict(false)
     } catch (err) {
       console.error('Error fetching leads:', err)
       setLoadError('Não foi possível carregar o funil de leads. Tente novamente.')
@@ -160,7 +169,7 @@ export default function LeadsPage() {
       return true
     } catch (err) {
       console.error(err)
-      toast.error('Erro ao atualizar status do lead.')
+      reportSaveError(err,'Erro ao atualizar status do lead.')
       return false
     }
   }
@@ -198,7 +207,7 @@ export default function LeadsPage() {
       setSelectedLead(prev => saved || ({ ...prev, history: updatedHistory }))
       setNewNote('')
     } catch (err) {
-      toast.error('Erro ao salvar anotação.')
+      reportSaveError(err,'Erro ao salvar anotação.')
     }
   }
 
@@ -212,11 +221,15 @@ export default function LeadsPage() {
       toast.success(`Lead reatribuído para ${targetBroker?.name || 'novo corretor'}`)
       fetchLeadsAndBrokers()
     } catch (err) {
-      toast.error('Erro ao reatribuir lead.')
+      reportSaveError(err,'Erro ao reatribuir lead.')
     }
   }
 
   // Gerar link formatado do WhatsApp com mensagem inicial
+  const conflictNotice=conflict ? <div role="alert" className="p-4 rounded-xl border border-amber-200 bg-amber-50 text-sm text-amber-900 space-y-3">
+    <p>O lead mudou ou não está mais disponível. O texto digitado foi mantido. Atualize os dados e revise antes de tentar novamente.</p>
+    <button type="button" disabled={loading} onClick={fetchLeadsAndBrokers} className="btn btn-secondary text-xs">Atualizar dados do funil</button>
+  </div> : null
   const getWhatsAppLink = (lead) => {
     const cleanPhone = String(lead.phone || '').replace(/\D/g, '')
     const phone = cleanPhone.startsWith('55') && cleanPhone.length > 11 ? cleanPhone : `55${cleanPhone}`
@@ -259,6 +272,7 @@ export default function LeadsPage() {
 
       {!loading && !loadError && ownerSummaries.some(summary=>summary && summary.reminder_status==='scheduled' && !summary.attended_at && new Date(summary.due_at).getTime()<=clock) && <p role="status" className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-sm">Há proprietários aguardando o primeiro atendimento após o prazo. Abra a ficha para revisar a resposta e registrar o contato realizado.</p>}
       {/* Conteúdo Principal: Visualização Kanban */}
+      {!selectedLead && conflictNotice}
       {loading ? (
         <div className="p-16 text-center text-warm-500 bg-white rounded-2xl border border-warm-200">
           <div className="w-8 h-8 border-4 border-gold-500 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
@@ -438,6 +452,7 @@ export default function LeadsPage() {
               </div>
 
               {/* Contatos */}
+              {conflictNotice}
               <div className="space-y-2 text-sm bg-warm-50 p-4 rounded-xl border border-warm-200">
                 <div className="flex items-center justify-between">
                   <span className="text-warm-500 text-xs">Telefone / WhatsApp:</span>
@@ -561,6 +576,7 @@ export default function LeadsPage() {
             </p>
 
             <form onSubmit={handleConfirmLoss} className="space-y-4">
+              {conflictNotice}
               <div>
                 <label className="block text-xs font-semibold text-navy-900 mb-1.5">
                   Selecione ou descreva o motivo *

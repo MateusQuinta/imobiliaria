@@ -46,7 +46,16 @@ export async function mockSupabase(page, { profile = null, seedSession = true, p
       return json([state.agency])
     }
     if (path === '/rest/v1/leads' && request.method() === 'POST') { state.leads.push(body); return json({},201) }
-    if (path === '/rest/v1/leads') return json([{ id:'22222222-2222-4222-8222-222222222222',name:'Contato de teste',phone:'11999990000',email:'cliente@example.test',status:'novo',subject:'Interesse de teste',history:[],created_at:'2026-01-01T00:00:00Z',broker_id:userId }])
+    if (path === '/rest/v1/leads') {
+      state.crmLeads ||= [{ id:'22222222-2222-4222-8222-222222222222',name:'Contato de teste',phone:'11999990000',email:'cliente@example.test',status:'novo',subject:'Interesse de teste',history:[],created_at:'2026-01-01T00:00:00Z',updated_at:'2026-01-01T00:00:00+00:00',broker_id:userId }]
+      if(request.method()==='PATCH'){
+        const row=state.crmLeads.find(row=>url.searchParams.get('id')==='eq.'+row.id && url.searchParams.get('updated_at')==='eq.'+row.updated_at)
+        if(!row)return json({code:'PGRST116',details:'The result contains 0 rows',message:'No rows returned'},406)
+        Object.assign(row,body,{updated_at:new Date().toISOString()})
+        return json(row)
+      }
+      return json(state.crmLeads)
+    }
     if (path === '/rest/v1/visits') return json([{ id:'33333333-3333-4333-8333-333333333333',client_name:'Visita de teste',client_phone:'11999990000',property_title:'Casa de teste',scheduled_date:'2099-12-01T13:00:00Z',status:'agendada',broker_id:userId }])
     if (path === '/rest/v1/commissions') return json([{ id:'44444444-4444-4444-8444-444444444444',property_title:'Negócio de teste',deal_value:1000,commission_amount:60,commission_rate:6,status:'a_receber',closed_at:'2026-01-01',broker_id:userId }])
     if (path === '/rest/v1/audit_logs') return request.method() === 'GET' ? json([]) : json({},201)
