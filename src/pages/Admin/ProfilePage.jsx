@@ -25,17 +25,25 @@ export default function ProfilePage() {
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
   const operation = useRef('')
+  const profileBaseline=useRef(null)
 
   useEffect(() => {
     if (profile) {
-      setFormData({
+      const fields={
         name: profile.name || '',
         phone: profile.phone || '',
         bio: profile.bio || '',
         city: profile.city || '',
         avatar_url: profile.avatar_url || '',
         public_profile_enabled: Boolean(profile.public_profile_enabled)
-      })
+      }
+      const previous=profileBaseline.current
+      profileBaseline.current={id:profile.id,fields}
+      // A revalidação recebe mudanças do cadastro sem substituir edições locais.
+      // Outra identidade recebe seu próprio formulário; nada é guardado em disco.
+      setFormData(current=>!previous||previous.id!==profile.id ? fields : Object.fromEntries(
+        Object.entries(fields).map(([field,value])=>[field,Object.is(current[field],previous.fields[field])?value:current[field]])
+      ))
     }
   }, [profile])
 
@@ -174,10 +182,11 @@ export default function ProfilePage() {
         {/* Campos Editáveis */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
           <div>
-            <label className="block text-xs font-semibold text-navy-900 uppercase tracking-wider mb-1.5">
+            <label htmlFor="profile-name" className="block text-xs font-semibold text-navy-900 uppercase tracking-wider mb-1.5">
               Nome de Exibição *
             </label>
             <input
+              id="profile-name"
               type="text"
               required
               value={formData.name}
@@ -188,10 +197,11 @@ export default function ProfilePage() {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-navy-900 uppercase tracking-wider mb-1.5">
+            <label htmlFor="profile-phone" className="block text-xs font-semibold text-navy-900 uppercase tracking-wider mb-1.5">
               WhatsApp / Telefone *
             </label>
             <input
+              id="profile-phone"
               type="tel"
               required
               value={formData.phone}
@@ -202,10 +212,11 @@ export default function ProfilePage() {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-navy-900 uppercase tracking-wider mb-1.5">
+            <label htmlFor="profile-city" className="block text-xs font-semibold text-navy-900 uppercase tracking-wider mb-1.5">
               Cidade Principal de Atuação
             </label>
             <input
+              id="profile-city"
               type="text"
               value={formData.city}
               onChange={e => setFormData({...formData, city: e.target.value})}
@@ -215,10 +226,11 @@ export default function ProfilePage() {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-navy-900 uppercase tracking-wider mb-1.5">
+            <label htmlFor="profile-avatar-url" className="block text-xs font-semibold text-navy-900 uppercase tracking-wider mb-1.5">
               URL da Foto de Perfil (ou use o botão acima)
             </label>
             <input
+              id="profile-avatar-url"
               type="url"
               disabled={uploading || saving}
               value={formData.avatar_url}
@@ -230,10 +242,11 @@ export default function ProfilePage() {
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-navy-900 uppercase tracking-wider mb-1.5">
+          <label htmlFor="profile-bio" className="block text-xs font-semibold text-navy-900 uppercase tracking-wider mb-1.5">
             Mini Biografia Profissional
           </label>
           <textarea
+            id="profile-bio"
             rows={4}
             value={formData.bio}
             onChange={e => setFormData({...formData, bio: e.target.value})}

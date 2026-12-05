@@ -1,5 +1,15 @@
 # Prompt de Continuidade — Viva Belle Imobiliária
 
+## Rascunhos do perfil — após `fdcc42d`
+
+Duas regressões reproduziram nome/biografia em edição sendo apagados quando o cadastro recebia mudanças de CRECI/cidade na revalidação da mesma conta, com e sem foto pendente. `src/pages/Admin/ProfilePage.jsx:29` mantém uma base dos seis campos editáveis por identidade, somente em memória. Uma resposta nova atualiza campos intactos e preserva os alterados localmente. Outra identidade começa seu próprio formulário. A gravação explícita e a recarga confirmaram os valores e a foto corretos; CRECI não foi enviado no payload editável. Labels foram associados aos campos com IDs, sem mudar o visual.
+
+A guarda da agenda captura agora um objeto estável de geração no cleanup, conservando o descarte de leituras antigas e retirando o aviso de ref no efeito. A rodada da agenda anterior teve lint0/73avisos (o registro72era inexato); após os ajustes atuais, **lint0/71avisos**. Build final aprovado.
+
+Dez casos direcionados de perfil, arquivos e agenda passaram. A primeira tentativa de suíte139foi interrompida no caso109; o handle desapareceu, não havia runner nem portas de teste ativas, e foi repetida somente após essa conferência. **139 testes de navegador passaram na execução completa em4,8minutos**. Os109interrompidos não foram somados. Unitários45, SQL56 e recuperação nativa dez migrações anteriores conservam seus escopos; não repetidos porque não mudaram. Nenhuma sessão do usuário, mensagem, registro remoto, migração ou deploy.
+
+Próxima etapa: quatro contratos de carregamento público em reprodução. O perfil do corretor ignora loading/erro do catálogo e a página Sobre não apresenta o erro do diretório. Corrigir sem transformar indisponibilidade em catálogo vazio, com nova tentativa e sem fallback para tabelas privadas. Não declarar validação real a partir das fixtures.
+
 ## Agenda e renovação — após `98da395`
 
 Duas regressões mostraram conclusão/criação de visita sobrescritas na interface por consulta pendente durante renovação da mesma conta. O backend da fixture preservava o registro; a tela voltava a agendada ou escondia o novo atendimento. A primeira tentativa, usando somente dependências escalares, não resolveu: rodada137teve135aprovações e as duas regressões ainda falharam. A investigação confirmou também consultas do carregamento inicial sobrepostas pelo StrictMode.
@@ -8,7 +18,7 @@ Duas regressões mostraram conclusão/criação de visita sobrescritas na interf
 
 Depois da guarda completa, **quatro casos direcionados da agenda passaram**: duas renovações/conclusão/criação, duas gravações concorrentes/falha/recuperação, incluindo recarga. Build aprovado, lint0/72avisos. Última suíte inteira aprovada permanece135casos, antes deste ajuste; a rodada137intermediária não foi declarada como aprovada. Unit45/SQL56/recuperação nativa anteriores sem mudança; sem remoto.
 
-Dois casos novos de perfil falharam na mesma execução direcionada, antes de sua correção: quando o servidor revalidava CRECI/cidade, nome/biografia em edição eram repostos, com e sem foto pendente. Próxima etapa: conservar campos editados e receber apenas alterações nos campos intactos da mesma conta. Testes em profile-draft-integration.spec.js.
+Dois casos novos de perfil falharam na mesma execução direcionada, antes de sua correção: quando o servidor revalidava CRECI/cidade, nome/biografia em edição eram repostos, com e sem foto pendente. Resolvido na etapa de rascunhos do perfil acima. Testes em profile-draft-integration.spec.js.
 
 ## Confirmações dos formulários — após `45595e9`
 

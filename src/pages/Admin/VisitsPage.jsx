@@ -31,7 +31,7 @@ export default function VisitsPage() {
   const [properties, setProperties] = useState([])
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
-  const loadVersion=useRef(0)
+  const loadState=useRef({version:0})
   const pendingVisitIds=useRef(new Set())
   const [pendingVisits,setPendingVisits]=useState(new Set())
   const [loadError,setLoadError] = useState('')
@@ -47,8 +47,9 @@ export default function VisitsPage() {
   })
 
   const fetchVisitsAndProperties=useCallback(async()=>{
-    const version=++loadVersion.current
-    const isCurrent=()=>loadVersion.current===version
+    const state=loadState.current
+    const version=++state.version
+    const isCurrent=()=>state.version===version
     setLoading(true)
     setLoadError('')
     try {
@@ -87,8 +88,9 @@ export default function VisitsPage() {
 
   // A renovação troca o objeto Auth, mas não a identidade nem o escopo da agenda.
   useEffect(()=>{
+    const state=loadState.current
     void fetchVisitsAndProperties()
-    return()=>{loadVersion.current++}
+    return()=>{state.version++}
   },[fetchVisitsAndProperties])
 
   const handleCreateVisit = async (e) => {

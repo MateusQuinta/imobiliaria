@@ -2,6 +2,8 @@
 
 ## Atualização local — 05/12/2026
 
+Perfil/agenda: **139E2E completos passaram em4,8minutos**, buildpass, lint0/71avisos. Rascunhos do perfil sobrevivem a mudanças do cadastro na mesma conta; campos intactos recebem dados novos. Leituras superadas da agenda são descartadas. Unit45/SQL56/nativo anteriores, sem alteração remota. Check:publish13 da execução anterior e nova autoria SQL continuam pendentes para validação/autorização reais.
+
 Confirmações malformadas dos formulários são recusadas sem perder campos ou quebrar a página. Reenvio idempotente preservado. **135E2E completos/45unitários passaram**, buildpass, lint0/72. SQL56/recuperação nativa anteriores, sem mudança remota. Check:publish13 da rodada anterior. Limites reais e nova migração pendente continuam.
 
 Catálogo pede somente colunas públicas em ambos os modos; **131E2E completos passaram**, buildpass, lint0/72. Check:publish reexecutado13pendências, sem gravações. SQL56/unit44 anteriores. Segurança do servidor ainda depende da migração/configuração autorizadas; limitar SELECT no cliente não substitui isso.

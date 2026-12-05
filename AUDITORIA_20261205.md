@@ -4,13 +4,23 @@ Revisão em `D:/Imobiliaria`, branch `master`, partindo de `fc0a496`. As correç
 
 ## Achados confirmados e alterações
 
+## Rascunhos do perfil — após `fdcc42d`
+
+Duas regressões reproduziram nome/biografia em edição sendo apagados quando o cadastro recebia mudanças de CRECI/cidade na revalidação da mesma conta, com e sem foto pendente. `src/pages/Admin/ProfilePage.jsx:29` mantém uma base dos seis campos editáveis por identidade, somente em memória. Uma resposta nova atualiza campos intactos e preserva os alterados localmente. Outra identidade começa seu próprio formulário. A gravação explícita e a recarga confirmaram os valores e a foto corretos; CRECI não foi enviado no payload editável. Labels foram associados aos campos com IDs, sem mudar o visual.
+
+A guarda da agenda captura agora um objeto estável de geração no cleanup, conservando o descarte de leituras antigas e retirando o aviso de ref no efeito. A rodada da agenda anterior teve lint0/73avisos (o registro72era inexato); após os ajustes atuais, **lint0/71avisos**. Build final aprovado.
+
+Dez casos direcionados de perfil, arquivos e agenda passaram. A primeira tentativa de suíte139foi interrompida no caso109; o handle desapareceu, não havia runner nem portas de teste ativas, e foi repetida somente após essa conferência. **139 testes de navegador passaram na execução completa em4,8minutos**. Os109interrompidos não foram somados. Unitários45, SQL56 e recuperação nativa dez migrações anteriores conservam seus escopos; não repetidos porque não mudaram. Nenhuma sessão do usuário, mensagem, registro remoto, migração ou deploy.
+
+Próxima etapa: quatro contratos de carregamento público em reprodução. O perfil do corretor ignora loading/erro do catálogo e a página Sobre não apresenta o erro do diretório. Corrigir sem transformar indisponibilidade em catálogo vazio, com nova tentativa e sem fallback para tabelas privadas. Não declarar validação real a partir das fixtures.
+
 ## Agenda e renovação — após `98da395`
 
 Duas regressões mostraram conclusão/criação de visita sobrescritas na interface por consulta pendente durante renovação da mesma conta. O backend da fixture preservava o registro; a tela voltava a agendada ou escondia o novo atendimento. A primeira tentativa, usando somente dependências escalares, não resolveu: rodada137teve135aprovações e as duas regressões ainda falharam. A investigação confirmou também consultas do carregamento inicial sobrepostas pelo StrictMode.
 
 `VisitsPage.jsx:48` agora mantém callback por identidade/escopo e versão de carregamento. Limpeza invalida a consulta anterior; respostas/erros/fim de loading antigos não alteram a tela e não iniciam a segunda consulta da sequência. Renovação da mesma conta não recarrega a agenda por trocar o objeto Auth. Papel/status continuam revalidados pelo limite privado; não houve mudança de Auth/RLS.
 
-Depois da guarda completa, **quatro casos direcionados da agenda passaram**: duas renovações/conclusão/criação, duas gravações concorrentes/falha/recuperação, incluindo recarga. Build aprovado, lint0/72avisos. Última suíte inteira aprovada permanece135casos, antes deste ajuste; a rodada137intermediária não foi declarada como aprovada. Unit45/SQL56/recuperação nativa anteriores sem mudança; sem remoto.
+Depois da guarda completa, **quatro casos direcionados da agenda passaram**: duas renovações/conclusão/criação, duas gravações concorrentes/falha/recuperação, incluindo recarga. Build aprovado, lint0/73avisos naquela etapa. Última suíte inteira aprovada permanece135casos, antes deste ajuste; a rodada137intermediária não foi declarada como aprovada. Unit45/SQL56/recuperação nativa anteriores sem mudança; sem remoto.
 
 Dois casos novos de perfil falharam na mesma execução direcionada, antes de sua correção: quando o servidor revalidava CRECI/cidade, nome/biografia em edição eram repostos, com e sem foto pendente. Próxima etapa: conservar campos editados e receber apenas alterações nos campos intactos da mesma conta. Testes em profile-draft-integration.spec.js.
 
@@ -105,10 +115,10 @@ A captura inicial com recursos externos bloqueados também mostrou a imagem deco
 | --- | --- |
 | Consultas administrativas | Quatro regressões aprovadas: respostas fora de ordem, erro antigo e mudança de papel em imóveis/comissões. Falhas anteriores em logs locais ignorados. |
 | Status de visitas | Duas regressões aprovadas: bloqueio por registro, outra visita operável, falha/nova tentativa e recarga. Ambas falhavam antes. |
-| `npm run test:e2e` | **135 aprovados em 5,0 minutos** na rodada final, suíte completa em1280px, cenários móveis, modo local, produção sem backend, HTTP interceptado e acessibilidade. Inclui quatro casos de confirmação malformada acrescentados aos131; não somar execuções de rodadas. |
+| `npm run test:e2e` | **139 aprovados em 4,8 minutos** na rodada final, suíte completa em1280px, cenários móveis, modo local, produção sem backend, HTTP interceptado e acessibilidade. Inclui dois casos de agenda e dois de rascunho do perfil acrescentados aos135; não somar execuções de rodadas. |
 | `npm run test:unit` | **45 aprovados**, sem falhas ou skips; inclui três casos de leitura, três novos de configuração e nove de backup/transporte/ACL. |
 | Builds negativos com Vite real | Três configurações fictícias recusadas antes de gerar arquivos; nenhum valor fictício apareceu no stderr. |
-| `npm run lint` | Saída0, **72 avisos** de manutenção, sem erros. Não declarar lint sem avisos. |
+| `npm run lint` | Saída0, **71 avisos** de manutenção, sem erros. Não declarar lint sem avisos. |
 | `npm run build` | Aprovado após correções da aplicação e novamente após ampliar a guarda de configuração. Assets da aplicação iguais na segunda execução. |
 | `npm audit --json` | Zero vulnerabilidades reportadas pelo registro consultado, incluindo desenvolvimento. Não comprova segurança absoluta. |
 | `npm run check:publish` | Saída1, **13 pendências**, nenhuma gravação. |
