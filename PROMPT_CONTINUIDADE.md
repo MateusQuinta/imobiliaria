@@ -1,12 +1,24 @@
 # Prompt de Continuidade — Viva Belle Imobiliária
 
+## Autoria de notas — após `fb5acd8`
+
+Achado confirmado em PostgreSQL isolado: um editor autorizado do próprio contato conseguia acrescentar nota com nome/data/actor_id de outra pessoa. O prefixo era protegido, mas a autoria nova dependia do cliente. Não foi demonstrado acesso alheio nem alteração de permissões.
+
+`supabase/migrations/20261205_lead_history_authorship.sql:12` substitui somente a função da guarda existente: conserva o prefixo JSONB e preenche `by` com o nome do perfil atual, `actor_id` com `auth.uid()` e `date` com o relógio do banco em cada nova entrada autenticada. Compara a versão no servidor e rejeita tentativa de reescrever notas anteriores. Recusa aplicação sem a guarda anterior e não altera registros ao instalar/reaplicar. Nome de perfil não é verificação de identidade profissional; o ID vincula a conta. Operador administrativo confiável sem JWT conserva o caminho de manutenção/importação, testado com rollback.
+
+**A migração está somente preparada no Git; não foi aplicada na homologação ou produção.** Requer validação real na homologação antes de cogitar aprovação específica em produção. O estado remoto anterior permanece; a checagem pública existente não atesta esta nova autoria. Não interpretar o sinal `history_guarded` como prova desta extensão.
+
+Sete casos novos em `tests/security/history-authorship.test.js:50` passaram: dependência, reprodução anterior, metadados falsos/omitidos, preservação/CAS/formato, papéis/execução privada, RPC de proprietário/texto5000/carimbo de atendimento e reaplicação/manutenção. **56 testes SQL passaram na suíte completa**. Não somar a prova inicial separada (seis anteriores passaram e expectativa nova falhou). Lint saída0/72avisos. Frontend permanece no estado validado por130E2E/build/44unitários anteriores; não repetidos nesta alteração SQL.
+
+O ensaio nativo Windows17.12 passou novamente com **dez migrações**, exportação criptografada, restauração, inventário lógico/ACL, idempotência, nove recusas privadas e dois grants indevidos detectados em rollback. Uma nova nota transitória após restaurar tentou falsificar metadados; ator/horário foram corrigidos e inventário permaneceu igual após rollback. Ambos os clusters pararam e não há PostgreSQL remanescente. Não é backup/restauração do Supabase real, nem valida Auth/Storage/SMTP gerenciados. Detalhes em RECUPERACAO_ISOLADA.md.
+
 ## Releituras do CRM — após `1332e19`
 
 Dois testes reproduziram respostas de releitura posteriores à reatribuição substituindo uma anotação recém-salva na interface, ou mostrando uma falha antiga após essa gravação. `LeadsPage.jsx` agora identifica cada carregamento e o início/conclusão de gravações. Se houve gravação durante a consulta, busca novamente antes de aplicar a lista/prazos/equipe; carregamento superado não aplica dados, erro ou fim de loading. Limpeza invalida leituras ao desmontar. Timestamps não são truncados/comparados no cliente. Rascunhos, conflito de versões e permissões continuam preservados.
 
 **130 testes de navegador passaram na suíte completa em4,8minutos**: quatro de teclado e quatro de releitura foram acrescentados aos122. Inclui duas consultas antigas recusadas, anotação/reatribuição mais recente, versão usada na anotação seguinte e fluxos de proprietário/local. Build aprovado, lint saída0/72avisos. Unitários44/SQL49 anteriores inalterados; nenhuma alteração remota. Check:publish mantém as13pendências anteriores, sem nova execução nesta mudança.
 
-Próxima revisão de segurança: prova PostgreSQL isolada confirmou que a guarda atual preserva o histórico anterior, mas aceita nome/data/actor_id falsos em novas notas de contato por um usuário autorizado a editar aquele lead. Não demonstrou leitura ou edição alheia. Preparar migração aditiva para vincular novas autorias à identidade autenticada; não aplicar remotamente sem a aprovação aplicável. Prova local em audit-history-author-before.local (seis casos anteriores passaram, nova expectativa de autoria falhou).
+Contexto da revisão de segurança concluída isoladamente acima: prova PostgreSQL isolada confirmou que a guarda atual preserva o histórico anterior, mas aceita nome/data/actor_id falsos em novas notas de contato por um usuário autorizado a editar aquele lead. Não demonstrou leitura ou edição alheia. Preparar migração aditiva para vincular novas autorias à identidade autenticada; não aplicar remotamente sem a aprovação aplicável. Prova local em audit-history-author-before.local (seis casos anteriores passaram, nova expectativa de autoria falhou).
 
 ## Teclado no CRM — após `72640f7`
 

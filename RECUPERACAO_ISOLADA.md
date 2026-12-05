@@ -6,7 +6,7 @@ Em 05/12/2026, `npm run recovery:isolated` passou em PostgreSQL **17.12 nativo p
 
 O programa verifica o SHA-256 do ZIP PostgreSQL e do 7-Zip contra `scripts/backup-tools.lock.json`. Extrai os utilitários para uma pasta nova e privada fora do Git. Cada instância aceita apenas a sua conta técnica, com SCRAM e senha aleatória transitória; escuta somente em `127.0.0.1`. A senha é definida por stdin no modo single-user, antes de abrir a rede, sem arquivo de senha ou argumento de processo. Não instala serviço nem altera PATH/firewall.
 
-A origem recebe a base vazia e as nove migrações atuais, sem modificar seus arquivos. Auth e Storage são interfaces SQL de teste: não são os serviços Supabase. Os papéis técnicos, três perfis, contatos e anúncios são fictícios. O usuário PostgreSQL de restauração difere do da origem, permitindo conferir a recriação dos papéis sem confundi-la com papéis já existentes no destino.
+A origem recebe a base vazia e as dez migrações atuais, sem modificar seus arquivos. Auth e Storage são interfaces SQL de teste: não são os serviços Supabase. Os papéis técnicos, três perfis, contatos e anúncios são fictícios. O usuário PostgreSQL de restauração difere do da origem, permitindo conferir a recriação dos papéis sem confundi-la com papéis já existentes no destino.
 
 São disparadas duas solicitações idênticas de proprietário em conexões distintas. Uma terceira conexão segura temporariamente a trava usada pela RPC; consultas a `pg_locks` comprovam que as duas requisições aguardam a mesma trava. Após liberar, ambas recebem o mesmo recibo e há exatamente um lead e um aviso. Esse atendimento recebe rascunho e é marcado atendido, cancelando o lembrete.
 
@@ -30,6 +30,10 @@ ACL nula não significa sempre ausência de privilégios: o PostgreSQL usa os de
 
 O primeiro controlador esperava EOF de pipes herdados pelo servidor no Windows. Foi substituído por controle de saída do `pg_ctl` sem pipes. Diferenças de representação de ACL e o inventário de sequências também foram corrigidos no ensaio; as migrações da aplicação não mudaram. Tentativas anteriores encerraram suas instâncias, inclusive após falha. A execução final confirmou parada das duas por `pg_ctl status`, e a conferência posterior não encontrou processos PostgreSQL remanescentes.
 
+## Extensão posterior — autoria de novas notas
+
+Após `fb5acd8`, o ensaio recebeu a décima migração de autoria, ainda sem aplicação remota. Nova execução passou. Após restaurar, uma transação criou contato fictício e tentou acrescentar nota com nome/ID/data falsos como corretor; o trigger conservou o ID autenticado e o relógio do servidor. A transação foi revertida e o inventário completo continuou igual. O relatório inclui `postRestoreHistoryAuthorshipPassed=true`, `migrations=10` e `clustersStopped=true`; a conferência posterior encontrou zero processos PostgreSQL. Os demais limites e recusas continuam. SQL56, E2E130 e unit44 são evidências separadas.
+
 ## Repetir quando necessário
 
 Pré-requisitos: Windows, Node, ZIP PostgreSQL e 7-Zip nos caminhos ignorados fixados pelo manifesto. Os artefatos já foram conferidos nesta máquina; não fazem parte do clone Git. O comando não baixa/instala utilitários automaticamente e recusa hashes diferentes. Executar na pasta principal:
@@ -40,7 +44,7 @@ npm run recovery:isolated
 
 Não aceita URL, projeto, host ou destino por argumento. Essa recusa também foi verificada. Cria somente `D:/VivaBelleBackups/isolated-drill/<UUID>/`, com DACL restrita ao usuário atual/SYSTEM, conferida pela função de backup já testada. Mantém os artefatos fictícios nessa pasta privada para inspeção e encerra os servidores no sucesso ou na falha; não apaga diretórios pessoais ou arquivos remotos. Cada execução usa uma pasta nova e consome espaço local.
 
-O `report.json` final registra `scope=isolated-fixtures-only`, nove migrações, restauração/PNG fictícios, concorrência comprovada, nove recusas privadas, dois testes negativos e `clustersStopped=true`. Mantém explicitamente **`realStagingBackup=false`**, **`realStagingRestoreValidated=false`** e **`managedAuthStorageSmtpValidated=false`**. O relatório só é emitido como sucesso depois de todas as verificações e do encerramento.
+O `report.json` final registra `scope=isolated-fixtures-only`, dez migrações, restauração/PNG fictícios, concorrência comprovada, nove recusas privadas, dois testes negativos e `clustersStopped=true`. Mantém explicitamente **`realStagingBackup=false`**, **`realStagingRestoreValidated=false`** e **`managedAuthStorageSmtpValidated=false`**. O relatório só é emitido como sucesso depois de todas as verificações e do encerramento.
 
 ## Limites para lançamento
 

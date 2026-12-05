@@ -15,7 +15,7 @@ const other='40000000-0000-4000-8000-000000000003'
 const sqlLiteral=value=>"'"+String(value).replaceAll("'","''")+"'"
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex')
 const session=(role,id='')=>`SET request.jwt.claim.sub=${sqlLiteral(id)};SET request.jwt.claims=${sqlLiteral(JSON.stringify({role,sub:id}))};SET ROLE ${role};`
-const migrations=['20261201_existing_project_crm.sql','20261202_owner_intake.sql','20261203_property_identity_guard.sql','20261203_public_catalog.sql','20261203_public_lead_intake.sql','20261204_private_crm_rpc.sql','20261204_photo_listing.sql','20261204_lead_history_guard.sql','20261204_lead_history_status.sql']
+const migrations=['20261201_existing_project_crm.sql','20261202_owner_intake.sql','20261203_property_identity_guard.sql','20261203_public_catalog.sql','20261203_public_lead_intake.sql','20261204_private_crm_rpc.sql','20261204_photo_listing.sql','20261204_lead_history_guard.sql','20261204_lead_history_status.sql','20261205_lead_history_authorship.sql']
 
 async function unusedLocalPort(){
   const server=net.createServer()
@@ -207,7 +207,15 @@ async function main(){
     await query(target,session('authenticated',broker)+`DO $$DECLARE n int;BEGIN IF (SELECT count(*) FROM public.leads)<>1 OR NOT EXISTS(SELECT 1 FROM public.leads WHERE id='${lead}' AND broker_id='${broker}') OR EXISTS(SELECT 1 FROM public.leads WHERE broker_id IS DISTINCT FROM '${broker}'::uuid) THEN RAISE EXCEPTION 'Isolamento de responsável incorreto';END IF;UPDATE public.leads SET status='em_contato' WHERE broker_id='${other}';GET DIAGNOSTICS n=ROW_COUNT;IF n<>0 THEN RAISE EXCEPTION 'Gravação alheia';END IF;BEGIN PERFORM cpf FROM public.admin_users;RAISE EXCEPTION 'Coluna privada permitida';EXCEPTION WHEN insufficient_privilege THEN NULL;END;BEGIN UPDATE public.admin_users SET role='admin' WHERE id='${broker}';RAISE EXCEPTION 'Autopromoção permitida';EXCEPTION WHEN insufficient_privilege THEN NULL;END;END$$;`)
     await query(target,session('authenticated',admin)+`DO $$BEGIN IF (SELECT count(*) FROM public.leads)<>3 THEN RAISE EXCEPTION 'Administração sem os três contatos';END IF;BEGIN UPDATE public.leads SET history='[]' WHERE id='${lead}';RAISE EXCEPTION 'Histórico sobrescrito';EXCEPTION WHEN serialization_failure THEN NULL;END;IF (SELECT reminder_status FROM public.owner_requests WHERE lead_id='${lead}')<>'cancelled' THEN RAISE EXCEPTION 'Lembrete não preservado';END IF;IF (SELECT commission_amount FROM public.commissions LIMIT 1)<>62.53 THEN RAISE EXCEPTION 'Centavos não preservados';END IF;END$$;`)
     assert.deepEqual(await asJson(target,inventory),before)
-    report={scope:'isolated-fixtures-only',postgresql:'17.12',migrations:migrations.length,fixtureRestoreValidated:true,fixtureStorageBytesRecovered:true,parallelRequestsOneLeadOneNotice:true,bothRequestsObservedWaitingOnLock:true,tableDataFunctionsPoliciesOwnersAclsSequencesEqual:true,postRestoreIdempotencyAndPermissionsPassed:true,privateReadDenials:9,negativeAclProbes:2,realStagingBackup:false,realStagingRestoreValidated:false,managedAuthStorageSmtpValidated:false,runRoot,finishedAt:new Date().toISOString()}
+    // Uma nota nova continua vinculada ao ator depois de recuperar. O ensaio
+    // transitório é revertido e não acrescenta contatos ao inventário final.
+    const probe='40000000-0000-4000-8000-000000000004'
+    const authorship=await asJson(target,`BEGIN;INSERT INTO public.leads(id,name,phone,broker_id) VALUES('${probe}','Contato fictício de autoria','12999990003','${broker}');`+session('authenticated',broker)+`UPDATE public.leads SET history='[{"note":"Nota técnica após recuperar","by":"Ator falso","date":"2099-01-01T00:00:00Z","actor_id":"${admin}"}]'::jsonb WHERE id='${probe}';SELECT jsonb_build_object('actor',history->0->>'actor_id','name',history->0->>'by','server_time',(history->0->>'date')::timestamptz BETWEEN statement_timestamp()-interval '1 minute' AND clock_timestamp()) FROM public.leads WHERE id='${probe}';ROLLBACK;`)
+    assert.equal(authorship.actor,broker)
+    assert.notEqual(authorship.name,'Ator falso')
+    assert.equal(authorship.server_time,true)
+    assert.deepEqual(await asJson(target,inventory),before)
+    report={scope:'isolated-fixtures-only',postgresql:'17.12',migrations:migrations.length,fixtureRestoreValidated:true,fixtureStorageBytesRecovered:true,parallelRequestsOneLeadOneNotice:true,bothRequestsObservedWaitingOnLock:true,tableDataFunctionsPoliciesOwnersAclsSequencesEqual:true,postRestoreIdempotencyAndPermissionsPassed:true,postRestoreHistoryAuthorshipPassed:true,privateReadDenials:9,negativeAclProbes:2,realStagingBackup:false,realStagingRestoreValidated:false,managedAuthStorageSmtpValidated:false,runRoot,finishedAt:new Date().toISOString()}
   }catch(error){
     failure=error
   }finally{

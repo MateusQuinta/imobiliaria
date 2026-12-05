@@ -4,6 +4,18 @@ Revisão em `D:/Imobiliaria`, branch `master`, partindo de `fc0a496`. As correç
 
 ## Achados confirmados e alterações
 
+## Autoria de notas — após `fb5acd8`
+
+Achado confirmado em PostgreSQL isolado: um editor autorizado do próprio contato conseguia acrescentar nota com nome/data/actor_id de outra pessoa. O prefixo era protegido, mas a autoria nova dependia do cliente. Não foi demonstrado acesso alheio nem alteração de permissões.
+
+`supabase/migrations/20261205_lead_history_authorship.sql:12` substitui somente a função da guarda existente: conserva o prefixo JSONB e preenche `by` com o nome do perfil atual, `actor_id` com `auth.uid()` e `date` com o relógio do banco em cada nova entrada autenticada. Compara a versão no servidor e rejeita tentativa de reescrever notas anteriores. Recusa aplicação sem a guarda anterior e não altera registros ao instalar/reaplicar. Nome de perfil não é verificação de identidade profissional; o ID vincula a conta. Operador administrativo confiável sem JWT conserva o caminho de manutenção/importação, testado com rollback.
+
+**A migração está somente preparada no Git; não foi aplicada na homologação ou produção.** Requer validação real na homologação antes de cogitar aprovação específica em produção. O estado remoto anterior permanece; a checagem pública existente não atesta esta nova autoria. Não interpretar o sinal `history_guarded` como prova desta extensão.
+
+Sete casos novos em `tests/security/history-authorship.test.js:50` passaram: dependência, reprodução anterior, metadados falsos/omitidos, preservação/CAS/formato, papéis/execução privada, RPC de proprietário/texto5000/carimbo de atendimento e reaplicação/manutenção. **56 testes SQL passaram na suíte completa**. Não somar a prova inicial separada (seis anteriores passaram e expectativa nova falhou). Lint saída0/72avisos. Frontend permanece no estado validado por130E2E/build/44unitários anteriores; não repetidos nesta alteração SQL.
+
+O ensaio nativo Windows17.12 passou novamente com **dez migrações**, exportação criptografada, restauração, inventário lógico/ACL, idempotência, nove recusas privadas e dois grants indevidos detectados em rollback. Uma nova nota transitória após restaurar tentou falsificar metadados; ator/horário foram corrigidos e inventário permaneceu igual após rollback. Ambos os clusters pararam e não há PostgreSQL remanescente. Não é backup/restauração do Supabase real, nem valida Auth/Storage/SMTP gerenciados. Detalhes em RECUPERACAO_ISOLADA.md.
+
 ## Releituras do CRM — após `1332e19`
 
 Dois testes reproduziram respostas de releitura posteriores à reatribuição substituindo uma anotação recém-salva na interface, ou mostrando uma falha antiga após essa gravação. `LeadsPage.jsx` agora identifica cada carregamento e o início/conclusão de gravações. Se houve gravação durante a consulta, busca novamente antes de aplicar a lista/prazos/equipe; carregamento superado não aplica dados, erro ou fim de loading. Limpeza invalida leituras ao desmontar. Timestamps não são truncados/comparados no cliente. Rascunhos, conflito de versões e permissões continuam preservados.
@@ -75,7 +87,7 @@ A captura inicial com recursos externos bloqueados também mostrou a imagem deco
 | `npm audit --json` | Zero vulnerabilidades reportadas pelo registro consultado, incluindo desenvolvimento. Não comprova segurança absoluta. |
 | `npm run check:publish` | Saída1, **13 pendências**, nenhuma gravação. |
 
-Os 49 testes PostgreSQL/PGlite anteriores permanecem como evidência da pilha SQL não alterada; não foram repetidos. O navegador intercepta o backend e recusa acessos não previstos ao Supabase real. Não é nova validação real de Auth, Storage, SMTP ou duas contas. Evidências reais anteriores: [AUDITORIA_HOMOLOGACAO_20261204.md](AUDITORIA_HOMOLOGACAO_20261204.md).
+A suíte PostgreSQL/PGlite atual passou56casos na extensão de autoria acima. O navegador intercepta o backend e recusa acessos não previstos ao Supabase real. Não é nova validação real de Auth, Storage, SMTP ou duas contas. Evidências reais anteriores: [AUDITORIA_HOMOLOGACAO_20261204.md](AUDITORIA_HOMOLOGACAO_20261204.md).
 
 ## Pendências e próximos passos
 

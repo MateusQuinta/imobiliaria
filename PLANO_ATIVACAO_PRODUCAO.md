@@ -58,7 +58,8 @@ Evidências que ainda precisam existir:
    - `supabase/migrations/20261204_photo_listing.sql`
    - `supabase/migrations/20261204_lead_history_guard.sql`
    - `supabase/migrations/20261204_lead_history_status.sql`
-4. Não reaplicar a migração CRM antiga por cima das novas: ela recria a guarda e permissões anteriores. Não concatenar arquivos com BEGIN/COMMIT supondo uma única transação externa.
+   - `supabase/migrations/20261205_lead_history_authorship.sql` — preparada/testada somente de forma isolada; exige primeiro validação real na homologação. Não aplicada em nenhum remoto.
+4. Não reaplicar CRM ou lead_history_guard antigos após a extensão de autoria: ela recria a guarda e permissões anteriores. Não concatenar arquivos com BEGIN/COMMIT supondo uma única transação externa.
 5. Conferir RLS, documentos privados, view pública, bloqueio de INSERT direto e dados preservados. Configurar responsável/prazo/cota de proprietários; habilitar o serviço somente quando houver equipe ativa.
 6. Configurar o frontend do mesmo projeto com `VITE_OWNER_INTAKE_ENABLED=true`, `VITE_PUBLIC_CATALOG_VIEW_ENABLED=true` e `VITE_PUBLIC_LEAD_RPC_ENABLED=true`, além de URL/chave **publicável** corretas. Nenhuma chave administrativa ou segredo SMTP pode entrar em VITE_*.
 7. Somente após aprovação do deploy: implantar o commit revisado em hospedagem comercial apropriada, com HTTPS, domínio/SEO, callbacks exatos, rotas SPA e headers/CSP. Rever tudo no ambiente efetivamente publicado; o teste local não prova DNS ou configuração da hospedagem.
