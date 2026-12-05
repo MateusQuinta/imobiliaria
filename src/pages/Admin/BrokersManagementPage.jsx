@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
+import { readWithDeadline } from '../../lib/readDeadline'
 import { ADMIN_PROFILE_FIELDS } from '../../lib/adminProfile'
 import { useAuth } from '../../hooks/useAuth'
 import { logAuditEvent, updateManagedRecord } from '../../lib/api'
@@ -48,10 +49,10 @@ export default function BrokersManagementPage() {
         setBrokers(getMockBrokers())
         return
       }
-      const { data, error } = await supabase
+      const { data, error } = await readWithDeadline(supabase
         .from('admin_users')
         .select(ADMIN_PROFILE_FIELDS)
-        .order('created_at', { ascending: false })
+        .order('created_at', { ascending: false }))
 
       if (error) throw error
       setBrokers(data || [])

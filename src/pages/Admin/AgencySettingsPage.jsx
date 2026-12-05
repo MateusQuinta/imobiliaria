@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Save, RefreshCw } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { supabase } from '../../lib/supabase'
+import { readWithDeadline } from '../../lib/readDeadline'
 import { useAuth } from '../../hooks/useAuth'
 import { getAgencySettings, logAuditEvent } from '../../lib/api'
 import { DEMO_AGENCY, EMPTY_AGENCY, normalizeAgency, safeHttpsUrl } from '../../lib/agency'
@@ -34,7 +35,7 @@ export default function AgencySettingsPage() {
       if(supportsOwner) {
         if(isLocalMode)staff=[{id:profile.id,name:profile.name},...getMockBrokers().filter(row=>row.status==='active' && row.id!==profile.id)]
         else {
-          const result=await supabase.from('admin_users').select('id,name').in('status',['active','approved'])
+          const result=await readWithDeadline(supabase.from('admin_users').select('id,name').in('status',['active','approved']))
           if(result.error)throw new Error('Não foi possível carregar os responsáveis pelo atendimento.')
           staff=result.data || []
         }

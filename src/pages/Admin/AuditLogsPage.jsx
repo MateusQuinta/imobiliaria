@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
+import { readWithDeadline } from '../../lib/readDeadline'
 import { useAuth } from '../../hooks/useAuth'
 import { getMockAuditLogs, getMockLeads, getMockBrokers } from '../../lib/localAuth'
 import { getStoredProperties } from '../../lib/propertiesStorage'
@@ -37,11 +38,11 @@ export default function AuditLogsPage() {
         return
       }
 
-      const { data, error } = await supabase
+      const { data, error } = await readWithDeadline(supabase
         .from('audit_logs')
         .select('*')
         .order('created_at', { ascending: false })
-        .limit(100)
+        .limit(100))
 
       if (error) throw error
       setLogs(data || [])
@@ -69,7 +70,7 @@ export default function AuditLogsPage() {
   async function handleExportProperties() {
     if (isLocalMode) { downloadCSV('imoveis-demo.csv', getStoredProperties()); return }
     try {
-      const { data,error } = await supabase.from('properties').select('*')
+      const { data,error } = await readWithDeadline(supabase.from('properties').select('*'))
       if (error) throw error
       if (data && data.length > 0) {
         downloadCSV(`imoveis-vivabelle-${Date.now()}.csv`, data)
@@ -85,7 +86,7 @@ export default function AuditLogsPage() {
   async function handleExportLeads() {
     if (isLocalMode) { downloadCSV('leads-demo.csv', getMockLeads()); return }
     try {
-      const { data,error } = await supabase.from('leads').select('*')
+      const { data,error } = await readWithDeadline(supabase.from('leads').select('*'))
       if (error) throw error
       if (data && data.length > 0) {
         downloadCSV(`leads-crm-vivabelle-${Date.now()}.csv`, data)
@@ -101,7 +102,7 @@ export default function AuditLogsPage() {
   async function handleExportBrokers() {
     if (isLocalMode) { downloadCSV('corretores-demo.csv', getMockBrokers()); return }
     try {
-      const { data,error } = await supabase.from('admin_users').select('name, email, phone, creci, creci_uf, city, role, status, created_at, approved_at')
+      const { data,error } = await readWithDeadline(supabase.from('admin_users').select('name, email, phone, creci, creci_uf, city, role, status, created_at, approved_at'))
       if (error) throw error
       if (data && data.length > 0) {
         downloadCSV(`corretores-vivabelle-${Date.now()}.csv`, data)

@@ -1,6 +1,12 @@
 # Prompt de Continuidade — Viva Belle Imobiliária
 
-## Continuação local — 05/12/2026
+## Atualização de leituras — 05/12/2026
+
+Partindo de `bc1422d`, leituras administrativas recebem prazo15s por consulta em src/lib/readDeadline.js; cobre o thenable inteiro/corpo e aborta transporte, preserva resultado/erro e limpa timer. Aplicado a páginas ativas do painel, detalhes/prazos de proprietários, exportações e edição; config/status10s preservados. Gravações, Auth/login e uploads não mudaram. CRM só aplica lista/prazos após obter ambos. Regressão antes falhou; dez casos novos (oito telas, corpo pendente e detalhe de proprietário) passaram. **44unitários/115navegador na suíte completa passaram**, buildpass, lint0/72avisos, check:publish13. SQL49 e ensaio nativo anteriores não repetidos pois não mudaram. Ver AUDITORIA_20261205.md; não somar rodadas nem chamar simulação de backend real.
+
+Próxima investigação independente: reproduzir o uso de um único `newNote` entre fichas de leads e a conclusão tardia de gravação A enquanto B está aberta (`LeadsPage.jsx`). A leitura estática encontrou setters sem conferir o ID atual; ainda falta prova no navegador e correção. Preservar texto em conflito/renovação e o histórico do servidor.
+
+## Rodadas anteriores de 05/12/2026
 
 Último trabalho: `npm run recovery:isolated` passou, partindo de `91c3cd0`. Ver [RECUPERACAO_ISOLADA.md](RECUPERACAO_ISOLADA.md). Só fixtures Windows/PostgreSQL17.12 em duas instâncias privadas de loopback, nove migrações, pg_dump/papéis sem senhas, 7z, pg_restore, inventário lógico/ACL efetiva e recusas após recuperar. Duas requisições observadas esperando a mesma trava criaram um lead/aviso. Nove tabelas privadas negaram visitante; corretor só seu lead, CPF/autopromoção/histórico recusados. Dois grants indevidos detectados em transações revertidas. Clusters parados e nenhum processo PostgreSQL remanescente. Não é backup/restauração do Supabase real; Auth/Storage/SMTP continuam não validados por esse ensaio. Lint0/72; não repetir suítes de aplicação/banco sem mudança. Não abrir janela de senha nem usar sessões do navegador por meios alternativos.
 

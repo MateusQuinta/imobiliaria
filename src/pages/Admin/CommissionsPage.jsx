@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Plus, Download, Pencil, X } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { supabase } from '../../lib/supabase'
+import { readWithDeadline } from '../../lib/readDeadline'
 import { useAuth } from '../../hooks/useAuth'
 import { getMockCommissions, getMockBrokers } from '../../lib/localAuth'
 import { getStoredProperties } from '../../lib/propertiesStorage'
@@ -42,14 +43,14 @@ export default function CommissionsPage() {
       } else {
         let query = supabase.from('commissions').select('*').order('closed_at',{ ascending:false })
         if (!isAdmin) query = query.eq('broker_id',identity)
-        const { data,error } = await query
+        const { data,error } = await readWithDeadline(query)
         if (error) throw error
         setCommissions(data || [])
         if (isAdmin) {
           const [props,staff] = await Promise.all([
             supabase.from('properties').select('id,title').order('title'),
             supabase.from('admin_users').select('id,name,status').in('status',['active','approved'])
-          ])
+          ].map(query=>readWithDeadline(query)))
           if (props.error || staff.error) throw props.error || staff.error
           setProperties(props.data || [])
           setBrokers(staff.data || [])

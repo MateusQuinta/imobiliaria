@@ -4,6 +4,18 @@ Revisão em `D:/Imobiliaria`, branch `master`, partindo de `fc0a496`. As correç
 
 ## Achados confirmados e alterações
 
+### Leituras sem resposta — revisão após `bc1422d`
+
+Reproduzido no navegador isolado: uma consulta de leads mantida sem resposta deixava o CRM carregando, sem erro persistente ou nova tentativa, mesmo após avançar o relógio de teste. A regressão falhou antes da correção. A revisão preservou branch `master`, dados e arquivos de configuração; não alterou migrações ou registros remotos.
+
+`src/lib/readDeadline.js:12` limita consultas de leitura a15segundos por consulta e cancela seu transporte. O prazo cobre o thenable inteiro, incluindo espera pelo SDK e leitura do corpo. A corrida com o prazo também funciona se o transporte não concluir após cancelar. Resultado/erro original são preservados quando chegam antes; o timer é retirado ao terminar. Não foi aplicado a gravações, pois um timeout não permite afirmar se o servidor gravou.
+
+Aplicado às consultas de painel, imóveis, CRM, visitas, comissões, aprovações, equipe, auditoria/exportações, edição de anúncio, responsáveis nas configurações e detalhes/prazos de proprietários. Configuração e status de captação conservam o prazo menor de10segundos (`src/lib/api.js:98`, `src/lib/ownerIntakeApi.js:14`). Login/renovação, uploads e chamadas de gravação não mudaram. O CRM só substitui lista/prazos depois de obter ambos (`src/pages/Admin/LeadsPage.jsx:105`); detalhes privados usam a proteção em `src/lib/ownerIntakeApi.js:45`.
+
+Dez regressões novas passaram: oito telas administrativas recuperam consulta sem resposta; o CRM recupera resposta cujo corpo nunca termina; a ficha do proprietário apresenta erro e permite recarregar detalhes. Relógio controlado e HTTP interceptado, sem Supabase real. Testes verificam erro em vez de dados vazios/falso sucesso e ausência de gravações nessas tentativas. Três unitários novos cobrem conclusão, prazo com transporte que ignora cancelamento e falha original, incluindo limpeza de timers.
+
+Consolidação atual: **44 unitários e115 testes de navegador aprovados**, suíte completa em4,4minutos. Build aprovado; lint saída0 com72avisos, sem avisos novos. `check:publish` foi reexecutado sem gravações e continua com13pendências. SQL49 e ensaio nativo anteriores não foram repetidos: contratos SQL, migrações e utilitário de recuperação não mudaram. Este ajuste não comprova disponibilidade do servidor nem remove gates de lançamento;15segundos é o prazo por consulta, não uma garantia do tempo total da página.
+
 Atualização posterior de recuperação: criado e executado `npm run recovery:isolated`, partindo de `91c3cd0`, sem alterar aplicação ou migrações. Banco nativo17.12 com nove migrações, exportação/criptografia/restauração de fixtures, duas requisições observadas aguardando a mesma trava, um lead/aviso e recusas após recuperar passaram. Lint saída0/72 avisos, sem novos avisos do utilitário. Nenhum PostgreSQL ficou em execução. Não houve backup real; detalhes em [RECUPERACAO_ISOLADA.md](RECUPERACAO_ISOLADA.md). Suítes já aprovadas e build não foram repetidos, pois só o ensaio local/documentação/comando npm mudaram.
 
 | Achado reproduzido antes da correção | Correção e referência |
@@ -33,8 +45,8 @@ A captura inicial com recursos externos bloqueados também mostrou a imagem deco
 | --- | --- |
 | Consultas administrativas | Quatro regressões aprovadas: respostas fora de ordem, erro antigo e mudança de papel em imóveis/comissões. Falhas anteriores em logs locais ignorados. |
 | Status de visitas | Duas regressões aprovadas: bloqueio por registro, outra visita operável, falha/nova tentativa e recarga. Ambas falhavam antes. |
-| `npm run test:e2e` | **105 aprovados em 4,2 minutos** na rodada final, suíte completa em 1280px, cenários móveis, modo local, produção sem backend, HTTP interceptado e acessibilidade. Inclui oito casos novos em relação aos 97 anteriores; não somar rodadas. |
-| `npm run test:unit` | **41 aprovados**, sem falhas ou skips; três casos novos de configuração e nove de backup/transporte/ACL. Os cinco casos do arquivo de configuração passaram novamente após organizar o código. |
+| `npm run test:e2e` | **115 aprovados em 4,4 minutos** na rodada final, suíte completa em1280px, cenários móveis, modo local, produção sem backend, HTTP interceptado e acessibilidade. Inclui dez casos de prazo acrescentados aos105; não somar execuções de rodadas. |
+| `npm run test:unit` | **44 aprovados**, sem falhas ou skips; inclui três casos de leitura, três novos de configuração e nove de backup/transporte/ACL. |
 | Builds negativos com Vite real | Três configurações fictícias recusadas antes de gerar arquivos; nenhum valor fictício apareceu no stderr. |
 | `npm run lint` | Saída0, **72 avisos** de manutenção, sem erros. Não declarar lint sem avisos. |
 | `npm run build` | Aprovado após correções da aplicação e novamente após ampliar a guarda de configuração. Assets da aplicação iguais na segunda execução. |

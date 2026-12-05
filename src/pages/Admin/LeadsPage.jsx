@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
+import { readWithDeadline } from '../../lib/readDeadline'
 import { useAuth } from '../../hooks/useAuth'
 import { logAuditEvent } from '../../lib/api'
 import { getMockLeads, getMockBrokers, updateLocalLead } from '../../lib/localAuth'
@@ -84,10 +85,10 @@ export default function LeadsPage() {
 
       // 1. Buscar corretores ativos para opção de reatribuição (se admin)
       if (isAdmin) {
-        const { data: brokersData, error: brokersError } = await supabase
+        const { data: brokersData, error: brokersError } = await readWithDeadline(supabase
           .from('admin_users')
           .select('id, name, email, creci')
-          .in('status', ['active','approved'])
+          .in('status', ['active','approved']))
         if (brokersError) throw brokersError
         setBrokers(brokersData || [])
       }
@@ -98,11 +99,12 @@ export default function LeadsPage() {
         query = query.eq('broker_id', currentUserId)
       }
 
-      const { data, error } = await query
+      const { data, error } = await readWithDeadline(query)
 
       if (error) throw error
+      const summaries=await getOwnerSummaries(data || [])
       setLeads(data || [])
-      setOwnerSummaries(await getOwnerSummaries(data || []))
+      setOwnerSummaries(summaries)
       setSelectedLead(previous=>previous ? (data || []).find(row=>row.id===previous.id) || null : null)
       setConflict(false)
     } catch (err) {

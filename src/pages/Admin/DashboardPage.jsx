@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
+import { readWithDeadline } from '../../lib/readDeadline'
 import { useAuth } from '../../hooks/useAuth'
 import {
   getMockLeads,
@@ -85,7 +86,7 @@ export default function DashboardPage() {
               supabase.from('admin_users').select('id',{ count:'exact',head:true }).eq('role','corretor').eq('status','pending'),
               supabase.from('admin_users').select('id',{ count:'exact',head:true }).eq('role','corretor').in('status',['active','approved'])
             ] : [])
-          ])
+          ].map(query=>readWithDeadline(query)))
           const failure = results.find(result => result.error)
           if (failure) throw failure.error
           const [propsCount,soldCount,leadsCount,visitsCount,commissionsData,leadsData,visitsData,pendingCount,brokersCount] = results

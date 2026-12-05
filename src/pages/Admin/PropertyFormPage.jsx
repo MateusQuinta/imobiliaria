@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useParams,useSearchParams } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
+import { readWithDeadline } from '../../lib/readDeadline'
 import { useAuth } from '../../hooks/useAuth'
 import { getAgencySettings, logAuditEvent } from '../../lib/api'
 import { safeHttpsUrl } from '../../lib/agency'
@@ -139,11 +140,11 @@ export default function PropertyFormPage() {
       if (isEdit) {
         let data = isLocalMode ? getStoredPropertyById(id) : null
         if (!isLocalMode) {
-          const res = await supabase
+          const res = await readWithDeadline(supabase
             .from('properties')
             .select('*')
             .eq('id', id)
-            .single()
+            .single())
           if (res.error) throw res.error
           data = res.data
         }

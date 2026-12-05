@@ -1,6 +1,7 @@
 import { useCallback,useEffect,useRef,useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
+import { readWithDeadline } from '../../lib/readDeadline'
 import { useAuth } from '../../hooks/useAuth'
 import { logAuditEvent } from '../../lib/api'
 import { 
@@ -51,7 +52,7 @@ export default function PropertiesPage() {
         let query = supabase.from('properties').select('*').order('created_at', { ascending: false })
         if (!isAdmin && currentUserId) query = query.eq('created_by', currentUserId)
         if (filter !== 'all') query = query.eq('status', filter)
-        const { data, error } = await query
+        const { data, error } = await readWithDeadline(query)
         if (error) throw error
         if(isCurrent())setProperties(data || [])
       }

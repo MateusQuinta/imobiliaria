@@ -1,4 +1,5 @@
 import { supabase,isDemoMode,isSupabaseConfigured } from './supabase'
+import { readWithDeadline } from './readDeadline'
 import { createLocalLead,getMockLeads,updateLocalLead } from './localAuth'
 import { normalizeOwnerRequest,ownerResponseDraft } from './ownerIntake'
 import { getStoredProperties,updateStoredPropertyStatus } from './propertiesStorage'
@@ -10,7 +11,7 @@ export async function getOwnerIntakeStatus() {
     const settings=JSON.parse(localStorage.getItem('vivabelle_agency_settings') || '{}')
     return {version:1,enabled:settings.owner_intake_enabled!==false,ready:settings.owner_intake_enabled!==false}
   }
-  const {data,error}=await supabase.rpc('owner_intake_status').abortSignal(AbortSignal.timeout(10000))
+  const {data,error}=await readWithDeadline(supabase.rpc('owner_intake_status'),10000)
   if(error || data?.version!==1)throw new Error('O atendimento de proprietários ainda não está disponível neste ambiente.')
   return data
 }
@@ -41,8 +42,8 @@ export async function submitOwnerRequest(input,key) {
 export async function getOwnerWorkflow(lead) {
   if (isDemoMode) { const saved=getMockLeads().find(row=>row.id===lead.id);return {request:saved?.owner_request,notice:saved?.owner_notice} }
   const [request,notice]=await Promise.all([
-    supabase.from('owner_requests').select('*').eq('lead_id',lead.id).single(),
-    supabase.from('owner_notices').select('lead_id,created_at').eq('lead_id',lead.id).single(),
+    readWithDeadline(supabase.from('owner_requests').select('*').eq('lead_id',lead.id).single()),
+    readWithDeadline(supabase.from('owner_notices').select('lead_id,created_at').eq('lead_id',lead.id).single()),
   ])
   if (request.error || notice.error) throw new Error('Não foi possível carregar este atendimento.')
   return {request:request.data,notice:notice.data}
@@ -52,7 +53,7 @@ export async function getOwnerSummaries(leads) {
   const owners=leads.filter(lead=>lead.origin==='owner')
   if (isDemoMode) return owners.map(lead=>lead.owner_request)
   if (!owners.length) return []
-  const {data,error}=await supabase.from('owner_requests').select('lead_id,due_at,attended_at,reminder_status').in('lead_id',owners.map(lead=>lead.id))
+  const {data,error}=await readWithDeadline(supabase.from('owner_requests').select('lead_id,due_at,attended_at,reminder_status').in('lead_id',owners.map(lead=>lead.id)))
   if (error) throw new Error('Não foi possível carregar os prazos de atendimento.')
   return data || []
 }

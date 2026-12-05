@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../../lib/supabase'
+import { readWithDeadline } from '../../lib/readDeadline'
 import { useAuth } from '../../hooks/useAuth'
 import { getMockVisits } from '../../lib/localAuth'
 import { getStoredProperties } from '../../lib/propertiesStorage'
@@ -58,10 +59,10 @@ export default function VisitsPage() {
       }
 
       // 1. Buscar imóveis disponíveis para agendamento
-      const { data: propsData,error:propsError } = await supabase
+      const { data: propsData,error:propsError } = await readWithDeadline(supabase
         .from(isAdmin ? 'properties' : publicCatalogSource)
         .select('id, title, address, neighborhood, city')
-        .order('title')
+        .order('title'))
       if (propsError) throw propsError
       setProperties(propsData || [])
 
@@ -71,7 +72,7 @@ export default function VisitsPage() {
         query = query.eq('broker_id', user.id)
       }
 
-      const { data, error } = await query
+      const { data, error } = await readWithDeadline(query)
       if (error) throw error
       setVisits(data || [])
     } catch (err) {

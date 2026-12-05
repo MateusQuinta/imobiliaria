@@ -1,4 +1,5 @@
 import { supabase, isDemoMode, isSupabaseConfigured } from './supabase'
+import { readWithDeadline } from './readDeadline'
 import { createLocalLead } from './localAuth'
 import { updateLocalRecord } from './localRecords'
 import { normalizePublicLead,publicLeadRequestKey } from './publicLead'
@@ -94,7 +95,7 @@ export async function getAgencySettings() {
     if (!import.meta.env.DEV) throw new Error('Configurações indisponíveis sem conexão com o servidor.')
     try { return JSON.parse(localStorage.getItem('vivabelle_agency_settings') || '{}') } catch { return {} }
   }
-  const { data, error } = await supabase.from('agency_settings').select('*').limit(1).maybeSingle().abortSignal(AbortSignal.timeout(10000))
+  const { data, error } = await readWithDeadline(supabase.from('agency_settings').select('*').limit(1).maybeSingle(),10000)
   if (error) throw new Error('Não foi possível carregar as configurações da imobiliária.')
   return data || {}
 }
