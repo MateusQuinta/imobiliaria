@@ -2,9 +2,11 @@
 
 ## Continuação local — 05/12/2026
 
-Leia primeiro [AUDITORIA_20261205.md](AUDITORIA_20261205.md). Partindo de `fc0a496`, corrigidos filtros de imóveis com respostas atrasadas, descarte de telas após mudança de papel e trava por visita durante gravação. Guarda de configuração impede credenciais reconhecíveis em outros campos `VITE_*`. **41 unitários e 103 navegador passaram**; build aprovado; lint saída0/72 avisos; npm audit0; check:publish13 pendências. SQL49 anterior preservado, sem mudança de banco.
+Leia primeiro [AUDITORIA_20261205.md](AUDITORIA_20261205.md). Partindo de `fc0a496`, corrigidos filtros de imóveis com respostas atrasadas, descarte de telas após mudança de papel e trava por visita durante gravação. Após `62504e3`, modais preservam rascunho ao clicar no padding/arrastar; visitas têm ações44px e confirmação somente quando agendadas. Skills frontend-design/ui-design-references aplicadas, revisão isolada1280/390px. Guarda impede credenciais reconhecíveis em outros campos `VITE_*`. **41 unitários e 105 navegador passaram**; build aprovado; lint saída0/72 avisos; npm audit0; check:publish13 pendências. SQL49 anterior preservado, sem mudança de banco.
 
 Usuário quer trabalho autônomo sem novas perguntas/handoffs; pular dependências manuais e avançar outras verificações. Não usar sessões/tokens por alternativas ao controle autorizado. Backup real ainda não executado: ferramentas portáteis e janela testada com fixture, detalhes em [BACKUP_HOMOLOGACAO.md](BACKUP_HOMOLOGACAO.md). Não abrir a janela de senha durante a ausência. Produção continua sem migração nova ou deploy; autorização específica continua obrigatória. As etapas abaixo são históricas quando divergirem deste estado.
+
+Último ajuste de UI: capa esconde a imagem decorativa se falhar, preservando busca/fundo; verificação isolada em1280/390px com imagem bloqueada e PNGfictício válido passou. Quatro casos de demo passaram depois, dentro dos105existentes; build/lint finais aprovados. Não repetir suítes sem nova alteração/falha/preocupação.
 
 ## Estado atual — rodada após senha, 04/12/2026
 

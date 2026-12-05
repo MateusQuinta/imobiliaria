@@ -2,9 +2,11 @@
 
 ## Atualização local — 05/12/2026
 
-Leia [AUDITORIA_20261205.md](AUDITORIA_20261205.md). Corrigidas respostas atrasadas nos filtros de imóveis, retenção de telas após mudança de papel e operações concorrentes de visitas. Configuração recusa credenciais reconhecíveis em qualquer variável pública `VITE_*`. **103 testes de navegador e 41 unitários passaram**, build aprovado, lint saída0 com **72 avisos**, npm audit sem vulnerabilidades reportadas. Os **49 testes SQL anteriores** não foram repetidos, pois o banco não mudou. Testes locais não são nova validação do serviço real.
+Leia [AUDITORIA_20261205.md](AUDITORIA_20261205.md). Corrigidas respostas atrasadas nos filtros de imóveis, retenção de telas após mudança de papel, operações concorrentes de visitas e fechamento acidental de modais com rascunho. Agenda com ações44px e confirmação somente para visita agendada; UI revisada em1280/390px preservando identidade. Configuração recusa credenciais reconhecíveis em qualquer variável pública `VITE_*`. **105 testes de navegador e 41 unitários passaram**, build aprovado, lint saída0 com **72 avisos**, npm audit sem vulnerabilidades reportadas. Os **49 testes SQL anteriores** não foram repetidos, pois o banco não mudou. Testes locais não são nova validação do serviço real.
 
 `check:publish` mantém **13 pendências**. Backup preparado, mas exportação/restauração/Storage não executados. Sem migração, alteração remota, envio a clientes ou deploy nesta rodada; avançar partes independentes sem pedir intervenção durante a ausência do usuário.
+
+Capa preserva fundo/busca após falha da imagem externa. Conferência visual isolada1280/390px e quatro testes existentes passaram após esse ajuste final; não somar às105execuções da suíte completa anterior. Build/lint finais aprovados.
 
 ## Estado atual — rodada após senha, 04/12/2026
 

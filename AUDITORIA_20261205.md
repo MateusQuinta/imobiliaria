@@ -13,13 +13,25 @@ Revisão em `D:/Imobiliaria`, branch `master`, partindo de `fc0a496`. As correç
 
 A resposta administrativa atrasada era dado obtido sob acesso anterior e reapresentado pelo cliente. Não foi demonstrado novo acesso indevido no servidor. RLS e histórico foram preservados. A guarda de configuração cobre formatos conhecidos, sem promessa de detectar qualquer segredo arbitrário.
 
+## Revisão de UI após `62504e3`
+
+Aplicadas as skills `frontend-design` e `ui-design-references`, mantendo Navy/Gold/neutros, tipografia e estrutura. Revisão isolada de início, contato, login, visitas, imóveis e CRM em 1280px e 390px: doze capturas e medições, sem alargamento do documento. A tabela de imóveis em 1280px mantém as ações visíveis; o cadastro no login está legível. No celular, tabelas/funil mantêm rolagem interna. HTTP foi interceptado e recursos externos bloqueados; isso não comprova a aparência final da hospedagem/serviços reais. Capturas e roteiro local em `tmp.local`, sem dados de clientes.
+
+Foram corrigidos dois pontos na agenda: ações de concluir/cancelar aumentadas de 28×28 para **44×44px**, com confirmação de medidas e inspeção da captura posterior; link de confirmação WhatsApp retirado de visitas realizadas/canceladas (`src/pages/Admin/VisitsPage.jsx:218`). Os dois testes de visita foram fortalecidos e falharam antes dessa correção; agora também verificam que falha mantém a confirmação da visita agendada e que registros encerrados não a oferecem após recarga. Nenhum link WhatsApp foi aberto nem mensagem enviada.
+
+O modal compartilhado fechava ao clicar no padding interno e ao arrastar do conteúdo para o fundo, perdendo o rascunho da comissão. Dois testes reproduziram as falhas. `src/components/Modal.jsx:4` e `:30` agora conferem limites e início do gesto: somente um clique iniciado no fundo externo fecha por ponteiro. Padding/arraste mantêm o texto; Escape, clique externo e retorno do foco continuam funcionando. Não houve gravação de comissão nesses testes.
+
+Como o modal é compartilhado, a suíte inteira foi repetida após a alteração: **105 casos aprovados em 4,2 minutos**, incluindo os dois novos casos e as verificações existentes de teclado/acessibilidade. Build final aprovado; lint saída0/72 avisos. Unitários41, SQL49, audit0 e pendências13 conservam seus escopos descritos abaixo, sem repetições desnecessárias.
+
+A captura inicial com recursos externos bloqueados também mostrou a imagem decorativa da capa quebrada. `src/pages/HomePage/HeroSection.jsx:8` e `:26` agora retiram somente essa imagem após falha, conservando o fundo e a busca. Conferência isolada em1280/390px confirmou o fallback e, em seguida, uma imagem PNG fictícia válida continuou renderizada. Não se inferiu indisponibilidade do Unsplash real. Após esse último ajuste, quatro casos existentes de demonstração (proprietário, configuração de prazo/responsável, busca móvel/favoritos e galeria/Escape/foco) passaram em46segundos. Build/lint novamente aprovados; essa seleção não aumenta os105casos nem equivale a outra execução completa.
+
 ## Testes executados
 
 | Verificação | Resultado e escopo |
 | --- | --- |
 | Consultas administrativas | Quatro regressões aprovadas: respostas fora de ordem, erro antigo e mudança de papel em imóveis/comissões. Falhas anteriores em logs locais ignorados. |
 | Status de visitas | Duas regressões aprovadas: bloqueio por registro, outra visita operável, falha/nova tentativa e recarga. Ambas falhavam antes. |
-| `npm run test:e2e` | **103 aprovados em 4 minutos**, suíte completa em 1280px, cenários móveis, modo local, produção sem backend, HTTP interceptado e acessibilidade. Inclui os seis casos novos. |
+| `npm run test:e2e` | **105 aprovados em 4,2 minutos** na rodada final, suíte completa em 1280px, cenários móveis, modo local, produção sem backend, HTTP interceptado e acessibilidade. Inclui oito casos novos em relação aos 97 anteriores; não somar rodadas. |
 | `npm run test:unit` | **41 aprovados**, sem falhas ou skips; três casos novos de configuração e nove de backup/transporte/ACL. Os cinco casos do arquivo de configuração passaram novamente após organizar o código. |
 | Builds negativos com Vite real | Três configurações fictícias recusadas antes de gerar arquivos; nenhum valor fictício apareceu no stderr. |
 | `npm run lint` | Saída0, **72 avisos** de manutenção, sem erros. Não declarar lint sem avisos. |

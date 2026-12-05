@@ -26,6 +26,7 @@ for(const firstFails of [false,true]){
       const card=page.getByText('Visita concorrente 1',{exact:true}).locator('..').locator('..')
       const done=card.getByRole('button',{name:'Marcar como Realizada',exact:true})
       const cancel=card.getByRole('button',{name:'Marcar como Cancelada',exact:true})
+      await expect(card.getByRole('link',{name:'Confirmar',exact:true})).toBeVisible()
       await done.click();await expect.poll(()=>writes.length).toBe(1)
       await expect(done).toBeDisabled();await expect(cancel).toBeDisabled()
       // Outra visita continua operável enquanto a primeira aguarda o servidor.
@@ -38,6 +39,7 @@ for(const firstFails of [false,true]){
         await expect(page.getByText('Erro ao atualizar status.',{exact:true})).toBeVisible()
         await expect(card.getByText('agendada',{exact:true})).toBeVisible()
         await expect(done).toBeEnabled();await expect(cancel).toBeEnabled()
+        await expect(card.getByRole('link',{name:'Confirmar',exact:true})).toBeVisible()
         await cancel.click()
         await expect(card.getByText('cancelada',{exact:true})).toBeVisible()
         expect(writes).toHaveLength(3)
@@ -46,7 +48,9 @@ for(const firstFails of [false,true]){
         expect(writes).toHaveLength(2)
       }
       await page.reload()
-      await expect(page.getByText('Visita concorrente 1',{exact:true}).locator('..').locator('..').getByText(firstFails?'cancelada':'realizada',{exact:true})).toBeVisible()
+      const savedCard=page.getByText('Visita concorrente 1',{exact:true}).locator('..').locator('..')
+      await expect(savedCard.getByText(firstFails?'cancelada':'realizada',{exact:true})).toBeVisible()
+      await expect(savedCard.getByRole('link',{name:'Confirmar',exact:true})).toHaveCount(0)
     }finally{release()}
   })
 }

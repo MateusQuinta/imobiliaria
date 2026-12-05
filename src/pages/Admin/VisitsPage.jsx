@@ -215,23 +215,22 @@ export default function VisitsPage() {
                   )}
                 </div>
 
-                <div className="pt-3 border-t border-warm-100 flex items-center justify-between gap-2">
+                {visit.status === 'agendada' && <div className="pt-3 border-t border-warm-100 flex items-center justify-between gap-2">
                   <a
                     href={getConfirmationWhatsApp(visit)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="btn btn-secondary text-xs gap-1.5 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border-emerald-200 py-1.5 px-3"
+                    className="btn btn-secondary min-h-11 text-xs gap-1.5 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border-emerald-200 py-1.5 px-3"
                   >
                     <MessageCircle size={14} className="text-emerald-600" /> Confirmar
                   </a>
 
-                  {visit.status === 'agendada' && (
                     <div className="flex gap-1.5" aria-busy={pendingVisits.has(visit.id)}>
                       <button
                         disabled={pendingVisits.has(visit.id)}
                         onClick={() => handleUpdateStatus(visit.id, 'realizada')}
                         title="Marcar como Realizada"
-                        className="p-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 disabled:opacity-50 disabled:cursor-wait"
+                        className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 disabled:opacity-50 disabled:cursor-wait"
                       >
                         <CheckCircle2 size={16} />
                       </button>
@@ -239,13 +238,12 @@ export default function VisitsPage() {
                         disabled={pendingVisits.has(visit.id)}
                         onClick={() => handleUpdateStatus(visit.id, 'cancelada')}
                         title="Marcar como Cancelada"
-                        className="p-1.5 rounded-lg bg-red-50 text-red-700 hover:bg-red-100 disabled:opacity-50 disabled:cursor-wait"
+                        className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-lg bg-red-50 text-red-700 hover:bg-red-100 disabled:opacity-50 disabled:cursor-wait"
                       >
                         <XCircle size={16} />
                       </button>
                     </div>
-                  )}
-                </div>
+                </div>}
               </div>
             )
           })}

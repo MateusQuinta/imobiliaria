@@ -5,6 +5,7 @@ import { Search } from 'lucide-react'
 export default function HeroSection() {
   const [tab, setTab] = useState('comprar')
   const [form, setForm] = useState({ busca: '', tipo: '', preco: '', quartos: '' })
+  const [backgroundFailed,setBackgroundFailed] = useState(false)
   const navigate = useNavigate()
 
   function handleSearch(e) {
@@ -22,12 +23,14 @@ export default function HeroSection() {
   return (
     <section className="relative bg-navy-950 pt-32 pb-14 sm:pt-40 sm:pb-20 overflow-hidden">
       {/* Background photo */}
-      <img
+      {!backgroundFailed && <img
         src="https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=1800&q=80"
-        alt="Casa com arquitetura contemporânea e jardim"
+        alt=""
+        aria-hidden="true"
+        onError={()=>setBackgroundFailed(true)}
         className="absolute inset-0 w-full h-full object-cover"
         loading="eager"
-      />
+      />}
       {/* Dual gradient overlay */}
       <div className="absolute inset-0" style={{background: 'linear-gradient(90deg, rgba(9,27,51,0.96) 0%, rgba(9,27,51,0.75) 48%, rgba(9,27,51,0.28) 100%), linear-gradient(0deg, rgba(9,27,51,0.9), transparent 65%)'}} />
 
