@@ -1,5 +1,6 @@
 import {test,expect} from './fixtures'
 import {mockSupabase,essentials,demoProperty} from './mockSupabase'
+import {enforceCatalogProjection} from './catalogProjection'
 
 test('detalhe preserva zero banheiros em vez de inventar uma unidade',async({page})=>{
   await mockSupabase(page,{properties:[{...demoProperty,baths:0}]})
@@ -63,9 +64,10 @@ const htmlPayload='<img src=x onerror="document.documentElement.dataset.qaXss=\'
 
 test('catálogo consulta a projeção pública e mantém o detalhe do imóvel',async({page})=>{
   const state=await mockSupabase(page)
+  const queries=await enforceCatalogProjection(page,'property_catalog')
   await page.goto('/imoveis/99');await essentials(page)
   await expect(page.getByRole('heading',{name:'Casa de teste',exact:true})).toBeVisible()
-  expect(state.requests.some(r=>r.path==='/rest/v1/property_catalog')).toBe(true)
+  expect(queries.length).toBeGreaterThan(0)
   expect(state.requests.some(r=>r.path==='/rest/v1/properties')).toBe(false)
 })
 

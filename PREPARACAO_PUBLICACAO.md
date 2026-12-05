@@ -2,6 +2,8 @@
 
 ## Atualização local — 05/12/2026
 
+Catálogo pede somente colunas públicas em ambos os modos; **131E2E completos passaram**, buildpass, lint0/72. Check:publish reexecutado13pendências, sem gravações. SQL56/unit44 anteriores. Segurança do servidor ainda depende da migração/configuração autorizadas; limitar SELECT no cliente não substitui isso.
+
 Autoria de notas: nova migração preparada e56SQL aprovados, mais recuperação nativa com dez migrações/ator após restaurar. **Não aplicada em nenhum projeto remoto**, deve ser validada na homologação. Frontend130E2E/build anteriores, lint0/72atual, unit44anterior. `history_guarded` atual não certifica autoria; ver relatório.
 
 Estado mais recente: **130 E2E completos aprovados**, buildpass, lint0/72avisos. CRM descarta releituras antigas após gravação, além do isolamento de rascunhos e teclado. Unit44/SQL49 anteriores preservados. Revisão de autoria das novas notas em preparação isolada; nenhuma migração remota. As13pendências de lançamento continuam.

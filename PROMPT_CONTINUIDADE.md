@@ -1,5 +1,13 @@
 # Prompt de Continuidade — Viva Belle Imobiliária
 
+## Colunas do catálogo — após `46cd279`
+
+`usePublicProperties.js:16` solicitava `SELECT *`, inclusive quando a configuração anterior consultava `properties`. Agora usa `publicPropertyColumns` de `src/lib/publicCatalog.js:8`, somente os campos de divulgação já definidos na view SQL. Não solicita número, complemento, CEP, vínculo do proprietário ou campos de aprovação/criação. Preço, características, galeria, vídeo, tour e corretor são preservados. Isto reduz dados recebidos pelo cliente; não substitui ACL/RLS nem torna a tabela privada segura para visitantes. Nenhuma permissão/migração remota mudou.
+
+Dois contratos de navegador recusaram a consulta ampla antes da mudança. Uma fixture limita colunas e retorna somente a projeção pedida. O caso existente da view foi fortalecido e um caso do modo anterior acrescentado. A primeira execução posterior teve11casos aprovados e uma falha da própria instrumentação: o handler novo respondia antes do registrador antigo. Ajustado o registrador do contrato, **131 casos passaram na suíte completa em4,9minutos**, incluindo falha da view sem fallback privado. Build aprovado, lint0/72avisos. `check:publish` reexecutado: **13pendências**, sem gravações. Unit44 eSQL56 anteriores preservados, não repetidos por este ajuste de consulta pública.
+
+Próxima verificação: respostas de confirmação dos formulários aceitam algumas combinações malformadas. Quatro regressões isoladas estão em reprodução; ainda sem correção ou validação final nesta etapa. Não tratar a hipótese como falha confirmada no serviço real.
+
 ## Autoria de notas — após `fb5acd8`
 
 Achado confirmado em PostgreSQL isolado: um editor autorizado do próprio contato conseguia acrescentar nota com nome/data/actor_id de outra pessoa. O prefixo era protegido, mas a autoria nova dependia do cliente. Não foi demonstrado acesso alheio nem alteração de permissões.
