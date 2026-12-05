@@ -57,10 +57,12 @@ export default function LeadsPage() {
   const conflict=selectedLead ? Boolean(conflicts[selectedLead.id]) : Object.keys(conflicts).length>0
   const pendingWrites=useRef(new Set())
   const [pendingLeadIds,setPendingLeadIds]=useState(new Set())
+  const loadState=useRef({active:false,generation:0,mutations:0})
 
   async function saveLead(leadId, changes) {
     if(pendingWrites.current.has(leadId))throw new LeadWritePendingError()
     pendingWrites.current.add(leadId)
+    loadState.current.mutations++
     setPendingLeadIds(new Set(pendingWrites.current))
     try{
       const current=leads.find(lead=>lead.id===leadId)
@@ -72,6 +74,7 @@ export default function LeadsPage() {
       }
       return await updateLeadRecord(supabase,current,changes)
     }finally{
+      loadState.current.mutations++
       pendingWrites.current.delete(leadId)
       setPendingLeadIds(new Set(pendingWrites.current))
     }
@@ -95,50 +98,61 @@ export default function LeadsPage() {
   },[])
 
   const fetchLeadsAndBrokers = useCallback(async () => {
+    const state=loadState.current
+    if(!state.active)return
+    const generation=++state.generation
+    const isCurrent=()=>state.active&&state.generation===generation
     setLoading(true)
     setLoadError('')
     try {
-      if (isLocalMode) {
-        // Dados locais de demonstração
-        const brokerId = isAdmin ? null : profileId
-        const rows=getMockLeads(brokerId)
-        applyLoadedLeads(rows,await getOwnerSummaries(rows))
-        if (isAdmin) setBrokers(getMockBrokers().filter(b => b.status === 'active'))
-        return
+      while(isCurrent()){
+        const mutations=state.mutations
+        try{
+          let rows,staff=[]
+          if (isLocalMode) {
+            rows=getMockLeads(isAdmin ? null : profileId)
+            if(isAdmin)staff=getMockBrokers().filter(b=>b.status==='active')
+          }else{
+            if(isAdmin){
+              const {data,error}=await readWithDeadline(supabase.from('admin_users').select('id, name, email, creci').in('status',['active','approved']))
+              if(error)throw error
+              if(!isCurrent())return
+              staff=data || []
+            }
+            let query=supabase.from('leads').select('*').order('created_at',{ascending:false})
+            if(!isAdmin&&currentUserId)query=query.eq('broker_id',currentUserId)
+            const {data,error}=await readWithDeadline(query)
+            if(error)throw error
+            rows=data || []
+          }
+          if(!isCurrent())return
+          const summaries=await getOwnerSummaries(rows)
+          if(!isCurrent())return
+          // Uma gravação iniciada/concluída durante a leitura exige dados novos.
+          // Não compare timestamps truncados nem reponha um snapshot antigo.
+          if(state.mutations!==mutations)continue
+          applyLoadedLeads(rows,summaries)
+          if(isAdmin)setBrokers(staff)
+          return
+        }catch(err){
+          if(!isCurrent())return
+          if(state.mutations!==mutations)continue
+          console.error('Error fetching leads:',err)
+          setLoadError('Não foi possível carregar o funil de leads. Tente novamente.')
+          toast.error('Erro ao carregar leads.')
+          return
+        }
       }
-
-      // 1. Buscar corretores ativos para opção de reatribuição (se admin)
-      if (isAdmin) {
-        const { data: brokersData, error: brokersError } = await readWithDeadline(supabase
-          .from('admin_users')
-          .select('id, name, email, creci')
-          .in('status', ['active','approved']))
-        if (brokersError) throw brokersError
-        setBrokers(brokersData || [])
-      }
-
-      // 2. Buscar leads
-      let query = supabase.from('leads').select('*').order('created_at', { ascending: false })
-      if (!isAdmin && currentUserId) {
-        query = query.eq('broker_id', currentUserId)
-      }
-
-      const { data, error } = await readWithDeadline(query)
-
-      if (error) throw error
-      const summaries=await getOwnerSummaries(data || [])
-      applyLoadedLeads(data || [],summaries)
-    } catch (err) {
-      console.error('Error fetching leads:', err)
-      setLoadError('Não foi possível carregar o funil de leads. Tente novamente.')
-      toast.error('Erro ao carregar leads.')
     } finally {
-      setLoading(false)
+      if(isCurrent())setLoading(false)
     }
   }, [isLocalMode, isAdmin, profileId, currentUserId,applyLoadedLeads])
 
   useEffect(() => {
-    fetchLeadsAndBrokers()
+    const state=loadState.current
+    state.active=true
+    void fetchLeadsAndBrokers()
+    return()=>{state.active=false;state.generation++}
   }, [fetchLeadsAndBrokers])
 
   // Mover status do Lead

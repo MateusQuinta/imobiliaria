@@ -1,10 +1,18 @@
 # Prompt de Continuidade — Viva Belle Imobiliária
 
+## Releituras do CRM — após `1332e19`
+
+Dois testes reproduziram respostas de releitura posteriores à reatribuição substituindo uma anotação recém-salva na interface, ou mostrando uma falha antiga após essa gravação. `LeadsPage.jsx` agora identifica cada carregamento e o início/conclusão de gravações. Se houve gravação durante a consulta, busca novamente antes de aplicar a lista/prazos/equipe; carregamento superado não aplica dados, erro ou fim de loading. Limpeza invalida leituras ao desmontar. Timestamps não são truncados/comparados no cliente. Rascunhos, conflito de versões e permissões continuam preservados.
+
+**130 testes de navegador passaram na suíte completa em4,8minutos**: quatro de teclado e quatro de releitura foram acrescentados aos122. Inclui duas consultas antigas recusadas, anotação/reatribuição mais recente, versão usada na anotação seguinte e fluxos de proprietário/local. Build aprovado, lint saída0/72avisos. Unitários44/SQL49 anteriores inalterados; nenhuma alteração remota. Check:publish mantém as13pendências anteriores, sem nova execução nesta mudança.
+
+Próxima revisão de segurança: prova PostgreSQL isolada confirmou que a guarda atual preserva o histórico anterior, mas aceita nome/data/actor_id falsos em novas notas de contato por um usuário autorizado a editar aquele lead. Não demonstrou leitura ou edição alheia. Preparar migração aditiva para vincular novas autorias à identidade autenticada; não aplicar remotamente sem a aprovação aplicável. Prova local em audit-history-author-before.local (seis casos anteriores passaram, nova expectativa de autoria falhou).
+
 ## Teclado no CRM — após `72640f7`
 
 Kanban e lista não ofereciam uma ação de teclado para abrir a ficha. Quatro testes falharam por ausência do botão antes da correção. O nome agora é um botão nativo com alvo de44px, foco Gold e Enter/Espaço; Escape devolve o foco. Ações rápidas continuam independentes. Quatro casos1280/390px passaram e capturas foram inspecionadas, sem alargamento do documento. Na primeira execução posterior a correção, as ações de teclado passaram, mas uma asserção de ausência de gravação classificava incorretamente a RPC pública de leitura como escrita; corrigida a asserção, quatro passaram. Sete casos de rascunho também passaram nessa revisão anterior. Build aprovado, lint0/73avisos. Não somar esta seleção aos122da última suíte completa.
 
-Próxima falha já reproduzida: depois de reatribuir, uma releitura pendente apaga do cliente a anotação que foi salva mais tarde; se a resposta antiga falhar, apresenta erro mesmo após a gravação nova. Dois casos em `lead-refresh-integration.spec.js` falharam antes da correção, ainda pendente nesta etapa. Nenhum dado remoto foi alterado.
+Resolvida na etapa de releituras acima; contexto da reprodução anterior: depois de reatribuir, uma releitura pendente apaga do cliente a anotação que foi salva mais tarde; se a resposta antiga falhar, apresenta erro mesmo após a gravação nova. Dois casos em `lead-refresh-integration.spec.js` falharam antes da correção, pendente naquela etapa. Nenhum dado remoto foi alterado.
 
 ## Rascunhos do CRM — 05/12/2026, após `3cfa54e`
 

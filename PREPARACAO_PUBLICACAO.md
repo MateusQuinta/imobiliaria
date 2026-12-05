@@ -2,6 +2,8 @@
 
 ## Atualização local — 05/12/2026
 
+Estado mais recente: **130 E2E completos aprovados**, buildpass, lint0/72avisos. CRM descarta releituras antigas após gravação, além do isolamento de rascunhos e teclado. Unit44/SQL49 anteriores preservados. Revisão de autoria das novas notas em preparação isolada; nenhuma migração remota. As13pendências de lançamento continuam.
+
 CRM preserva rascunhos por contato e impede respostas atrasadas de trocar a ficha ou apagar texto posterior. Sete falhas reproduzidas/corrigidas; **122 testes de navegador passaram** na suíte completa, build aprovado, lint0/73avisos. Unitários44/SQL49 anteriores sem mudança. Sem alteração remota. Consulte a seção Rascunhos do relatório abaixo.
 
 Leituras sem resposta agora apresentam falha/nova tentativa após prazo de15segundos por consulta, incluindo corpo da resposta e detalhes do proprietário. Configuração/status preservam10segundos. Gravações/login/uploads não mudaram. **44 unitários e115 testes de navegador passaram** na suíte completa após essa proteção; build aprovado, lint0/72 avisos, check:publish13 pendências. Escopo e referências em [AUDITORIA_20261205.md](AUDITORIA_20261205.md). Os números105/41 abaixo descrevem a rodada anterior.
