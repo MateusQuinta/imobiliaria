@@ -17,6 +17,8 @@ Origem de homologação: `gbdhtzofzycpfqbaokdy`, porta 5175. Produção existent
 
 ## Backup e restauração a comprovar
 
+Atualização de preparação: clientes PostgreSQL17.12 e 7-Zip26.06 portáteis foram verificados no diretório ignorado do discoD; continuam fora do PATH. CA/TLS, criptografia, DACL e transporte da janela nativa foram testados sem credenciais reais. Nenhum banco ou arquivo Storage foi exportado/restaurado. Procedimento e limites em [BACKUP_HOMOLOGACAO.md](BACKUP_HOMOLOGACAO.md); não abrir a janela manual durante a ausência do usuário.
+
 O painel real da homologação confirmou que Free não inclui backups. Esse plano precisa de uma estratégia própria de exportação e cópia externa; o provedor oferece backups diários nos planos pagos indicados na sua [documentação de backups](https://supabase.com/docs/guides/platform/backups). O backup do banco não contém os arquivos de fotos/documentos: copiar e testar o Storage separadamente. Exportação CSV de contatos/comissões não é backup da operação.
 
 Seguir o procedimento oficial de [backup e restauração](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore), incluindo dados, papéis e personalizações necessárias. Um `db dump` padrão isolado não comprova cópia dos dados, papéis, Auth ou Storage; conferir os limites da [referência da CLI](https://supabase.com/docs/reference/cli/introduction). Não executar comandos de restauração com destino presumido.

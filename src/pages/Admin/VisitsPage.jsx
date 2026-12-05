@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../hooks/useAuth'
 import { getMockVisits } from '../../lib/localAuth'
@@ -29,6 +29,8 @@ export default function VisitsPage() {
   const [properties, setProperties] = useState([])
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const pendingVisitIds=useRef(new Set())
+  const [pendingVisits,setPendingVisits]=useState(new Set())
   const [loadError,setLoadError] = useState('')
   const [modalOpen, setModalOpen] = useState(false)
 
@@ -121,6 +123,9 @@ export default function VisitsPage() {
   }
 
   const handleUpdateStatus = async (visitId, newStatus) => {
+    if(pendingVisitIds.current.has(visitId))return
+    pendingVisitIds.current.add(visitId)
+    setPendingVisits(new Set(pendingVisitIds.current))
     try {
       const { error } = await updateManagedRecord('visits', visitId, { status: newStatus }, isLocalMode)
       if (error) throw error
@@ -128,6 +133,9 @@ export default function VisitsPage() {
       toast.success(`Visita marcada como ${newStatus}`)
     } catch (err) {
       toast.error('Erro ao atualizar status.')
+    } finally {
+      pendingVisitIds.current.delete(visitId)
+      setPendingVisits(new Set(pendingVisitIds.current))
     }
   }
 
@@ -218,18 +226,20 @@ export default function VisitsPage() {
                   </a>
 
                   {visit.status === 'agendada' && (
-                    <div className="flex gap-1.5">
+                    <div className="flex gap-1.5" aria-busy={pendingVisits.has(visit.id)}>
                       <button
+                        disabled={pendingVisits.has(visit.id)}
                         onClick={() => handleUpdateStatus(visit.id, 'realizada')}
                         title="Marcar como Realizada"
-                        className="p-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                        className="p-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 disabled:opacity-50 disabled:cursor-wait"
                       >
                         <CheckCircle2 size={16} />
                       </button>
                       <button
+                        disabled={pendingVisits.has(visit.id)}
                         onClick={() => handleUpdateStatus(visit.id, 'cancelada')}
                         title="Marcar como Cancelada"
-                        className="p-1.5 rounded-lg bg-red-50 text-red-700 hover:bg-red-100"
+                        className="p-1.5 rounded-lg bg-red-50 text-red-700 hover:bg-red-100 disabled:opacity-50 disabled:cursor-wait"
                       >
                         <XCircle size={16} />
                       </button>

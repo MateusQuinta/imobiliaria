@@ -1,5 +1,11 @@
 # Preparação para publicação
 
+## Atualização local — 05/12/2026
+
+Leia [AUDITORIA_20261205.md](AUDITORIA_20261205.md). Corrigidas respostas atrasadas nos filtros de imóveis, retenção de telas após mudança de papel e operações concorrentes de visitas. Configuração recusa credenciais reconhecíveis em qualquer variável pública `VITE_*`. **103 testes de navegador e 41 unitários passaram**, build aprovado, lint saída0 com **72 avisos**, npm audit sem vulnerabilidades reportadas. Os **49 testes SQL anteriores** não foram repetidos, pois o banco não mudou. Testes locais não são nova validação do serviço real.
+
+`check:publish` mantém **13 pendências**. Backup preparado, mas exportação/restauração/Storage não executados. Sem migração, alteração remota, envio a clientes ou deploy nesta rodada; avançar partes independentes sem pedir intervenção durante a ausência do usuário.
+
 ## Estado atual — rodada após senha, 04/12/2026
 
 Leia [AUDITORIA_HOMOLOGACAO_20261204.md](AUDITORIA_HOMOLOGACAO_20261204.md) para evidências, arquivos, testes e limites atuais. Login por senha, contato/interesse via RPC, proprietário idempotente até atendimento, upload, visita, comissão/CSV, papéis, documentos privados e saída foram exercitados na homologação real. Duas contas distintas concluíram login por senha e teste conjunto no navegador: administração6leads/corretor1, conflito/revisão e histórico preservados. Sessões encerradas, CRM exige novo login; sem handoff pendente. Nenhuma senha foi lida ou copiada pelo agente.

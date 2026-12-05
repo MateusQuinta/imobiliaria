@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback,useEffect,useRef,useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../hooks/useAuth'
@@ -29,35 +29,47 @@ export default function PropertiesPage() {
   const [loadError,setLoadError] = useState('')
   const [filter, setFilter] = useState('all')
   const [search, setSearch] = useState('')
+  const currentUserId=user?.id,profileId=profile?.id
+  const loadKey=JSON.stringify([filter,currentUserId,profileId,isAdmin,isLocalMode])
+  const loadState=useRef({active:false,key:null,version:0,refresh:null})
 
-  useEffect(() => {
-    fetchProperties()
-  }, [filter, user, isAdmin, isLocalMode])
-
-  async function fetchProperties() {
+  const fetchProperties=useCallback(async()=>{
+    const state=loadState.current
+    if(!state.active||state.key!==loadKey)return
+    // Uma consulta antiga não pode substituir o filtro/escopo ou o erro atuais.
+    const version=++state.version
+    const isCurrent=()=>state.active&&state.key===loadKey&&state.version===version
     setLoading(true)
     setLoadError('')
     try {
       if (isLocalMode) {
-        const brokerId = isAdmin ? null : profile?.id
+        const brokerId = isAdmin ? null : profileId
         let data = getStoredProperties(brokerId)
         if (filter !== 'all') data = data.filter(p => p.status === filter)
-        setProperties(data)
+        if(isCurrent())setProperties(data)
       } else {
         let query = supabase.from('properties').select('*').order('created_at', { ascending: false })
-        if (!isAdmin && user?.id) query = query.eq('created_by', user.id)
+        if (!isAdmin && currentUserId) query = query.eq('created_by', currentUserId)
         if (filter !== 'all') query = query.eq('status', filter)
         const { data, error } = await query
         if (error) throw error
-        setProperties(data || [])
+        if(isCurrent())setProperties(data || [])
       }
     } catch {
+      if(!isCurrent())return
       setLoadError('Não foi possível carregar os imóveis. Tente novamente.')
       toast.error('Não foi possível carregar os imóveis. Tente novamente.')
     } finally {
-      setLoading(false)
+      if(isCurrent())setLoading(false)
     }
-  }
+  },[filter,currentUserId,profileId,isAdmin,isLocalMode,loadKey])
+
+  useEffect(()=>{
+    const state=loadState.current
+    state.active=true;state.key=loadKey;state.refresh=fetchProperties
+    void fetchProperties()
+    return()=>{state.active=false;state.version++;state.refresh=null}
+  },[fetchProperties,loadKey])
 
   // Marcar como Vendido
   async function handleMarkSold(id, title, type) {
@@ -84,7 +96,7 @@ export default function PropertiesPage() {
       })
 
       toast.success('Imóvel marcado como ' + status.toUpperCase() + ' com sucesso!')
-      fetchProperties()
+      loadState.current.refresh?.()
     } catch (err) {
       toast.error('Erro ao atualizar status.')
     }
@@ -114,7 +126,7 @@ export default function PropertiesPage() {
       })
 
       toast.success(newStatus === 'ativo' ? 'Imóvel reativado no site!' : 'Imóvel pausado temporariamente.')
-      fetchProperties()
+      loadState.current.refresh?.()
     } catch (err) {
       toast.error('Erro ao alterar status do imóvel.')
     }
@@ -139,7 +151,7 @@ export default function PropertiesPage() {
         details: { title }
       })
       toast.success('Imóvel removido com sucesso!')
-      fetchProperties()
+      loadState.current.refresh?.()
     } catch (err) {
       toast.error('Erro ao excluir imóvel.')
     }

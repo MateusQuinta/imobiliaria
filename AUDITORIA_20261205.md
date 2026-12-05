@@ -1,0 +1,38 @@
+# VivaBelle — concorrência e configuração
+
+Revisão em `D:/Imobiliaria`, branch `master`, partindo de `fc0a496`. As correções de consultas administrativas e seu teste já em andamento foram preservados e verificados. Esta rodada não usou sessões do navegador do usuário, não alterou registros remotos, não aplicou migrações nem fez deploy.
+
+## Achados confirmados e alterações
+
+| Achado reproduzido antes da correção | Correção e referência |
+| --- | --- |
+| Resposta antiga de imóveis substituía o filtro atual; erro 403 antigo substituía uma consulta posterior bem-sucedida. | Carregamentos validam versão, filtro, identidade e escopo; limpeza invalida respostas anteriores. Ações concluídas recarregam o filtro atual. `src/pages/Admin/PropertiesPage.jsx:36` e `:99`. |
+| Resposta iniciada como administrador reaparecia após mudar para corretor, em imóveis e comissões. | O limite de acesso remonta a árvore privada ao mudar identidade, origem local/remota ou papel. Renovar a mesma conta/papel preserva formulários. `src/components/Admin/AdminRoute.jsx:68`. |
+| Concluir/cancelar visita permanecia disponível durante a gravação. Dois testes demonstraram os botões habilitados. | Trava imediata por ID e botões desabilitados até a resposta. Outras visitas permanecem operáveis. Falha conserva status e libera nova tentativa. `src/pages/Admin/VisitsPage.jsx:126`, `:231` e `:239`. |
+| Configuração recusava chave privilegiada apenas em `VITE_SUPABASE_ANON_KEY`; credenciais em outros campos públicos eram aceitas. | Guarda também recusa nomes reservados a credenciais, chaves secretas reconhecíveis, JWT com papel privado, PEM privado e URLs com credenciais/conexões de servidor. Erro sem o valor recusado. `.env.example` esclarece que `VITE_*` é público. `src/lib/config.js:27`. |
+
+A resposta administrativa atrasada era dado obtido sob acesso anterior e reapresentado pelo cliente. Não foi demonstrado novo acesso indevido no servidor. RLS e histórico foram preservados. A guarda de configuração cobre formatos conhecidos, sem promessa de detectar qualquer segredo arbitrário.
+
+## Testes executados
+
+| Verificação | Resultado e escopo |
+| --- | --- |
+| Consultas administrativas | Quatro regressões aprovadas: respostas fora de ordem, erro antigo e mudança de papel em imóveis/comissões. Falhas anteriores em logs locais ignorados. |
+| Status de visitas | Duas regressões aprovadas: bloqueio por registro, outra visita operável, falha/nova tentativa e recarga. Ambas falhavam antes. |
+| `npm run test:e2e` | **103 aprovados em 4 minutos**, suíte completa em 1280px, cenários móveis, modo local, produção sem backend, HTTP interceptado e acessibilidade. Inclui os seis casos novos. |
+| `npm run test:unit` | **41 aprovados**, sem falhas ou skips; três casos novos de configuração e nove de backup/transporte/ACL. Os cinco casos do arquivo de configuração passaram novamente após organizar o código. |
+| Builds negativos com Vite real | Três configurações fictícias recusadas antes de gerar arquivos; nenhum valor fictício apareceu no stderr. |
+| `npm run lint` | Saída0, **72 avisos** de manutenção, sem erros. Não declarar lint sem avisos. |
+| `npm run build` | Aprovado após correções da aplicação e novamente após ampliar a guarda de configuração. Assets da aplicação iguais na segunda execução. |
+| `npm audit --json` | Zero vulnerabilidades reportadas pelo registro consultado, incluindo desenvolvimento. Não comprova segurança absoluta. |
+| `npm run check:publish` | Saída1, **13 pendências**, nenhuma gravação. |
+
+Os 49 testes PostgreSQL/PGlite anteriores permanecem como evidência da pilha SQL não alterada; não foram repetidos. O navegador intercepta o backend e recusa acessos não previstos ao Supabase real. Não é nova validação real de Auth, Storage, SMTP ou duas contas. Evidências reais anteriores: [AUDITORIA_HOMOLOGACAO_20261204.md](AUDITORIA_HOMOLOGACAO_20261204.md).
+
+## Pendências e próximos passos
+
+As 13 pendências automáticas são: domínio HTTPS; três opções de frontend desligadas em produção; confirmação de e-mail; conservação de dados; negação explícita em três tabelas privadas; projeção pública; RPC protegida de contatos; robots e sitemap. Esquemas novos testados em homologação continuam sem aprovação para produção. HTTP vazio não é prova de acesso privado negado.
+
+Continuam necessários backup/restauração de banco e Storage, cópia externa e rotina operacional; SMTP/remetente; proteção contra abuso e monitoramento; conservação, consulta CRECISP e hospedagem comercial/HTTPS/callbacks. Backup foi preparado sem credenciais e sem exportar dados: [BACKUP_HOMOLOGACAO.md](BACKUP_HOMOLOGACAO.md). Não abrir janela de senha enquanto o usuário estiver ausente.
+
+Seguir [PLANO_ATIVACAO_PRODUCAO.md](PLANO_ATIVACAO_PRODUCAO.md). Comissão, uso de fotos e publicação mantêm as revisões exigidas. Nenhuma mensagem a clientes, compra, migração de produção ou deploy nesta rodada. A prévia não está liberada para operação comercial.

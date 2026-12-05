@@ -1,5 +1,11 @@
 # Prompt de Continuidade — Viva Belle Imobiliária
 
+## Continuação local — 05/12/2026
+
+Leia primeiro [AUDITORIA_20261205.md](AUDITORIA_20261205.md). Partindo de `fc0a496`, corrigidos filtros de imóveis com respostas atrasadas, descarte de telas após mudança de papel e trava por visita durante gravação. Guarda de configuração impede credenciais reconhecíveis em outros campos `VITE_*`. **41 unitários e 103 navegador passaram**; build aprovado; lint saída0/72 avisos; npm audit0; check:publish13 pendências. SQL49 anterior preservado, sem mudança de banco.
+
+Usuário quer trabalho autônomo sem novas perguntas/handoffs; pular dependências manuais e avançar outras verificações. Não usar sessões/tokens por alternativas ao controle autorizado. Backup real ainda não executado: ferramentas portáteis e janela testada com fixture, detalhes em [BACKUP_HOMOLOGACAO.md](BACKUP_HOMOLOGACAO.md). Não abrir a janela de senha durante a ausência. Produção continua sem migração nova ou deploy; autorização específica continua obrigatória. As etapas abaixo são históricas quando divergirem deste estado.
+
 ## Estado atual — rodada após senha, 04/12/2026
 
 Leia [AUDITORIA_HOMOLOGACAO_20261204.md](AUDITORIA_HOMOLOGACAO_20261204.md) para evidências, arquivos, testes e limites atuais. Login por senha, contato/interesse via RPC, proprietário idempotente até atendimento, upload, visita, comissão/CSV, papéis, documentos privados e saída foram exercitados na homologação real. Duas contas distintas concluíram login por senha e teste conjunto no navegador: administração6leads/corretor1, conflito/revisão e histórico preservados. Sessões encerradas, CRM exige novo login; sem handoff pendente. Nenhuma senha foi lida ou copiada pelo agente.

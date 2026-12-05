@@ -1,10 +1,10 @@
-import { useEffect } from 'react'
+import { Fragment,useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
 import toast from 'react-hot-toast'
 
 export default function AdminRoute({ children, adminOnly = false }) {
-  const { user, profile, loading } = useAuth()
+  const { user, profile, loading,isLocalMode } = useAuth()
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -64,5 +64,6 @@ export default function AdminRoute({ children, adminOnly = false }) {
     return null
   }
 
-  return children
+  // Renovar a mesma conta/papel preserva edições; mudar o acesso descarta telas antigas.
+  return <Fragment key={`${isLocalMode?'local':'supabase'}:${user.id}:${profile.role}`}>{children}</Fragment>
 }
