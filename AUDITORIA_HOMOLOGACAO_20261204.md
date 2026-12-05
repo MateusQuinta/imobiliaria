@@ -8,6 +8,20 @@ O usuário concluiu a senha manualmente e devolveu o controle. O login por senha
 
 ## Achados e alterações
 
+### Preparação autônoma de backup — sem exportação real
+
+Após o usuário retomar o painel, leitura SQL confirmou PostgreSQL17.12, seis leads, dois avisos e zero anúncios ativos. O Connect mostrou os parâmetros do pooler de sessão do projeto separado; somente host, porta, usuário e banco foram registrados, sem senha. A porta5432 respondeu. Nenhum banco foi exportado ou restaurado.
+
+Foram preparados clientes PostgreSQL17.12 e 7-Zip26.06 portáteis no diretório ignorado do discoD. Origem/digests e assinatura válida da EnterpriseDB foram conferidos. O console portátil 7-Zip não é assinado; seus artefatos foram comparados aos digests da release oficial. Binários não entram no Git e não foi instalado servidor. `scripts/backup-tools.lock.json` fixa arquivos/hashes; `scripts/certs` contém somente a CA pública obtida do endereço indicado pelo código oficial Supabase.
+
+`scripts/backup-staging-database.mjs` limita a origem à homologação e requer TLS com CA/hostname verificados, hashes dos utilitários, destino fora do repositório e DACL protegida contendo apenas usuário atual/SYSTEM. A conexão é configurada para leitura. Cria arquivo lógico e papéis sem senhas de papéis; criptografa corpo/nomes e testa integridade antes de registrar sucesso. Senhas não são argumentos nem arquivos de configuração. O relatório mantém restauração/bytesStorage como falsos. Detalhes e limites em [BACKUP_HOMOLOGACAO.md](BACKUP_HOMOLOGACAO.md).
+
+O teste novo de pasta privada revelou que a leitura gerenciada de ACL não comprovava seus campos nesse ambiente. A implementação agora confere o SDDL exportado pelo Windows e recusa herança, terceiros, direitos insuficientes e pasta preexistente. Os testes positivos e negativos passaram com diretórios vazios fictícios. A criptografia foi testada recuperando conteúdo fictício com senha Unicode e recusando chave incorreta. Uma particularidade do `-p` vazio na leitura do 7-Zip foi corrigida antes de qualquer uso real.
+
+O primeiro `.ps1` foi recusado pela política local e descartado. A janela nativa é compilada do C# revisado sem alterar essa política; o modo de teste verifica JSON/UTF-8 por stdin com fixture e sem abrir interface ou conectar ao banco. A primeira verificação de Unicode expôs a codificação padrão do stream .NET; envio explícito UTF-8 corrigiu e o teste passou. A janela real não foi aberta, pois o usuário está ausente e pediu avanço sem intervenções.
+
+Resultados atuais: **38 unitários aprovados**, incluindo nove casos de proteção/criptografia/ACL/transporte; lint saída0 com **71 avisos**, sem os dois avisos introduzidos pelo utilitário inicial; build aprovado. `check:publish` atual continua com **13 pendências**, leitura apenas. SQL49 e navegador97 anteriores permanecem com seus escopos; nenhum código de aplicação ou migração mudou nesta preparação. Pré-verificação TLS real com CA correta passou; CA incorreta falhou antes de autenticação. Nenhuma credencial real foi recebida e nenhum resultado fictício foi tratado como restauração real.
+
 ### Duas sessões reais — concluído após redefinição manual
 
 O usuário concluiu a nova senha e devolveu o controle. O segundo corretor entrou por senha em localhost:5175 com os campos já preenchidos, sem o agente ler/copiar a credencial. A administração entrou em 127.0.0.1:5175 usando o preenchimento existente. As duas contas permaneceram autenticadas ao mesmo tempo em origens separadas, no mesmo projeto de homologação. Recarregar ambas preservou os perfis: administração com seis leads e corretor com apenas o contato atribuído.

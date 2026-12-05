@@ -1,0 +1,156 @@
+{
+  "version": 1,
+  "files": [
+    {
+      "sha256": "ac3401cc157e7578eb41b8d378005eafc8b6d591d64ed83bca4866bf520b0547",
+      "path": "tmp.local/postgresql-17.12-client/icudt67.dll"
+    },
+    {
+      "sha256": "df446bcb95697b772835da9d97a0960f3444a5ee1b86919b3af36a464145f229",
+      "path": "tmp.local/postgresql-17.12-client/icuin67.dll"
+    },
+    {
+      "sha256": "10ab5445d788acbc38e5c52a2a0ad4249f13f6857712f01c393bab8256079179",
+      "path": "tmp.local/postgresql-17.12-client/icuio67.dll"
+    },
+    {
+      "sha256": "636fee7cd3fbab1a380438f5d66c2c1588a1e2a44db8bb7448587ef99d4ca047",
+      "path": "tmp.local/postgresql-17.12-client/icutu67.dll"
+    },
+    {
+      "sha256": "92847531531e8be03b2323d31833e65e798a32eef752b3af60f7557988e0d08a",
+      "path": "tmp.local/postgresql-17.12-client/icuuc67.dll"
+    },
+    {
+      "sha256": "1bb1057fbef86df48c68f17cd18ed00380c87947155e254121b729ac7639d030",
+      "path": "tmp.local/postgresql-17.12-client/libcrypto-3-x64.dll"
+    },
+    {
+      "sha256": "cf001b42483d0739bbaea289c95c76096e56afe71df000e1ed009c98c583c8a0",
+      "path": "tmp.local/postgresql-17.12-client/libcurl.dll"
+    },
+    {
+      "sha256": "9ad7100c49a33cfbdedaa1b9601698a53b723952a5d92e2e2ad4de99b393c905",
+      "path": "tmp.local/postgresql-17.12-client/libecpg_compat.dll"
+    },
+    {
+      "sha256": "698ead9be242eed846c18684b37726f4802190cd9a7cff434e2c93125906c149",
+      "path": "tmp.local/postgresql-17.12-client/libecpg.dll"
+    },
+    {
+      "sha256": "c9b3ff359b694c49e5066a3bc8d8eb0d241d539f530c0e6409355638a22c444c",
+      "path": "tmp.local/postgresql-17.12-client/libiconv-2.dll"
+    },
+    {
+      "sha256": "c38528cb77c39d5c72112ec015fcf706856d858dbbcdb3a864c1181bf99e20d1",
+      "path": "tmp.local/postgresql-17.12-client/libintl-9.dll"
+    },
+    {
+      "sha256": "f2af47b3942fc8ec0539e34b0a932bb9edf878edffaa2297d7fdf2ff77e14302",
+      "path": "tmp.local/postgresql-17.12-client/liblz4.dll"
+    },
+    {
+      "sha256": "e19609f703012d5a431fd40cf50a853eb7fea09b832aca824345b49e9b592489",
+      "path": "tmp.local/postgresql-17.12-client/libpgtypes.dll"
+    },
+    {
+      "sha256": "e8d6295bfa36f2f1cff35e196188bfba79196a5eb5f9596351fb70ccb1e696f7",
+      "path": "tmp.local/postgresql-17.12-client/libpq.dll"
+    },
+    {
+      "sha256": "57d61f9a73f06504a37638147b827118c732b8a7447a76873d290a5704d9f2d1",
+      "path": "tmp.local/postgresql-17.12-client/libssl-3-x64.dll"
+    },
+    {
+      "sha256": "5e61b5c43ddbcea816c140bc5a0a940409674493cc9e0b958493c0b44464fd88",
+      "path": "tmp.local/postgresql-17.12-client/libxml2.dll"
+    },
+    {
+      "sha256": "523de29b0ca3669d7060e260d73b1430d6393e1387ff22413dd4f86bab0eb56f",
+      "path": "tmp.local/postgresql-17.12-client/libxslt.dll"
+    },
+    {
+      "sha256": "dbb3d3e8703dbd76240e5bcb5859bc32b6bbad9dd5da64ef92a42fb2f73b5caf",
+      "path": "tmp.local/postgresql-17.12-client/libzstd.dll"
+    },
+    {
+      "sha256": "54760dfd4b3cdfce92a1f3dcfd8ac01fe9d1aee8f1480a76684ad1297ecf3aed",
+      "path": "tmp.local/postgresql-17.12-client/pg_dump.exe"
+    },
+    {
+      "sha256": "b18f21089a0382cc30f0d824bb47135efa670799d85d8e31d50572b03e596350",
+      "path": "tmp.local/postgresql-17.12-client/pg_dumpall.exe"
+    },
+    {
+      "sha256": "0b2cc70311888473b30a8b69aeeab8b6166ecd3d771e00551075849aab7b2d43",
+      "path": "tmp.local/postgresql-17.12-client/pg_restore.exe"
+    },
+    {
+      "sha256": "596ea73aabf50dac193c7aba92d115b4039728b9b41ea27764ecd7abe0deae08",
+      "path": "tmp.local/postgresql-17.12-client/psql.exe"
+    },
+    {
+      "sha256": "8f5d239a54f3ba6283dc8993a85665ad44c644be3667bd918c0118da4c6bc318",
+      "path": "tmp.local/postgresql-17.12-client/testplug.dll"
+    },
+    {
+      "sha256": "816cc3eb4ec41d34d8dffe9d2d23fbd17c188be0dd650c81d5fe166e849cc3f6",
+      "path": "tmp.local/postgresql-17.12-client/wxbase3212u_net_vc_x64_custom.dll"
+    },
+    {
+      "sha256": "1e13e20b9020403ee5b918f15a0fac75995c0e2dc6014889c53ee21411403dfe",
+      "path": "tmp.local/postgresql-17.12-client/wxbase3212u_vc_x64_custom.dll"
+    },
+    {
+      "sha256": "6ac84d31c4a47317359ef03f090f781e292939cf391c75489661cc2e967e7e2e",
+      "path": "tmp.local/postgresql-17.12-client/wxbase3212u_xml_vc_x64_custom.dll"
+    },
+    {
+      "sha256": "d6c36e794b49d2c0e199de40b06d592ba6c616c1e74147bdfa9327fb5a48f18d",
+      "path": "tmp.local/postgresql-17.12-client/wxmsw3212u_adv_vc_x64_custom.dll"
+    },
+    {
+      "sha256": "c98a6d6ca34350faa5ebc1675f5c9c9155fcc87a8196d934aab4fb3a4f6803a5",
+      "path": "tmp.local/postgresql-17.12-client/wxmsw3212u_aui_vc_x64_custom.dll"
+    },
+    {
+      "sha256": "568f8fb9b58597d9fee104a7457d98bf2b2d5819687044134f1d898f205adfef",
+      "path": "tmp.local/postgresql-17.12-client/wxmsw3212u_core_vc_x64_custom.dll"
+    },
+    {
+      "sha256": "a2c25c215dc2be22653bddd5a277d8e81aff84900c4f1166cc750682821436a5",
+      "path": "tmp.local/postgresql-17.12-client/wxmsw3212u_html_vc_x64_custom.dll"
+    },
+    {
+      "sha256": "d1ffce352de2657e5377342ed17517cf23114502ba2368ab17977b4a8421a1c1",
+      "path": "tmp.local/postgresql-17.12-client/wxmsw3212u_xrc_vc_x64_custom.dll"
+    },
+    {
+      "sha256": "b07bb65b8f1708350502e64ee66ee752766ea00e5a8162bac6d582e86b16720e",
+      "path": "tmp.local/postgresql-17.12-client/zlib1.dll"
+    },
+    {
+      "sha256": "dd3757f31c97e33776f2590317d4fb12f2da075db3dbb1e3f94d0f2a01d84ffa",
+      "path": "tmp.local/sevenzip-26.06/extra/x64/7za.exe"
+    },
+    {
+      "path": "scripts/certs/supabase-prod-ca-2021.crt",
+      "sha256": "700723581420dd1ac98fd7e9ac529f0ef210eadcaf87fc868a3ad7d114c2f3b7"
+    }
+  ],
+  "sources": [
+    {
+      "sha256": "6ae2465747d38647b156ad2465b16a3e463e88e4b22bd8e154333144c7b04ef4",
+      "url": "https://get.enterprisedb.com/postgresql/postgresql-17.12-3-windows-x64-binaries.zip"
+    },
+    {
+      "sha256": "396c180f12d2247c24b0b1fcd482c6fc2a2700f61211ffede1061dd971f5e104",
+      "url": "https://github.com/ip7z/7zip/releases/download/26.06/7z2606-extra.7z"
+    },
+    {
+      "url": "https://supabase-downloads.s3-ap-southeast-1.amazonaws.com/prod/ssl/prod-ca-2021.crt",
+      "sha256": "700723581420dd1ac98fd7e9ac529f0ef210eadcaf87fc868a3ad7d114c2f3b7",
+      "reference": "https://github.com/supabase/supabase/blob/master/apps/studio/hooks/custom-content/custom-content.json"
+    }
+  ]
+}

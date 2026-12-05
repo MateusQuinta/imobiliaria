@@ -12,6 +12,8 @@
     "test:security": "node --test tests/security/*.test.js",
     "test:staging": "node scripts/check-staging-security.mjs",
     "check:publish": "node scripts/check-publish.mjs",
+    "backup:staging:check": "node scripts/backup-staging-database.mjs --check",
+    "backup:staging": "node scripts/launch-staging-backup.mjs",
     "test:e2e": "playwright test",
     "preview": "vite preview"
   },
