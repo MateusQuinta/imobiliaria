@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { readWithDeadline } from '../../lib/readDeadline'
 import { useAuth } from '../../hooks/useAuth'
@@ -26,10 +26,12 @@ import { publicCatalogSource } from '../../lib/publicCatalog'
 
 export default function VisitsPage() {
   const { user, profile, isAdmin, isLocalMode } = useAuth()
+  const currentUserId=user?.id,profileId=profile?.id
   const [visits, setVisits] = useState([])
   const [properties, setProperties] = useState([])
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const loadVersion=useRef(0)
   const pendingVisitIds=useRef(new Set())
   const [pendingVisits,setPendingVisits]=useState(new Set())
   const [loadError,setLoadError] = useState('')
@@ -44,16 +46,14 @@ export default function VisitsPage() {
     notes: ''
   })
 
-  useEffect(() => {
-    fetchVisitsAndProperties()
-  }, [user, isAdmin, isLocalMode])
-
-  async function fetchVisitsAndProperties() {
+  const fetchVisitsAndProperties=useCallback(async()=>{
+    const version=++loadVersion.current
+    const isCurrent=()=>loadVersion.current===version
     setLoading(true)
     setLoadError('')
     try {
       if (isLocalMode) {
-        setVisits(getMockVisits(isAdmin ? null : profile?.id))
+        setVisits(getMockVisits(isAdmin ? null : profileId))
         setProperties(getStoredProperties().filter(p => p.status === 'ativo'))
         return
       }
@@ -64,24 +64,32 @@ export default function VisitsPage() {
         .select('id, title, address, neighborhood, city')
         .order('title'))
       if (propsError) throw propsError
+      if(!isCurrent())return
       setProperties(propsData || [])
 
       // 2. Buscar visitas
       let query = supabase.from('visits').select('*').order('scheduled_date', { ascending: true })
-      if (!isAdmin && user?.id) {
-        query = query.eq('broker_id', user.id)
+      if (!isAdmin && currentUserId) {
+        query = query.eq('broker_id', currentUserId)
       }
 
       const { data, error } = await readWithDeadline(query)
       if (error) throw error
-      setVisits(data || [])
+      if(isCurrent())setVisits(data || [])
     } catch (err) {
+      if(!isCurrent())return
       console.error(err)
       setLoadError('Não foi possível carregar a agenda. Tente novamente.')
     } finally {
-      setLoading(false)
+      if(isCurrent())setLoading(false)
     }
-  }
+  },[currentUserId,profileId,isAdmin,isLocalMode])
+
+  // A renovação troca o objeto Auth, mas não a identidade nem o escopo da agenda.
+  useEffect(()=>{
+    void fetchVisitsAndProperties()
+    return()=>{loadVersion.current++}
+  },[fetchVisitsAndProperties])
 
   const handleCreateVisit = async (e) => {
     e.preventDefault()

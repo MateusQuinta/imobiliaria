@@ -1,12 +1,22 @@
 # Prompt de Continuidade — Viva Belle Imobiliária
 
+## Agenda e renovação — após `98da395`
+
+Duas regressões mostraram conclusão/criação de visita sobrescritas na interface por consulta pendente durante renovação da mesma conta. O backend da fixture preservava o registro; a tela voltava a agendada ou escondia o novo atendimento. A primeira tentativa, usando somente dependências escalares, não resolveu: rodada137teve135aprovações e as duas regressões ainda falharam. A investigação confirmou também consultas do carregamento inicial sobrepostas pelo StrictMode.
+
+`VisitsPage.jsx:48` agora mantém callback por identidade/escopo e versão de carregamento. Limpeza invalida a consulta anterior; respostas/erros/fim de loading antigos não alteram a tela e não iniciam a segunda consulta da sequência. Renovação da mesma conta não recarrega a agenda por trocar o objeto Auth. Papel/status continuam revalidados pelo limite privado; não houve mudança de Auth/RLS.
+
+Depois da guarda completa, **quatro casos direcionados da agenda passaram**: duas renovações/conclusão/criação, duas gravações concorrentes/falha/recuperação, incluindo recarga. Build aprovado, lint0/72avisos. Última suíte inteira aprovada permanece135casos, antes deste ajuste; a rodada137intermediária não foi declarada como aprovada. Unit45/SQL56/recuperação nativa anteriores sem mudança; sem remoto.
+
+Dois casos novos de perfil falharam na mesma execução direcionada, antes de sua correção: quando o servidor revalidava CRECI/cidade, nome/biografia em edição eram repostos, com e sem foto pendente. Próxima etapa: conservar campos editados e receber apenas alterações nos campos intactos da mesma conta. Testes em profile-draft-integration.spec.js.
+
 ## Confirmações dos formulários — após `45595e9`
 
 Quatro regressões reproduziram respostas malformadas sendo tratadas como sucesso: contato com protocolo vazio/inválido, proprietário com aceite textual e protocolo como objeto. Este último causava erro React e desmontava a página. A API agora exige aceite booleano verdadeiro e protocolo UUID em `src/lib/submissionReceipt.js:3`, usado por `api.js` e `ownerIntakeApi.js`. Respostas inválidas mostram falha, conservam campos e não renderizam o protocolo. O formato não comprova sozinho a gravação do banco; o cliente continua dependendo do contrato autenticado por TLS e da validação real do backend.
 
 Todos os quatro casos passaram após corrigir, incluindo reenvio com a mesma chave e um único registro na fixture, sem inserção genérica substituta. Treze casos direcionados e **135 testes de navegador na suíte completa em5,0minutos passaram**. **45 unitários passaram**; inclui recibos válidos/maiúsculas e recusa de coerções, campos ausentes, objetos, arrays e espaços/quebras de linha. Build aprovado, lint0/72avisos. SQL56/ensaio nativo dez migrações anteriores preservados. Nenhuma alteração remota; check:publish13 da execução anterior não repetido, configuração/banco permanecem iguais.
 
-Próxima investigação: `VisitsPage.jsx` depende do objeto `user` no carregamento. Preparados dois cenários de renovação da mesma sessão com gravação pendente (conclusão/criação), em reprodução; ainda sem correção nesta etapa. Não afirmar falha real antes da evidência.
+Contexto anterior da agenda resolvido acima: `VisitsPage.jsx` depende do objeto `user` no carregamento. Preparados dois cenários de renovação da mesma sessão com gravação pendente (conclusão/criação), em reprodução; ainda sem correção nesta etapa. Não afirmar falha real antes da evidência.
 
 ## Colunas do catálogo — após `46cd279`
 
