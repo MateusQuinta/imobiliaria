@@ -4,6 +4,14 @@ Revisão em `D:/Imobiliaria`, branch `master`, partindo de `fc0a496`. As correç
 
 ## Achados confirmados e alterações
 
+## Confirmações dos formulários — após `45595e9`
+
+Quatro regressões reproduziram respostas malformadas sendo tratadas como sucesso: contato com protocolo vazio/inválido, proprietário com aceite textual e protocolo como objeto. Este último causava erro React e desmontava a página. A API agora exige aceite booleano verdadeiro e protocolo UUID em `src/lib/submissionReceipt.js:3`, usado por `api.js` e `ownerIntakeApi.js`. Respostas inválidas mostram falha, conservam campos e não renderizam o protocolo. O formato não comprova sozinho a gravação do banco; o cliente continua dependendo do contrato autenticado por TLS e da validação real do backend.
+
+Todos os quatro casos passaram após corrigir, incluindo reenvio com a mesma chave e um único registro na fixture, sem inserção genérica substituta. Treze casos direcionados e **135 testes de navegador na suíte completa em5,0minutos passaram**. **45 unitários passaram**; inclui recibos válidos/maiúsculas e recusa de coerções, campos ausentes, objetos, arrays e espaços/quebras de linha. Build aprovado, lint0/72avisos. SQL56/ensaio nativo dez migrações anteriores preservados. Nenhuma alteração remota; check:publish13 da execução anterior não repetido, configuração/banco permanecem iguais.
+
+Próxima investigação: `VisitsPage.jsx` depende do objeto `user` no carregamento. Preparados dois cenários de renovação da mesma sessão com gravação pendente (conclusão/criação), em reprodução; ainda sem correção nesta etapa. Não afirmar falha real antes da evidência.
+
 ## Colunas do catálogo — após `46cd279`
 
 `usePublicProperties.js:16` solicitava `SELECT *`, inclusive quando a configuração anterior consultava `properties`. Agora usa `publicPropertyColumns` de `src/lib/publicCatalog.js:8`, somente os campos de divulgação já definidos na view SQL. Não solicita número, complemento, CEP, vínculo do proprietário ou campos de aprovação/criação. Preço, características, galeria, vídeo, tour e corretor são preservados. Isto reduz dados recebidos pelo cliente; não substitui ACL/RLS nem torna a tabela privada segura para visitantes. Nenhuma permissão/migração remota mudou.
@@ -87,8 +95,8 @@ A captura inicial com recursos externos bloqueados também mostrou a imagem deco
 | --- | --- |
 | Consultas administrativas | Quatro regressões aprovadas: respostas fora de ordem, erro antigo e mudança de papel em imóveis/comissões. Falhas anteriores em logs locais ignorados. |
 | Status de visitas | Duas regressões aprovadas: bloqueio por registro, outra visita operável, falha/nova tentativa e recarga. Ambas falhavam antes. |
-| `npm run test:e2e` | **131 aprovados em 4,9 minutos** na rodada final, suíte completa em1280px, cenários móveis, modo local, produção sem backend, HTTP interceptado e acessibilidade. Inclui o contrato de catálogo legado acrescentado aos130; não somar execuções de rodadas. |
-| `npm run test:unit` | **44 aprovados**, sem falhas ou skips; inclui três casos de leitura, três novos de configuração e nove de backup/transporte/ACL. |
+| `npm run test:e2e` | **135 aprovados em 5,0 minutos** na rodada final, suíte completa em1280px, cenários móveis, modo local, produção sem backend, HTTP interceptado e acessibilidade. Inclui quatro casos de confirmação malformada acrescentados aos131; não somar execuções de rodadas. |
+| `npm run test:unit` | **45 aprovados**, sem falhas ou skips; inclui três casos de leitura, três novos de configuração e nove de backup/transporte/ACL. |
 | Builds negativos com Vite real | Três configurações fictícias recusadas antes de gerar arquivos; nenhum valor fictício apareceu no stderr. |
 | `npm run lint` | Saída0, **72 avisos** de manutenção, sem erros. Não declarar lint sem avisos. |
 | `npm run build` | Aprovado após correções da aplicação e novamente após ampliar a guarda de configuração. Assets da aplicação iguais na segunda execução. |

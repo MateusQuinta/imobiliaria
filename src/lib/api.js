@@ -3,6 +3,7 @@ import { readWithDeadline } from './readDeadline'
 import { createLocalLead } from './localAuth'
 import { updateLocalRecord } from './localRecords'
 import { normalizePublicLead,publicLeadRequestKey } from './publicLead'
+import { isAcceptedReceipt } from './submissionReceipt'
 export { submitOwnerRequest } from './ownerIntakeApi'
 
 export async function updateManagedRecord(table, id, changes, local) {
@@ -27,7 +28,7 @@ async function submitLead(data) {
     const payload = normalizePublicLead(data)
     const key = await publicLeadRequestKey(payload)
     const {data:receipt,error} = await supabase.rpc('submit_public_lead',{p_request_id:key,p_data:payload}).abortSignal(AbortSignal.timeout(15000))
-    if (error || receipt?.accepted !== true || typeof receipt.receipt !== 'string') {
+    if (error || !isAcceptedReceipt(receipt)) {
       throw new Error(error?.code === 'P0001' && error.details === 'public_lead_rate_limit'
         ? 'Muitas solicitações deste contato. Aguarde antes de enviar uma nova.'
         : 'Não foi possível enviar sua solicitação. Tente novamente.')

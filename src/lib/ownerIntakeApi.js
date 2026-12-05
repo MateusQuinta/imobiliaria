@@ -1,5 +1,6 @@
 import { supabase,isDemoMode,isSupabaseConfigured } from './supabase'
 import { readWithDeadline } from './readDeadline'
+import { isAcceptedReceipt } from './submissionReceipt'
 import { createLocalLead,getMockLeads,updateLocalLead } from './localAuth'
 import { normalizeOwnerRequest,ownerResponseDraft } from './ownerIntake'
 import { getStoredProperties,updateStoredPropertyStatus } from './propertiesStorage'
@@ -35,7 +36,7 @@ export async function submitOwnerRequest(input,key) {
   }
   if (!isSupabaseConfigured || !ownerIntakeEnabled) throw new Error('A solicitação está temporariamente indisponível. Tente novamente mais tarde.')
   const {data:receipt,error}=await supabase.rpc('submit_owner_request',{p_request_id:key,p_data:data}).abortSignal(AbortSignal.timeout(15000))
-  if (error || !receipt?.accepted || !receipt.receipt) throw new Error(error?.code === 'P0001' && error.details==='owner_rate_limit' ? 'Muitas solicitações deste contato. Aguarde antes de enviar uma nova.' : 'Não foi possível registrar a solicitação. Seus dados foram mantidos; tente novamente.')
+  if (error || !isAcceptedReceipt(receipt)) throw new Error(error?.code === 'P0001' && error.details==='owner_rate_limit' ? 'Muitas solicitações deste contato. Aguarde antes de enviar uma nova.' : 'Não foi possível registrar a solicitação. Seus dados foram mantidos; tente novamente.')
   return {...receipt,local:false}
 }
 

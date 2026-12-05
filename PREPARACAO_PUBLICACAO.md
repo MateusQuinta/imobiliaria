@@ -2,6 +2,8 @@
 
 ## Atualização local — 05/12/2026
 
+Confirmações malformadas dos formulários são recusadas sem perder campos ou quebrar a página. Reenvio idempotente preservado. **135E2E completos/45unitários passaram**, buildpass, lint0/72. SQL56/recuperação nativa anteriores, sem mudança remota. Check:publish13 da rodada anterior. Limites reais e nova migração pendente continuam.
+
 Catálogo pede somente colunas públicas em ambos os modos; **131E2E completos passaram**, buildpass, lint0/72. Check:publish reexecutado13pendências, sem gravações. SQL56/unit44 anteriores. Segurança do servidor ainda depende da migração/configuração autorizadas; limitar SELECT no cliente não substitui isso.
 
 Autoria de notas: nova migração preparada e56SQL aprovados, mais recuperação nativa com dez migrações/ator após restaurar. **Não aplicada em nenhum projeto remoto**, deve ser validada na homologação. Frontend130E2E/build anteriores, lint0/72atual, unit44anterior. `history_guarded` atual não certifica autoria; ver relatório.
