@@ -2,6 +2,8 @@
 
 Estado nesta rodada: ferramentas preparadas e verificações técnicas concluídas; **nenhum banco foi exportado ou restaurado por este utilitário**. Credenciais reais não foram inseridas pelo agente. Durante a ausência do usuário, executar apenas as verificações que dispensam credenciais.
 
+Atualização: o comando separado `npm run recovery:isolated` exportou, criptografou e restaurou **fixtures locais**, com nove migrações e verificações de dados/permissões. As instâncias foram encerradas. Não houve backup do Supabase real; `backup:staging` e suas restrições permanecem iguais. Evidências, comando e limites em [RECUPERACAO_ISOLADA.md](RECUPERACAO_ISOLADA.md).
+
 ## Escopo e proteções
 
 O programa aceita somente `gbdhtzofzycpfqbaokdy`, host de sessão e usuário conferidos no painel. Não oferece seleção de produção nem comando de restauração. Usa os clientes PostgreSQL 17.12, compatíveis com a versão observada no servidor.

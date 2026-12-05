@@ -4,6 +4,8 @@ Revisão em `D:/Imobiliaria`, branch `master`, partindo de `fc0a496`. As correç
 
 ## Achados confirmados e alterações
 
+Atualização posterior de recuperação: criado e executado `npm run recovery:isolated`, partindo de `91c3cd0`, sem alterar aplicação ou migrações. Banco nativo17.12 com nove migrações, exportação/criptografia/restauração de fixtures, duas requisições observadas aguardando a mesma trava, um lead/aviso e recusas após recuperar passaram. Lint saída0/72 avisos, sem novos avisos do utilitário. Nenhum PostgreSQL ficou em execução. Não houve backup real; detalhes em [RECUPERACAO_ISOLADA.md](RECUPERACAO_ISOLADA.md). Suítes já aprovadas e build não foram repetidos, pois só o ensaio local/documentação/comando npm mudaram.
+
 | Achado reproduzido antes da correção | Correção e referência |
 | --- | --- |
 | Resposta antiga de imóveis substituía o filtro atual; erro 403 antigo substituía uma consulta posterior bem-sucedida. | Carregamentos validam versão, filtro, identidade e escopo; limpeza invalida respostas anteriores. Ações concluídas recarregam o filtro atual. `src/pages/Admin/PropertiesPage.jsx:36` e `:99`. |

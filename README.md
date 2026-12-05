@@ -6,6 +6,8 @@ Site imobiliário profissional desenvolvido com React + Vite + Tailwind CSS.
 
 O fluxo de proprietários gera atendimento com responsável, prazo, rascunho e autorizações separadas; não envia mensagens nem publica anúncios automaticamente. Consulte [CAPTACAO_PROPRIETARIOS.md](./CAPTACAO_PROPRIETARIOS.md) e [PREPARACAO_PUBLICACAO.md](./PREPARACAO_PUBLICACAO.md). Demonstração restrita ao desenvolvimento sem backend configurado.
 
+Correções e verificações recentes: [auditoria de05/12](./AUDITORIA_20261205.md). O ensaio nativo `npm run recovery:isolated` restaura somente dados fictícios em duas instâncias locais; pré-requisitos, evidências e limites em [RECUPERACAO_ISOLADA.md](./RECUPERACAO_ISOLADA.md). Não substitui backup/restauração do Supabase real.
+
 ## 🚀 Tecnologias
 
 - **Frontend**: React 19, Vite 8

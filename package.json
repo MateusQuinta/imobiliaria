@@ -14,6 +14,7 @@
     "check:publish": "node scripts/check-publish.mjs",
     "backup:staging:check": "node scripts/backup-staging-database.mjs --check",
     "backup:staging": "node scripts/launch-staging-backup.mjs",
+    "recovery:isolated": "node scripts/rehearse-isolated-recovery.mjs",
     "test:e2e": "playwright test",
     "preview": "vite preview"
   },

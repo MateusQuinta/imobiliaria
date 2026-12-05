@@ -2,6 +2,8 @@
 
 ## Atualização local — 05/12/2026
 
+Ensaio de recuperação nativo com fixtures concluído: [RECUPERACAO_ISOLADA.md](RECUPERACAO_ISOLADA.md). Nove migrações, exportação criptografada, restauração em segunda instância, esquema/dados/permissões e idempotência após recuperar passaram. Dois pedidos foram observados aguardando a mesma trava; somente um lead/aviso. Servidores encerrados. Não equivale a backup/restauração do Supabase real; pendências de publicação permanecem.
+
 Leia [AUDITORIA_20261205.md](AUDITORIA_20261205.md). Corrigidas respostas atrasadas nos filtros de imóveis, retenção de telas após mudança de papel, operações concorrentes de visitas e fechamento acidental de modais com rascunho. Agenda com ações44px e confirmação somente para visita agendada; UI revisada em1280/390px preservando identidade. Configuração recusa credenciais reconhecíveis em qualquer variável pública `VITE_*`. **105 testes de navegador e 41 unitários passaram**, build aprovado, lint saída0 com **72 avisos**, npm audit sem vulnerabilidades reportadas. Os **49 testes SQL anteriores** não foram repetidos, pois o banco não mudou. Testes locais não são nova validação do serviço real.
 
 `check:publish` mantém **13 pendências**. Backup preparado, mas exportação/restauração/Storage não executados. Sem migração, alteração remota, envio a clientes ou deploy nesta rodada; avançar partes independentes sem pedir intervenção durante a ausência do usuário.
