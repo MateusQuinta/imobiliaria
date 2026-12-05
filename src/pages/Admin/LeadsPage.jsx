@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { readWithDeadline } from '../../lib/readDeadline'
 import { useAuth } from '../../hooks/useAuth'
@@ -31,6 +31,8 @@ const KANBAN_COLUMNS = [
   { id: 'perdido', title: 'Perdido', color: 'border-red-500 bg-red-50 text-red-900' },
 ]
 
+class LeadWritePendingError extends Error {}
+
 export default function LeadsPage() {
   const { user, profile, isAdmin, isLocalMode } = useAuth()
   const profileId = profile?.id
@@ -42,30 +44,55 @@ export default function LeadsPage() {
   useEffect(()=>{const timer=setInterval(()=>setClock(Date.now()),60000);return()=>clearInterval(timer)},[])
   const [loading, setLoading] = useState(true)
   const [loadError,setLoadError] = useState('')
-  const [conflict,setConflict] = useState(false)
+  const [conflicts,setConflicts] = useState({})
   const [viewMode, setViewMode] = useState('kanban') // 'kanban' | 'list'
 
   // Modais de ação
   const [selectedLead, setSelectedLead] = useState(null)
-  const [lossModalOpen, setLossModalOpen] = useState(false)
-  const [lossReason, setLossReason] = useState('')
-  const [newNote, setNewNote] = useState('')
+  const [lossDialog,setLossDialog] = useState(null)
+  const lossModalOpen=Boolean(lossDialog)
+  const lossReason=lossDialog?.reason || ''
+  const [noteDrafts,setNoteDrafts] = useState({})
+  const newNote=selectedLead ? noteDrafts[selectedLead.id] || '' : ''
+  const conflict=selectedLead ? Boolean(conflicts[selectedLead.id]) : Object.keys(conflicts).length>0
+  const pendingWrites=useRef(new Set())
+  const [pendingLeadIds,setPendingLeadIds]=useState(new Set())
 
   async function saveLead(leadId, changes) {
-    const current=leads.find(lead=>lead.id===leadId)
-    if(current?.origin==='owner')return updateOwnerCrm(current,changes)
-    if (isLocalMode) {
-      updateLocalLead(leadId, changes)
-      return
+    if(pendingWrites.current.has(leadId))throw new LeadWritePendingError()
+    pendingWrites.current.add(leadId)
+    setPendingLeadIds(new Set(pendingWrites.current))
+    try{
+      const current=leads.find(lead=>lead.id===leadId)
+      if(conflicts[leadId])throw new LeadConflictError()
+      if(current?.origin==='owner')return await updateOwnerCrm(current,changes)
+      if (isLocalMode) {
+        updateLocalLead(leadId, changes)
+        return
+      }
+      return await updateLeadRecord(supabase,current,changes)
+    }finally{
+      pendingWrites.current.delete(leadId)
+      setPendingLeadIds(new Set(pendingWrites.current))
     }
-    if(conflict)throw new LeadConflictError()
-    return updateLeadRecord(supabase,current,changes)
   }
 
-  function reportSaveError(error,message) {
-    if(error instanceof LeadConflictError){setConflict(true);toast.error(error.message)}
+  function reportSaveError(error,message,leadId) {
+    if(error instanceof LeadWritePendingError)return
+    if(error instanceof LeadConflictError){setConflicts(previous=>({...previous,[leadId]:true}));toast.error(error.message)}
     else toast.error(message)
   }
+
+  const applyLoadedLeads=useCallback((rows,summaries)=>{
+    const visibleIds=new Set(rows.map(row=>String(row.id)))
+    setLeads(rows)
+    setOwnerSummaries(summaries)
+    setSelectedLead(previous=>previous ? rows.find(row=>row.id===previous.id) || null : null)
+    // Rascunhos ficam só em memória e apenas para contatos ainda acessíveis.
+    setNoteDrafts(previous=>Object.fromEntries(Object.entries(previous).filter(([id])=>visibleIds.has(id))))
+    setLossDialog(previous=>previous && visibleIds.has(String(previous.leadId)) ? previous : null)
+    setConflicts({})
+  },[])
 
   const fetchLeadsAndBrokers = useCallback(async () => {
     setLoading(true)
@@ -75,11 +102,8 @@ export default function LeadsPage() {
         // Dados locais de demonstração
         const brokerId = isAdmin ? null : profileId
         const rows=getMockLeads(brokerId)
-        setLeads(rows)
-        setOwnerSummaries(await getOwnerSummaries(rows))
-        setSelectedLead(previous=>previous ? rows.find(row=>row.id===previous.id) || null : null)
+        applyLoadedLeads(rows,await getOwnerSummaries(rows))
         if (isAdmin) setBrokers(getMockBrokers().filter(b => b.status === 'active'))
-        setConflict(false)
         return
       }
 
@@ -103,10 +127,7 @@ export default function LeadsPage() {
 
       if (error) throw error
       const summaries=await getOwnerSummaries(data || [])
-      setLeads(data || [])
-      setOwnerSummaries(summaries)
-      setSelectedLead(previous=>previous ? (data || []).find(row=>row.id===previous.id) || null : null)
-      setConflict(false)
+      applyLoadedLeads(data || [],summaries)
     } catch (err) {
       console.error('Error fetching leads:', err)
       setLoadError('Não foi possível carregar o funil de leads. Tente novamente.')
@@ -114,7 +135,7 @@ export default function LeadsPage() {
     } finally {
       setLoading(false)
     }
-  }, [isLocalMode, isAdmin, profileId, currentUserId])
+  }, [isLocalMode, isAdmin, profileId, currentUserId,applyLoadedLeads])
 
   useEffect(() => {
     fetchLeadsAndBrokers()
@@ -125,7 +146,7 @@ export default function LeadsPage() {
     if (newStatus === 'perdido') {
       // Abre modal obrigatório de motivo de perda
       setSelectedLead(lead)
-      setLossModalOpen(true)
+      setLossDialog({leadId:lead.id,reason:'',key:crypto.randomUUID()})
       return
     }
 
@@ -154,9 +175,7 @@ export default function LeadsPage() {
       toast.success(`Lead movido para "${KANBAN_COLUMNS.find(c => c.id === newStatus)?.title}"`)
       setLeads(prev => prev.map(l => l.id === leadId ? saved || { ...l, status: newStatus, loss_reason: reason, history: updatedHistory } : l))
 
-      if (selectedLead && selectedLead.id === leadId) {
-        setSelectedLead(prev => saved || ({ ...prev, status: newStatus, loss_reason: reason, history: updatedHistory }))
-      }
+      setSelectedLead(prev => prev?.id===leadId ? saved || { ...prev, status: newStatus, loss_reason: reason, history: updatedHistory } : prev)
 
       // Auditoria
       await logAuditEvent({
@@ -170,8 +189,9 @@ export default function LeadsPage() {
       })
       return true
     } catch (err) {
+      if(err instanceof LeadWritePendingError)return false
       console.error(err)
-      reportSaveError(err,'Erro ao atualizar status do lead.')
+      reportSaveError(err,'Erro ao atualizar status do lead.',leadId)
       return false
     }
   }
@@ -179,26 +199,29 @@ export default function LeadsPage() {
   // Confirmar motivo de perda
   const handleConfirmLoss = async (e) => {
     e.preventDefault()
+    const submitted=lossDialog
+    if(!submitted)return
     if (!lossReason.trim()) {
       toast.error('Informe o motivo da perda do lead.')
       return
     }
 
-    const saved = await applyStatusUpdate(selectedLead.id, 'perdido', lossReason)
+    const saved = await applyStatusUpdate(submitted.leadId, 'perdido', submitted.reason)
     if (!saved) return
-    setLossModalOpen(false)
-    setLossReason('')
+    // Uma resposta antiga não fecha uma nova janela nem descarta texto alterado.
+    setLossDialog(current=>current?.key===submitted.key && current.reason===submitted.reason ? null : current)
   }
 
   // Adicionar anotação interna no lead
   const handleAddNote = async (leadId) => {
-    if (!newNote.trim()) return
+    const submitted=noteDrafts[leadId] || ''
+    if (!submitted.trim()) return
     try {
       const currentLead = leads.find(l => l.id === leadId)
       const newHistoryEntry = {
         date: new Date().toISOString(),
         by: profile?.name || 'Corretor',
-        note: newNote.trim()
+        note: submitted.trim()
       }
       const updatedHistory = [...(currentLead?.history || []), newHistoryEntry]
 
@@ -206,10 +229,15 @@ export default function LeadsPage() {
 
       toast.success('Anotação registrada com sucesso!')
       setLeads(prev => prev.map(l => l.id === leadId ? saved || { ...l, history: updatedHistory } : l))
-      setSelectedLead(prev => saved || ({ ...prev, history: updatedHistory }))
-      setNewNote('')
+      setSelectedLead(prev => prev?.id===leadId ? saved || { ...prev, history: updatedHistory } : prev)
+      setNoteDrafts(previous=>{
+        if(previous[leadId]!==submitted)return previous
+        const next={...previous}
+        delete next[leadId]
+        return next
+      })
     } catch (err) {
-      reportSaveError(err,'Erro ao salvar anotação.')
+      reportSaveError(err,'Erro ao salvar anotação.',leadId)
     }
   }
 
@@ -217,13 +245,14 @@ export default function LeadsPage() {
   const handleReassign = async (leadId, brokerId) => {
     try {
       const targetBroker = brokers.find(b => b.id === brokerId)
-      await saveLead(leadId, { broker_id: brokerId || null })
-      setSelectedLead(prev => prev?.id === leadId ? { ...prev, broker_id: brokerId || null } : prev)
+      const saved=await saveLead(leadId, { broker_id: brokerId || null })
+      setLeads(rows=>rows.map(row=>row.id===leadId ? saved || {...row,broker_id:brokerId || null} : row))
+      setSelectedLead(prev => prev?.id === leadId ? saved || { ...prev, broker_id: brokerId || null } : prev)
 
       toast.success(`Lead reatribuído para ${targetBroker?.name || 'novo corretor'}`)
       fetchLeadsAndBrokers()
     } catch (err) {
-      reportSaveError(err,'Erro ao reatribuir lead.')
+      reportSaveError(err,'Erro ao reatribuir lead.',leadId)
     }
   }
 
@@ -349,6 +378,7 @@ export default function LeadsPage() {
 
                           <select
                             aria-label={`Situação de ${lead.name}`}
+                            disabled={pendingLeadIds.has(lead.id)||!!conflicts[lead.id]}
                             value={lead.status || 'novo'}
                             onChange={e => {
                               e.stopPropagation()
@@ -415,6 +445,7 @@ export default function LeadsPage() {
 
                   <select
                     aria-label={`Situação de ${lead.name}`}
+                    disabled={pendingLeadIds.has(lead.id)||!!conflicts[lead.id]}
                     value={lead.status || 'novo'}
                     onChange={e => handleStatusChange(lead, e.target.value)}
                     className="input-field text-xs py-2 bg-white"
@@ -490,6 +521,7 @@ export default function LeadsPage() {
                   <h4 className="text-xs font-bold uppercase tracking-wider text-navy-900 mb-2">Corretor Responsável</h4>
                   <select
                     aria-label="Corretor responsável"
+                    disabled={pendingLeadIds.has(selectedLead.id)||!!conflicts[selectedLead.id]}
                     value={selectedLead.broker_id || ''}
                     onChange={e => handleReassign(selectedLead.id, e.target.value)}
                     className="input-field text-xs bg-white"
@@ -533,13 +565,15 @@ export default function LeadsPage() {
                     aria-label="Adicionar nova anotação"
                     maxLength={5000}
                     value={newNote}
-                    onChange={e => setNewNote(e.target.value)}
+                    onChange={e => {const note=e.target.value;const id=selectedLead.id;setNoteDrafts(previous=>({...previous,[id]:note}))}}
                     placeholder="Ex: Cliente prefere visitas no sábado de manhã..."
                     className="input-field text-xs"
                     onKeyDown={e => e.key === 'Enter' && handleAddNote(selectedLead.id)}
                   />
                   <button
                     onClick={() => handleAddNote(selectedLead.id)}
+                    disabled={pendingLeadIds.has(selectedLead.id)||!!conflicts[selectedLead.id]}
+                    aria-busy={pendingLeadIds.has(selectedLead.id)}
                     className="btn btn-primary text-xs py-2 px-4 shrink-0"
                   >
                     Salvar
@@ -564,7 +598,7 @@ export default function LeadsPage() {
 
       {/* Modal Obrigatório: Motivo de Perda do Lead */}
       {lossModalOpen && selectedLead && (
-        <Modal label="Motivo da perda do lead" onClose={() => { setLossModalOpen(false);setLossReason('') }} className="max-w-md w-[calc(100%_-_2rem)] max-h-[90dvh] overflow-y-auto rounded-3xl backdrop:bg-black/50">
+        <Modal label="Motivo da perda do lead" onClose={() => setLossDialog(null)} className="max-w-md w-[calc(100%_-_2rem)] max-h-[90dvh] overflow-y-auto rounded-3xl backdrop:bg-black/50">
           <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl border border-warm-200">
             <div className="w-12 h-12 bg-red-50 text-red-600 rounded-2xl flex items-center justify-center mb-4">
               <AlertTriangle size={24} />
@@ -586,7 +620,7 @@ export default function LeadsPage() {
                 <select
                   aria-label="Motivo da perda do contato"
                   value={lossReason}
-                  onChange={e => setLossReason(e.target.value)}
+                  onChange={e => {const reason=e.target.value;setLossDialog(previous=>previous ? {...previous,reason} : previous)}}
                   className="input-field mb-2 text-xs"
                 >
                   <option value="">Selecione um motivo...</option>
@@ -603,7 +637,7 @@ export default function LeadsPage() {
                   aria-label="Descrição do motivo de perda"
                   maxLength={5000}
                   value={lossReason}
-                  onChange={e => setLossReason(e.target.value)}
+                  onChange={e => {const reason=e.target.value;setLossDialog(previous=>previous ? {...previous,reason} : previous)}}
                   placeholder="Ou detalhe outro motivo com suas próprias palavras..."
                   className="input-field text-xs"
                   required
@@ -613,16 +647,14 @@ export default function LeadsPage() {
               <div className="flex gap-3 pt-2">
                 <button
                   type="button"
-                  onClick={() => {
-                    setLossModalOpen(false)
-                    setLossReason('')
-                  }}
+                  onClick={() => setLossDialog(null)}
                   className="btn btn-secondary flex-1 justify-center text-xs py-2.5"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
+                  disabled={pendingLeadIds.has(selectedLead.id)||!!conflicts[selectedLead.id]}
                   className="btn btn-primary flex-1 justify-center text-xs py-2.5 bg-red-600 hover:bg-red-700 text-white"
                 >
                   Confirmar Perda

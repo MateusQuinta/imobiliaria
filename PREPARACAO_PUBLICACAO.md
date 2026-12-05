@@ -2,6 +2,8 @@
 
 ## Atualização local — 05/12/2026
 
+CRM preserva rascunhos por contato e impede respostas atrasadas de trocar a ficha ou apagar texto posterior. Sete falhas reproduzidas/corrigidas; **122 testes de navegador passaram** na suíte completa, build aprovado, lint0/73avisos. Unitários44/SQL49 anteriores sem mudança. Sem alteração remota. Consulte a seção Rascunhos do relatório abaixo.
+
 Leituras sem resposta agora apresentam falha/nova tentativa após prazo de15segundos por consulta, incluindo corpo da resposta e detalhes do proprietário. Configuração/status preservam10segundos. Gravações/login/uploads não mudaram. **44 unitários e115 testes de navegador passaram** na suíte completa após essa proteção; build aprovado, lint0/72 avisos, check:publish13 pendências. Escopo e referências em [AUDITORIA_20261205.md](AUDITORIA_20261205.md). Os números105/41 abaixo descrevem a rodada anterior.
 
 Ensaio de recuperação nativo com fixtures concluído: [RECUPERACAO_ISOLADA.md](RECUPERACAO_ISOLADA.md). Nove migrações, exportação criptografada, restauração em segunda instância, esquema/dados/permissões e idempotência após recuperar passaram. Dois pedidos foram observados aguardando a mesma trava; somente um lead/aviso. Servidores encerrados. Não equivale a backup/restauração do Supabase real; pendências de publicação permanecem.

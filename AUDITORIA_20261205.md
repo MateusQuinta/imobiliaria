@@ -4,6 +4,14 @@ Revisão em `D:/Imobiliaria`, branch `master`, partindo de `fc0a496`. As correç
 
 ## Achados confirmados e alterações
 
+## Rascunhos do CRM — 05/12/2026, após `3cfa54e`
+
+Sete regressões foram reproduzidas no navegador antes da correção: texto de A aparecia em B; resposta atrasada de A trocava B/reabria ficha fechada; nova anotação digitada durante envio era apagada; envio duplicado continuava disponível; conflito de A bloqueava B; e conclusão da perda de A fechava o motivo em edição de B. Todas falharam antes e passaram depois.
+
+`src/pages/Admin/LeadsPage.jsx` mantém rascunhos e conflitos por ID, somente em memória. Gravações têm trava imediata por contato; outros contatos continuam operáveis. Respostas alteram somente a ficha ainda aberta daquele ID; o texto só é limpo se ainda corresponde ao enviado. Motivo de perda usa uma instância identificada e conserva edição posterior. Reatribuição incorpora a versão retornada antes da releitura. Recarregar remove rascunhos de contatos que deixaram de ser acessíveis. Histórico e comparação de versão do servidor foram preservados.
+
+**122 testes de navegador passaram na suíte completa em4,6minutos**, incluindo os sete novos e o conflito entre duas abas. Build passou; lint saída0 com73avisos (um adicional de pureza React no timestamp do manipulador de anotação, acionado por clique/Enter). Os44unitários e49SQL anteriores não foram repetidos: módulos puros e banco não mudaram. Nenhuma migração, mensagem, sessão do usuário ou alteração remota. Os13gates de publicação permanecem; ensaio isolado não equivale a backend real.
+
 ### Leituras sem resposta — revisão após `bc1422d`
 
 Reproduzido no navegador isolado: uma consulta de leads mantida sem resposta deixava o CRM carregando, sem erro persistente ou nova tentativa, mesmo após avançar o relógio de teste. A regressão falhou antes da correção. A revisão preservou branch `master`, dados e arquivos de configuração; não alterou migrações ou registros remotos.
@@ -45,10 +53,10 @@ A captura inicial com recursos externos bloqueados também mostrou a imagem deco
 | --- | --- |
 | Consultas administrativas | Quatro regressões aprovadas: respostas fora de ordem, erro antigo e mudança de papel em imóveis/comissões. Falhas anteriores em logs locais ignorados. |
 | Status de visitas | Duas regressões aprovadas: bloqueio por registro, outra visita operável, falha/nova tentativa e recarga. Ambas falhavam antes. |
-| `npm run test:e2e` | **115 aprovados em 4,4 minutos** na rodada final, suíte completa em1280px, cenários móveis, modo local, produção sem backend, HTTP interceptado e acessibilidade. Inclui dez casos de prazo acrescentados aos105; não somar execuções de rodadas. |
+| `npm run test:e2e` | **122 aprovados em 4,6 minutos** na rodada final, suíte completa em1280px, cenários móveis, modo local, produção sem backend, HTTP interceptado e acessibilidade. Inclui sete casos de isolamento de rascunhos acrescentados aos115; não somar execuções de rodadas. |
 | `npm run test:unit` | **44 aprovados**, sem falhas ou skips; inclui três casos de leitura, três novos de configuração e nove de backup/transporte/ACL. |
 | Builds negativos com Vite real | Três configurações fictícias recusadas antes de gerar arquivos; nenhum valor fictício apareceu no stderr. |
-| `npm run lint` | Saída0, **72 avisos** de manutenção, sem erros. Não declarar lint sem avisos. |
+| `npm run lint` | Saída0, **73 avisos** de manutenção, sem erros. Não declarar lint sem avisos. |
 | `npm run build` | Aprovado após correções da aplicação e novamente após ampliar a guarda de configuração. Assets da aplicação iguais na segunda execução. |
 | `npm audit --json` | Zero vulnerabilidades reportadas pelo registro consultado, incluindo desenvolvimento. Não comprova segurança absoluta. |
 | `npm run check:publish` | Saída1, **13 pendências**, nenhuma gravação. |

@@ -1,10 +1,16 @@
 # Prompt de Continuidade — Viva Belle Imobiliária
 
+## Rascunhos do CRM — 05/12/2026, após `3cfa54e`
+
+Sete regressões foram reproduzidas no navegador antes da correção: texto de A aparecia em B; resposta atrasada de A trocava B/reabria ficha fechada; nova anotação digitada durante envio era apagada; envio duplicado continuava disponível; conflito de A bloqueava B; e conclusão da perda de A fechava o motivo em edição de B. Todas falharam antes e passaram depois.
+
+`src/pages/Admin/LeadsPage.jsx` mantém rascunhos e conflitos por ID, somente em memória. Gravações têm trava imediata por contato; outros contatos continuam operáveis. Respostas alteram somente a ficha ainda aberta daquele ID; o texto só é limpo se ainda corresponde ao enviado. Motivo de perda usa uma instância identificada e conserva edição posterior. Reatribuição incorpora a versão retornada antes da releitura. Recarregar remove rascunhos de contatos que deixaram de ser acessíveis. Histórico e comparação de versão do servidor foram preservados.
+
+**122 testes de navegador passaram na suíte completa em4,6minutos**, incluindo os sete novos e o conflito entre duas abas. Build passou; lint saída0 com73avisos (um adicional de pureza React no timestamp do manipulador de anotação, acionado por clique/Enter). Os44unitários e49SQL anteriores não foram repetidos: módulos puros e banco não mudaram. Nenhuma migração, mensagem, sessão do usuário ou alteração remota. Os13gates de publicação permanecem; ensaio isolado não equivale a backend real.
+
 ## Atualização de leituras — 05/12/2026
 
 Partindo de `bc1422d`, leituras administrativas recebem prazo15s por consulta em src/lib/readDeadline.js; cobre o thenable inteiro/corpo e aborta transporte, preserva resultado/erro e limpa timer. Aplicado a páginas ativas do painel, detalhes/prazos de proprietários, exportações e edição; config/status10s preservados. Gravações, Auth/login e uploads não mudaram. CRM só aplica lista/prazos após obter ambos. Regressão antes falhou; dez casos novos (oito telas, corpo pendente e detalhe de proprietário) passaram. **44unitários/115navegador na suíte completa passaram**, buildpass, lint0/72avisos, check:publish13. SQL49 e ensaio nativo anteriores não repetidos pois não mudaram. Ver AUDITORIA_20261205.md; não somar rodadas nem chamar simulação de backend real.
-
-Próxima investigação independente: reproduzir o uso de um único `newNote` entre fichas de leads e a conclusão tardia de gravação A enquanto B está aberta (`LeadsPage.jsx`). A leitura estática encontrou setters sem conferir o ID atual; ainda falta prova no navegador e correção. Preservar texto em conflito/renovação e o histórico do servidor.
 
 ## Rodadas anteriores de 05/12/2026
 
