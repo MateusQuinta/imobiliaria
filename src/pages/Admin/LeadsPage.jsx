@@ -344,8 +344,8 @@ export default function LeadsPage() {
                         className="bg-white p-4 rounded-xl shadow-sm border border-warm-200 hover:shadow-md hover:border-gold-300 transition cursor-pointer space-y-3 group"
                       >
                         <div className="flex justify-between items-start">
-                          <h4 className="font-semibold text-sm text-navy-900 group-hover:text-gold-600 transition truncate">
-                            {lead.name}
+                          <h4 className="min-w-0 flex-1 font-semibold text-sm text-navy-900 group-hover:text-gold-700 transition">
+                            <button type="button" title={`Abrir ficha de ${lead.name}`} onClick={event=>{event.stopPropagation();setSelectedLead(lead)}} className="block min-h-11 w-full text-left truncate rounded-sm">{lead.name}</button>
                           </h4>
                           <span className="text-[10px] text-warm-400">
                             {new Date(lead.created_at).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}
@@ -412,7 +412,7 @@ export default function LeadsPage() {
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-3">
-                    <h3 className="font-semibold text-navy-900 text-base">{lead.name}</h3>
+                    <h3 className="min-w-0 font-semibold text-navy-900 text-base"><button type="button" title={`Abrir ficha de ${lead.name}`} onClick={event=>{event.stopPropagation();setSelectedLead(lead)}} className="block min-h-11 w-full text-left truncate rounded-sm hover:text-gold-700">{lead.name}</button></h3>
                     <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
                       lead.status === 'fechado' ? 'bg-emerald-100 text-emerald-800' :
                       lead.status === 'perdido' ? 'bg-red-100 text-red-800' :

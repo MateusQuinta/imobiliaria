@@ -4,6 +4,12 @@ Revisão em `D:/Imobiliaria`, branch `master`, partindo de `fc0a496`. As correç
 
 ## Achados confirmados e alterações
 
+## Teclado no CRM — após `72640f7`
+
+Kanban e lista não ofereciam uma ação de teclado para abrir a ficha. Quatro testes falharam por ausência do botão antes da correção. O nome agora é um botão nativo com alvo de44px, foco Gold e Enter/Espaço; Escape devolve o foco. Ações rápidas continuam independentes. Quatro casos1280/390px passaram e capturas foram inspecionadas, sem alargamento do documento. Na primeira execução posterior a correção, as ações de teclado passaram, mas uma asserção de ausência de gravação classificava incorretamente a RPC pública de leitura como escrita; corrigida a asserção, quatro passaram. Sete casos de rascunho também passaram nessa revisão anterior. Build aprovado, lint0/73avisos. Não somar esta seleção aos122da última suíte completa.
+
+Próxima falha já reproduzida: depois de reatribuir, uma releitura pendente apaga do cliente a anotação que foi salva mais tarde; se a resposta antiga falhar, apresenta erro mesmo após a gravação nova. Dois casos em `lead-refresh-integration.spec.js` falharam antes da correção, ainda pendente nesta etapa. Nenhum dado remoto foi alterado.
+
 ## Rascunhos do CRM — 05/12/2026, após `3cfa54e`
 
 Sete regressões foram reproduzidas no navegador antes da correção: texto de A aparecia em B; resposta atrasada de A trocava B/reabria ficha fechada; nova anotação digitada durante envio era apagada; envio duplicado continuava disponível; conflito de A bloqueava B; e conclusão da perda de A fechava o motivo em edição de B. Todas falharam antes e passaram depois.
